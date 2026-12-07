@@ -241,3 +241,18 @@ test('recall excludeRoles·hits 원장: 도구 줄을 후보에서 빼고, 걸�
   assert.match(hits, /응 고마워/);
   assert.doesNotMatch(hits, /무관한 첫 질문|다음 작업은 내일/);
 });
+
+test('세션 순위(#7): 원문 후보 순서와 무관하게 검색어가 더 많이 모인 세션을 앞에 두고, until 뒤 발화는 세지 않는다', (t) => {
+  const s = memStore(t, () => '2026-12-10T00:00:00.000Z');
+  const ts = (d) => `2026-12-0${d}T00:00:00Z`;
+  s.importEvents([
+    { role: 'user', text: 'redis 이야기 잠깐', ts: ts(1), session: 'a' },
+    { role: 'user', text: 'redis cache 만료 정책', ts: ts(2), session: 'b' },
+    { role: 'user', text: 'redis cache 키 설계', ts: ts(2), session: 'b' },
+    { role: 'user', text: 'redis cache 메모리 한도', ts: ts(2), session: 'b' },
+    { role: 'user', text: 'redis cache redis cache redis cache', ts: ts(9), session: 'c' },
+  ]);
+  const r = s.recall({ query: 'redis cache', until: ts(5) });
+  assert.deepEqual(r.sessions.map((x) => x.session), ['b', 'a']);
+  assert.ok(r.sessions.every((x) => x.turns.every((e) => e.ts <= ts(5))));
+});

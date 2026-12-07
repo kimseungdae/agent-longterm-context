@@ -41,6 +41,11 @@ export const CANDIDATES_PER_TERM = 1000;
 export const MAX_SEARCH_TERMS = 32;
 /** 회상에서 세션으로 묶기 전에 모으는 원문 수 */
 export const SESSION_POOL = 200;
+/**
+ * 세션 단위 순위(#7). 원장에 담을 세션 순서 = RRF(원문 첫 적중 순, 세션 BM25 순).
+ * 세션 BM25: 문서 = 세션, tf = 검색어가 걸린 발화 수, 길이 = 세션 발화 수. 원문 후보 밖의 상위 세션도 extra 개까지 더한다.
+ */
+export const SESSION_RANK = { top: 50, extra: 20, k1: 1.2, b: 0.75, K: 60 };
 const REF_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
 const q = (list) => list.map((x) => `'${x}'`).join(',');
@@ -951,7 +956,7 @@ export class Store {
     // passages: 패시지 색인으로 찾는다(도구 줄은 색인에 없음). 원장 'focus' 가 쓴다.
     const res = passages ? this.searchPassages({ query, since, until, limit: SESSION_POOL }) : this.search({ query, since, until, limit: SESSION_POOL, excludeRoles });
     const found = res.events.map((e, rank) => ({ ...e, rank }));
-    const sessions = passages ? this.#groupPassageSessions(found, s, u) : this.#groupSessions(found, s, u);
+    const sessions = passages ? this.#groupPassageSessions(found, s, u) : this.#rankSessions(this.#groupSessions(found, s, u), terms, s, u, excludeRoles);
 
     // 패시지 검색은 같은 원문의 여러 조각이 따로 걸릴 수 있어 events 는 원문 단위로 한 번씩
     const events = passages ? [...new Map(found.map((e) => [e.id, e])).values()] : found;
@@ -976,6 +981,68 @@ export class Store {
       const turns = g.session === null ? g.hits : bySession.all(g.session).map(plain).filter((e) => !isMachinePrompt(e.text) && (since === null || e.ts >= since) && (until === null || e.ts <= until));
       return { session: g.session, ts: turns[0].ts, hits: g.hits, turns };
     });
+  }
+
+  /**
+   * 세션 BM25 순위(세션 이름 목록, 높은 순). 영어는 낱말 색인 전체, 한글은 검색어별 후보(상한 CANDIDATES_PER_TERM)에서 센다.
+   * @param {string[]} terms @param {string|null} since @param {string|null} until @param {string[]} excludeRoles
+   */
+  #sessionBm25(terms, since, until, excludeRoles) {
+    const cond = `e.session IS NOT NULL${since === null ? '' : ' AND e.ts >= @since'}${until === null ? '' : ' AND e.ts <= @until'}${excludeRoles.length ? ` AND e.role NOT IN (${q(excludeRoles)})` : ''}`;
+    const range = { ...(since === null ? {} : { since }), ...(until === null ? {} : { until }) };
+    const lenRows = /** @type {any[]} */ (this.db.prepare(`SELECT e.session AS session, COUNT(*) AS n FROM events e WHERE ${cond} GROUP BY e.session`).all(range));
+    if (lenRows.length === 0) return [];
+    const len = new Map(lenRows.map((r) => [r.session, r.n]));
+    const N = lenRows.length;
+    const avg = lenRows.reduce((a, r) => a + r.n, 0) / N;
+    const { k1, b } = SESSION_RANK;
+    const score = new Map();
+    for (const t of terms) {
+      /** @type {Map<string, number>} */
+      let tf;
+      if (hasHangul(t)) {
+        const ids = this.#findIds({ table: 'events', fts: 'events_fts', cols: ['text'], term: t });
+        const rows = /** @type {any[]} */ (this.db.prepare(`SELECT e.session AS session, COUNT(*) AS n FROM events e WHERE e.id IN (SELECT value FROM json_each(@ids)) AND ${cond} GROUP BY e.session`).all({ ...range, ids: JSON.stringify(ids) }));
+        tf = new Map(rows.map((r) => [r.session, r.n]));
+      } else {
+        const rows = /** @type {any[]} */ (this.db.prepare(`SELECT e.session AS session, COUNT(*) AS n FROM events_words w JOIN events e ON e.id = w.rowid WHERE events_words MATCH @m AND ${cond} GROUP BY e.session`).all({ ...range, m: ftsPhrase(t) }));
+        tf = new Map(rows.map((r) => [r.session, r.n]));
+      }
+      const df = tf.size;
+      if (df === 0) continue;
+      const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+      for (const [sess, f] of tf) {
+        const dl = len.get(sess) ?? avg;
+        score.set(sess, (score.get(sess) ?? 0) + (idf * f * (k1 + 1)) / (f + k1 * (1 - b + (b * dl) / avg)));
+      }
+    }
+    return [...score].sort((x, y) => y[1] - x[1]).slice(0, SESSION_RANK.top).map(([sess]) => sess);
+  }
+
+  /**
+   * 원문 첫 적중 순으로 묶인 세션을 세션 BM25 순위와 RRF 로 합쳐 다시 줄 세운다(#7).
+   * 원문 후보에 없던 상위 세션은 SESSION_RANK.extra 개까지 더한다. 그 세션의 적중은 검색어를 포함한 발화(순위는 후보 뒤).
+   * @param {any[]} groups @param {string[]} terms @param {string|null} since @param {string|null} until @param {string[]} excludeRoles
+   */
+  #rankSessions(groups, terms, since, until, excludeRoles) {
+    const ranked = this.#sessionBm25(terms, since, until, excludeRoles);
+    if (ranked.length === 0) return groups;
+    const key = (g) => (g.session === null ? `ev:${g.hits[0].id}` : `s:${g.session}`);
+    const byKey = new Map(groups.map((g) => [key(g), g]));
+    const skip = new Set(excludeRoles);
+    let extra = 0;
+    let rank = SESSION_POOL;
+    for (const sess of ranked) {
+      if (byKey.has(`s:${sess}`) || extra >= SESSION_RANK.extra) continue;
+      const turns = this.db.prepare('SELECT * FROM events WHERE session = ? ORDER BY id').all(sess).map(plain)
+        .filter((e) => !isMachinePrompt(e.text) && (since === null || e.ts >= since) && (until === null || e.ts <= until));
+      const hits = turns.filter((e) => !skip.has(e.role) && countMatches(e.text, terms) > 0).map((e) => ({ ...e, rank: rank++ }));
+      if (hits.length === 0) continue;
+      byKey.set(`s:${sess}`, { session: sess, ts: turns[0].ts, hits, turns });
+      extra++;
+    }
+    const fused = rrf([groups.map(key), ranked.map((sess) => `s:${sess}`).filter((k) => byKey.has(k))], SESSION_RANK.K);
+    return [...byKey.values()].sort((x, y) => (fused.get(key(y)) ?? 0) - (fused.get(key(x)) ?? 0));
   }
 
   /**
