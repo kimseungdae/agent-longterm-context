@@ -84,7 +84,7 @@ export function dateLabel(now, ts) {
 
 /**
  * @typedef {{id: number, ts: string, role: string, session: string|null, text: string, rank: number}} Ev  rank = 전체 검색 순위(0부터, 적중만)
- * @typedef {{session: string|null, ts: string, hits: Ev[], turns: Ev[]}} SessionHit  hits 는 순위순, turns 는 그 세션의 발화 전부(id 순)
+ * @typedef {{session: string|null, ts: string, hits: Ev[], turns: Ev[], newer?: string}} SessionHit  hits 는 순위순, turns 는 그 세션의 발화 전부(id 순), newer 는 같은 주제의 더 늦은 세션 시각(#8)
  */
 
 /**
@@ -134,7 +134,7 @@ export function packLedger({ sessions, terms, budget, now, mode = 'session', use
         return { lines, cost: tokens(lines) };
       }
       const shownUsers = turns.filter((e) => e.role === 'user').length;
-      const head = `### ${dateLabel(now, s.ts)} · 세션 ${s.session} · 일치 ${s.hits.length}건${shownUsers < users ? ` · 사용자 발화 ${users}건 중 ${shownUsers}건 표시` : ''}`;
+      const head = `### ${dateLabel(now, s.ts)} · 세션 ${s.session} · 일치 ${s.hits.length}건${shownUsers < users ? ` · 사용자 발화 ${users}건 중 ${shownUsers}건 표시` : ''}${s.newer ? ` · 같은 검색어의 더 최근 세션 있음(${localDay(s.newer)})` : ''}`;
       const lines = [head, ...turns.map(line)];
       return { lines, cost: tokens(lines) + 1 };
     };

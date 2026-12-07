@@ -45,6 +45,38 @@ const REF_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
 const q = (list) => list.map((x) => `'${x}'`).join(',');
 
+/**
+ * 최신 발언 우선(#8). 세션의 주제 = 그 세션 적중 발화가 포함한 검색어 집합.
+ * 순위대로 세션을 놓다가, 주제가 같거나 더 넓은(검색어 집합 ⊇) 더 늦은 세션이 뒤에 있으면 그중 가장 늦은 것을 바로 앞으로 당긴다.
+ * 예산이 작을 때 옛 세션만 담기고 바뀐 뒤의 세션이 빠지지 않게 한다. 옛 세션에는 newer(가장 늦은 같은 주제 세션 시각)를 단다.
+ * 검색어 1개짜리 주제는 너무 흔해 당기지 않는다(검색어가 1개뿐인 질의는 예외).
+ * @param {any[]} groups @param {string[]} terms
+ */
+export function preferNewer(groups, terms) {
+  const sig = new Map(groups.map((g) => [g, new Set(terms.filter((t) => g.hits.some((h) => h.text.toLowerCase().includes(t))))]));
+  const minTerms = Math.min(2, terms.length);
+  const covers = (/** @type {any} */ x, /** @type {any} */ g) => x !== g && x.session !== null && x.ts > g.ts && [...sig.get(g)].every((t) => sig.get(x).has(t));
+  const out = [];
+  const placed = new Set();
+  for (const g of groups) {
+    if (placed.has(g)) continue;
+    if (g.session !== null && sig.get(g).size >= minTerms) {
+      const newer = groups.filter((x) => covers(x, g));
+      if (newer.length) {
+        const latest = newer.reduce((a, b) => (b.ts > a.ts ? b : a));
+        g.newer = latest.ts;
+        if (!placed.has(latest)) {
+          out.push(latest);
+          placed.add(latest);
+        }
+      }
+    }
+    out.push(g);
+    placed.add(g);
+  }
+  return out;
+}
+
 // 낱말 색인(스키마 2): 낱말 단위 + 영어 어간(porter). bm25 순위에 쓴다. trigram 색인은 한국어·부분 일치용으로 그대로 둔다.
 // 세션 색인(스키마 2): 회상 결과를 세션 단위로 묶어 보여 줄 때 그 세션의 발화를 찾는다.
 const WORDS_DDL = "CREATE VIRTUAL TABLE events_words USING fts5(text, tokenize = 'porter unicode61 remove_diacritics 2'); CREATE INDEX events_session ON events(session, id);";
@@ -951,7 +983,7 @@ export class Store {
     // passages: 패시지 색인으로 찾는다(도구 줄은 색인에 없음). 원장 'focus' 가 쓴다.
     const res = passages ? this.searchPassages({ query, since, until, limit: SESSION_POOL }) : this.search({ query, since, until, limit: SESSION_POOL, excludeRoles });
     const found = res.events.map((e, rank) => ({ ...e, rank }));
-    const sessions = passages ? this.#groupPassageSessions(found, s, u) : this.#groupSessions(found, s, u);
+    const sessions = passages ? this.#groupPassageSessions(found, s, u) : preferNewer(this.#groupSessions(found, s, u), terms);
 
     // 패시지 검색은 같은 원문의 여러 조각이 따로 걸릴 수 있어 events 는 원문 단위로 한 번씩
     const events = passages ? [...new Map(found.map((e) => [e.id, e])).values()] : found;

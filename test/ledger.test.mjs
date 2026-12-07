@@ -241,3 +241,17 @@ test('recall excludeRoles·hits 원장: 도구 줄을 후보에서 빼고, 걸�
   assert.match(hits, /응 고마워/);
   assert.doesNotMatch(hits, /무관한 첫 질문|다음 작업은 내일/);
 });
+
+test('최신 발언 우선(#8): 같은 주제의 더 늦은 세션을 옛 세션 바로 앞으로 당기고, 옛 세션 머리줄에 표시한다', (t) => {
+  const s = memStore(t, () => '2026-12-10T00:00:00.000Z');
+  s.importEvents([
+    { role: 'user', text: 'deploy timeout 은 30초로 하자. deploy timeout 확정, deploy timeout', ts: '2026-12-01T00:00:00Z', session: 'old' },
+    { role: 'user', text: '오늘 점심 뭐 먹지 deploy', ts: '2026-12-02T00:00:00Z', session: 'noise' },
+    { role: 'user', text: '바꾸자: deploy timeout 60초', ts: '2026-12-05T00:00:00Z', session: 'new' },
+  ]);
+  const r = s.recall({ query: 'deploy timeout' });
+  const order = r.sessions.map((x) => x.session);
+  assert.ok(order.indexOf('new') < order.indexOf('old'), order.join(','));
+  assert.equal(r.sessions.find((x) => x.session === 'old').newer, '2026-12-05T00:00:00.000Z');
+  assert.match(renderRecall(r, 'raw', 4000, s), /세션 old · 일치 1건 · 같은 검색어의 더 최근 세션 있음\(2026-12-05\)/);
+});
