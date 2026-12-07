@@ -62,12 +62,27 @@ test('cleanUserText·actionLine: 주입 블록 제거, 대상 100자 상한', ()
   assert.equal(actionLine('TodoWrite', { todos: [] }), 'TodoWrite');
 });
 
+/** 임시 home 과 그 안의 뱅크 저장소. 끝나면 저장소를 모두 닫은 뒤 폴더를 지운다(Windows 는 열린 파일을 못 지움) */
+function bankHome(t) {
+  const home = tmpHome();
+  const stores = [];
+  t.after(() => {
+    for (const s of stores) s.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+  const open = (bank) => {
+    const s = new Store({ file: bankFile(home, bank), bank });
+    stores.push(s);
+    return s;
+  };
+  return { home, open };
+}
+
 test('importTranscript: 새 줄만 넣고, 쓰는 중인 마지막 줄은 다음에 읽는다', (t) => {
-  const home = tmpHome(t);
+  const { home, open } = bankHome(t);
   const file = path.join(home, 'session.jsonl');
   fs.writeFileSync(file, jsonl(claudeLines.slice(0, 3)));
-  const store = new Store({ file: bankFile(home, 'p'), bank: 'p' });
-  t.after(() => store.close());
+  const store = open('p');
   assert.deepEqual(importTranscript(store, { home, file }), { added: 3, lines: 3, session: 'conversation:s1', skipped: 0 });
   // 다음 줄 하나와, 줄바꿈 없는 반쪽 줄
   fs.appendFileSync(file, `${JSON.stringify(claudeLines[5])}\n{"type":"user","sess`);
@@ -78,11 +93,10 @@ test('importTranscript: 새 줄만 넣고, 쓰는 중인 마지막 줄은 다음
 });
 
 test('importTranscript: 이미 있는 원문만 건너뛰고 그 앞의 빠진 원문은 넣는다', (t) => {
-  const home = tmpHome(t);
+  const { home, open } = bankHome(t);
   const file = path.join(home, 'session.jsonl');
   fs.writeFileSync(file, jsonl(claudeLines));
-  const store = new Store({ file: bankFile(home, 'p'), bank: 'p' });
-  t.after(() => store.close());
+  const store = open('p');
   // 마지막 발화만 다른 경로로 먼저 들어간 경우
   store.importEvents([{ role: 'user', text: '작업 중에 보낸 질문', ts: '2026-12-01T00:00:07Z', session: 'conversation:s1' }]);
   const r = importTranscript(store, { home, file });
@@ -90,15 +104,11 @@ test('importTranscript: 이미 있는 원문만 건너뛰고 그 앞의 빠진 �
 });
 
 test('importTranscript: 진행 위치가 깨지거나 없어져도, 뱅크가 달라도 겹치지도 빠지지도 않는다', (t) => {
-  const home = tmpHome(t);
+  const { home, open } = bankHome(t);
   const file = path.join(home, 'session.jsonl');
   fs.writeFileSync(file, jsonl(claudeLines));
-  const a = new Store({ file: bankFile(home, 'a'), bank: 'a' });
-  const b = new Store({ file: bankFile(home, 'b'), bank: 'b' });
-  t.after(() => {
-    a.close();
-    b.close();
-  });
+  const a = open('a');
+  const b = open('b');
   assert.equal(importTranscript(a, { home, file }).added, 5);
   // 다른 뱅크는 자기 진행 위치를 쓴다
   assert.equal(importTranscript(b, { home, file }).added, 5);
@@ -110,7 +120,7 @@ test('importTranscript: 진행 위치가 깨지거나 없어져도, 뱅크가 �
 });
 
 test('importTranscript: Codex 는 완료 이벤트가 다른 시각·모양으로 와도 한 번만 넣고, 이벤트 없는 발화·도구 호출도 남긴다', (t) => {
-  const home = tmpHome(t);
+  const { home, open } = bankHome(t);
   const file = path.join(home, 'rollout.jsonl');
   const first = [
     { type: 'session_meta', timestamp: '2026-12-01T00:00:00Z', payload: { id: 'c2' } },
@@ -123,8 +133,7 @@ test('importTranscript: Codex 는 완료 이벤트가 다른 시각·모양으�
     { type: 'event_msg', timestamp: '2026-12-01T00:00:05Z', payload: { type: 'item_completed', item: { type: 'CommandExecution', command: ['/bin/zsh', '-lc', 'tail app.log'] } } },
     { type: 'response_item', timestamp: '2026-12-01T00:00:06Z', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '이벤트 없이 남은 질문' }] } },
   ];
-  const store = new Store({ file: bankFile(home, 'p'), bank: 'p' });
-  t.after(() => store.close());
+  const store = open('p');
   fs.writeFileSync(file, jsonl(first));
   importTranscript(store, { home, file });
   fs.appendFileSync(file, jsonl(second));
@@ -143,10 +152,9 @@ test('parseCodex: response_item 에 없는 사용자 이벤트와 질문 도구�
 });
 
 test('importTranscript: 같은 경로의 파일이 다른 내용으로 바뀌면 처음부터 다시 읽는다', (t) => {
-  const home = tmpHome(t);
+  const { home, open } = bankHome(t);
   const file = path.join(home, 'session.jsonl');
-  const store = new Store({ file: bankFile(home, 'p'), bank: 'p' });
-  t.after(() => store.close());
+  const store = open('p');
   fs.writeFileSync(file, jsonl(claudeLines.slice(0, 3)));
   assert.equal(importTranscript(store, { home, file }).added, 3);
   const other = claudeLines.slice(0, 3).map((r, i) => ({ ...r, sessionId: 's9', timestamp: `2026-12-02T00:00:0${i}Z` }));
