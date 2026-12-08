@@ -40,8 +40,8 @@ const rows = files.map((f) => {
     confidentWrong: has('declined') ? of((r) => r.declined === false).length : '—',
     declined: has('declined') ? of((r) => r.declined === true).length : '—',
     gaveUp: of((r) => r.gave_up).length,
-    complete: has('auto_complete') ? score(of((r) => r.auto_complete === true)) : '—',
-    incomplete: has('auto_complete') ? score(of((r) => r.auto_complete === false)) : '—',
+    complete: has('auto_complete') ? score(of((r) => !r.abstention && r.auto_complete === true)) : '—',
+    incomplete: has('auto_complete') ? score(of((r) => !r.abstention && r.auto_complete === false)) : '—',
     tools: score(of((r) => r.answer_turns > 1)),
     tokens: Math.round(median(rs.map((r) => r.input_tokens))),
     turns: median(rs.map((r) => r.answer_turns)),
@@ -64,7 +64,7 @@ console.log(line('abstention (_abs)', rows.map((r) => r.abstention)));
 console.log(line('wrong: committed to an answer (answerable questions)', rows.map((r) => r.confidentWrong)));
 console.log(line('wrong: declined to answer (answerable questions)', rows.map((r) => r.declined)));
 console.log(line('wrong: no answer within the turn / cost limit', rows.map((r) => r.gaveUp)));
-console.log(line('accuracy when the attached ledger showed every evidence turn', rows.map((r) => r.complete)));
+console.log(line('accuracy when the attached ledger showed every evidence turn (answerable questions)', rows.map((r) => r.complete)));
 console.log(line('accuracy when it did not', rows.map((r) => r.incomplete)));
 console.log(line('accuracy on questions where the model called a tool', rows.map((r) => r.tools)));
 console.log(line('median input tokens / question', rows.map((r) => r.tokens.toLocaleString('en-US'))));
