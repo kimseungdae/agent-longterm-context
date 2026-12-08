@@ -109,8 +109,21 @@ const ROUTE_WORDS = new Set(['pull', 'pulls', 'issues', 'issue', 'blob', 'tree',
 /** 글 안의 URL 을 저장소·경로 이름만 남긴 글로 바꾼다 @param {string} text */
 export function cleanUrls(text) {
   return text.replace(/\bhttps?:\/\/[^\s<>"')\]]+/gi, (url) => {
-    const u = new URL(url);
-    let segs = u.pathname.split('/').filter(Boolean).map((x) => decodeURIComponent(x));
+    // 사용자가 붙여 넣은 글이라 깨진 URL 도 온다. 해석하지 못하면 그 URL(또는 그 경로 조각)은 검색어로 쓰지 않는다.
+    let u;
+    try {
+      u = new URL(url);
+    } catch {
+      return ' ';
+    }
+    const decode = (/** @type {string} */ x) => {
+      try {
+        return decodeURIComponent(x);
+      } catch {
+        return '';
+      }
+    };
+    let segs = u.pathname.split('/').filter(Boolean).map(decode);
     if (CODE_HOSTS.test(u.hostname)) segs = segs.slice(1);
     return ` ${segs.filter((x) => !ROUTE_WORDS.has(x.toLowerCase()) && !/^\d+$/.test(x)).join(' ')} `;
   });
