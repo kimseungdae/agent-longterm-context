@@ -185,7 +185,7 @@ test('parseClaude: 선택지 질문과 답, 계획과 승인, 도구 거절 때 
 });
 
 test('isMachinePrompt: Orca 가 사람 대신 보낸 프롬프트는 사용자 발화가 아니다', () => {
-  for (const p of ["Name this chat from the user's first request. Write a short title", 'Generate a short git branch name that summarizes', 'Orca restarted. Resume the original unfinished user task', 'You are working inside Orca, a multi-agent IDE.', '<task-notification>x']) assert.equal(isMachinePrompt(p), true, p);
+  for (const p of ["Name this chat from the user's first request. Write a short title", 'Generate a short git branch name that summarizes', 'Orca restarted. Resume the original unfinished user task', 'You are working inside Orca, a multi-agent IDE.', '──── From: WORKER_1 (worker_done) ──── Subject: 완료', '<task-notification>x']) assert.equal(isMachinePrompt(p), true, p);
   assert.equal(isMachinePrompt('Orca 가 자꾸 튕기는데 왜 그래?'), false);
 });
 

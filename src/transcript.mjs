@@ -31,6 +31,8 @@ const INJECTED_PREFIXES = ['<local-command-caveat>', '<local-command-stdout>', '
 
 /** Claude Code 가 대화를 압축한 뒤 이어 가는 세션의 첫 글(요약) */
 const CONTINUATION_PREFIX = 'This session is being continued from a previous conversation';
+/** 응답할 것이 없을 때 에이전트가 남기는 자리표시 글 */
+const NO_RESPONSE = /^No response requested\.?$/i;
 /** 도구 거절 때 사용자가 남긴 말 */
 const USER_SAID = /the user said:\s*([\s\S]+)$/i;
 
@@ -165,7 +167,8 @@ export function parseClaude(recs) {
       continue;
     }
     const said = textOf(content, ['text']).trim();
-    if (said) turns.push({ role: 'agent', text: said, ts });
+    // 응답할 것이 없을 때 남는 자리표시 글은 결과가 아니다
+    if (said && !NO_RESPONSE.test(said)) turns.push({ role: 'agent', text: said, ts });
     if (Array.isArray(content)) for (const b of content) {
       if (b?.type !== 'tool_use' || typeof b.name !== 'string') continue;
       toolNames.set(b.id, b.name);
