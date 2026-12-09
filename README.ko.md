@@ -8,7 +8,7 @@
 
 Node 22 내장 `node:sqlite` 위에서 MCP 서버(stdio)나 CLI 로 돈다. 원문은 덧붙이기만 하는 방식으로 보존하고 어휘로 검색한다. 그 위에 "현재 이해 상태"를 두고 명시적인 원자 연산(`ADD / UPDATE / CONFIRM / REJECT / LINK / BRANCH / MERGE`)으로 갱신하며, 사용자가 확정한 지시와 에이전트가 추론한 것을 따로 둔다.
 
-> **0.2.0 새 소식:** 순위 검색, 사용자 원장, 자동 회상 훅, 답변 규칙으로 LongMemEval-S 에서 Haiku 5.5 가 68.0% 에서 92.6% 가 되었다. 자세한 내용은 [변경 기록](CHANGELOG.md).
+> **0.8.0 새 소식:** 도메인 특화 코딩 메모리 전면 개선(`camelCase`·한영 복합어·코딩 별칭 회상 80→100%, 전역 뱅크 프로젝트 오염 60.5→0%, 확정 제약 자동 주입, 범용 로그 소음 정제, 실패 `tool_result` 에러 시그니처, `inferred` 노후화 배지, `focus @8k` 기본값 적용). 전체 실측 보고서(LongMemEval-S 470문항 + Haiku 5.5 + `gpt-6-luna` + 도메인 코딩 EXP-1..10): [docs/domain-coding-benchmark.ko.md](docs/domain-coding-benchmark.ko.md) · [변경 기록](CHANGELOG.md).
 
 ## 왜 쓰는가
 
@@ -126,6 +126,27 @@ https://github.com/kimseungdae/agent-longterm-context 를 clone 하고 AGENTS.md
 ```
 
 에이전트용 절차(번호 매긴 명령, 확인 방법, 도구 사용 규칙)는 [AGENTS.md](AGENTS.md) 에 있다.
+
+### 코딩 환경 권장 설정 (v0.8.0)
+
+[examples/config.json](examples/config.json) 을 `~/.agent-longterm-context/config.json` 으로 복사하고 경로만 본인 홈이나 프로젝트 폴더로 바꿉니다(`auto-recall` 은 설정 파일이 없어도 아래 기본값으로 동작합니다).
+
+```json
+{
+  "banks": { "/ABSOLUTE/PATH/TO/YOUR/HOME": "agents" },
+  "recall": {
+    "ledger": "focus",
+    "budget": 8000,
+    "laterBudget": 8000,
+    "maxChars": 9500,
+    "projectScope": "prefer",
+    "injectConfirmed": true,
+    "laterMode": "pointers"
+  }
+}
+```
+
+ALC 자체는 **LLM을 전혀 호출하지 않고** 현재 클라이언트에서 사용 중인 모델(Opus·Sonnet·`gpt-6.2-sol` 등)에 이 기억 원장을 붙여 줍니다. 경량 모델 기준 LongMemEval-S 50문항 `focus @6k` 실측에서도 `gpt-6-luna` (`low`) 88.0%, `claude-haiku-5-5` 86.0%를 기록했습니다.
 
 ### 직접 설치할 때
 

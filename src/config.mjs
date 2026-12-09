@@ -2,8 +2,8 @@
 //
 // {
 //   "banks":  { "/abs/project/path": "my-project" },   // 작업 폴더 → 뱅크. 하위 폴더(워크트리 포함)도 같은 뱅크. 가장 긴 경로가 이긴다.
-//   "recall": { "budget": 8000, "ledger": "hits", "excludeRoles": ["tool"], "minWeight": 10 }  // 자동 회상·context_recall 기본값
-//   ledger: session(세션의 사용자 발화 전부) | hits(걸린 발화와 앞뒤) | focus(스키마 3 패시지 검색 + 걸린 대목·에이전트 답. 도구 줄은 색인에 없어 excludeRoles 와 무관)
+//   "recall": { "ledger": "focus", "budget": 8000, "laterBudget": 8000, "maxChars": 9500, "projectScope": "prefer", "injectConfirmed": true, "laterMode": "pointers" }  // v0.8.0 코딩 환경 고정 권장 기본값
+//   ledger: focus(기본, 스키마 3 패시지 검색 + 걸린 대목·에이전트 답. 도구 줄은 색인에 없어 excludeRoles 와 무관) | session(세션의 사용자 발화 전부) | hits(걸린 발화와 앞뒤)
 //   firstPromptOnly: 자동 회상 전용. 기본 true. 세션(훅 JSON 의 session_id)마다 회상 결과를 처음 붙인 한 번만 붙인다. false 면 매 프롬프트 회상.
 //   laterMinWeight, laterBudget: 자동 회상 전용. 기본 10, 8000. firstPromptOnly 일 때 이후 프롬프트도 다시 검색해, 이 대화에 없고
 //     아직 붙이지 않은 기억의 가중치가 laterMinWeight 이상이면 laterBudget 으로 붙인다. laterBudget 0 이면 다시 검색하지 않는다.
@@ -26,9 +26,11 @@ import { ROLES } from './store.mjs';
 import { MAX_BUDGET, MIN_BUDGET } from './tokens.mjs';
 
 export const LEDGER_MODES = ['session', 'hits', 'focus'];
+export const PROJECT_SCOPES = ['prefer', 'only', 'all'];
+export const LATER_MODES = ['pointers', 'reminder'];
 
 /**
- * @typedef {{budget?: number, ledger?: 'session'|'hits'|'focus', excludeRoles?: string[], minWeight?: number, firstPromptOnly?: boolean, reminder?: boolean, laterMinWeight?: number, laterBudget?: number, recency?: {halfLifeDays: number, weight: number}, continuation?: boolean, continuationBudget?: number, maxChars?: number}} RecallDefaults
+ * @typedef {{budget?: number, ledger?: 'session'|'hits'|'focus', excludeRoles?: string[], minWeight?: number, firstPromptOnly?: boolean, reminder?: boolean, laterMinWeight?: number, laterBudget?: number, recency?: {halfLifeDays: number, weight: number}, continuation?: boolean, continuationBudget?: number, maxChars?: number, projectScope?: 'prefer'|'only'|'all', laterMode?: 'pointers'|'reminder', injectConfirmed?: boolean, aliases?: boolean|Record<string, string[]>}} RecallDefaults
  * @typedef {{banks: [string, string, string?][], recall: RecallDefaults, telemetry: boolean, file: string|null}} Config
  */
 
@@ -79,7 +81,11 @@ function checkRecall(r, file) {
   if (r.maxChars !== undefined && !(Number.isInteger(r.maxChars) && r.maxChars >= 0)) throw new AlcError('CONFIG', `${file}: recall.maxChars 는 0 이상 정수`);
   if (r.continuation !== undefined && typeof r.continuation !== 'boolean') throw new AlcError('CONFIG', `${file}: recall.continuation 은 true/false`);
   if (r.continuationBudget !== undefined && !(Number.isInteger(r.continuationBudget) && r.continuationBudget >= MIN_BUDGET && r.continuationBudget <= MAX_BUDGET)) throw new AlcError('CONFIG', `${file}: recall.continuationBudget 은 ${MIN_BUDGET}~${MAX_BUDGET} 정수여야 함`);
-  return { budget: r.budget, ledger: r.ledger, excludeRoles: r.excludeRoles, minWeight: r.minWeight, firstPromptOnly: r.firstPromptOnly, reminder: r.reminder, laterMinWeight: r.laterMinWeight, laterBudget: r.laterBudget, recency: r.recency, continuation: r.continuation, continuationBudget: r.continuationBudget, maxChars: r.maxChars };
+  if (r.projectScope !== undefined && !PROJECT_SCOPES.includes(r.projectScope)) throw new AlcError('CONFIG', `${file}: recall.projectScope 는 ${PROJECT_SCOPES.join('|')} 중 하나`);
+  if (r.laterMode !== undefined && !LATER_MODES.includes(r.laterMode)) throw new AlcError('CONFIG', `${file}: recall.laterMode 는 ${LATER_MODES.join('|')} 중 하나`);
+  if (r.injectConfirmed !== undefined && typeof r.injectConfirmed !== 'boolean') throw new AlcError('CONFIG', `${file}: recall.injectConfirmed 는 true/false`);
+  if (r.aliases !== undefined && typeof r.aliases !== 'boolean' && !(r.aliases && typeof r.aliases === 'object' && !Array.isArray(r.aliases))) throw new AlcError('CONFIG', `${file}: recall.aliases 는 true/false 또는 별칭 객체`);
+  return { budget: r.budget, ledger: r.ledger, excludeRoles: r.excludeRoles, minWeight: r.minWeight, firstPromptOnly: r.firstPromptOnly, reminder: r.reminder, laterMinWeight: r.laterMinWeight, laterBudget: r.laterBudget, recency: r.recency, continuation: r.continuation, continuationBudget: r.continuationBudget, maxChars: r.maxChars, projectScope: r.projectScope, laterMode: r.laterMode, injectConfirmed: r.injectConfirmed, aliases: r.aliases };
 }
 
 /**

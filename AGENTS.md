@@ -32,14 +32,22 @@
    npm test
    ```
 5. **이후 단계는 사용자 설정을 바꾼다. 사용자에게 먼저 확인한다.** 바꾸는 파일은 단계마다 먼저 백업한다.
-6. 폴더 연결 — `<ALC_HOME>/config.json` 을 만든다. 홈 아래 모든 폴더가 `<BANK>` 를 쓴다. 특정 프로젝트만 따로 두려면 그 경로를 더 넣는다(가장 긴 경로가 이긴다).
+6. 폴더 연결 — `<ALC_HOME>/config.json` 을 만든다(예시: [examples/config.json](examples/config.json)). 홈 아래 모든 폴더가 `<BANK>` 를 쓴다. 특정 프로젝트만 따로 두려면 그 경로를 더 넣는다(가장 긴 경로가 이긴다).
    ```json
    {
      "banks": { "<HOME>": "<BANK>" },
-     "recall": { "budget": 8000, "ledger": "focus" }
+     "recall": {
+       "ledger": "focus",
+       "budget": 8000,
+       "laterBudget": 8000,
+       "maxChars": 9500,
+       "projectScope": "prefer",
+       "injectConfirmed": true,
+       "laterMode": "pointers"
+     }
    }
    ```
-   자동 회상은 세션마다 첫 프롬프트에서 한 번 크게 붙이고(`firstPromptOnly`, 기본 켬), 그 뒤 프롬프트에는 이 대화에 없는 새 기억이 강하게 맞을 때만(`laterMinWeight` 10) `laterBudget`(기본 8000)으로 붙인다. 붙일 것이 없으면 `context_recall` 을 쓰라는 한 줄 안내만 붙인다(`reminder`). 첫 프롬프트에는 질의와 상관없이 같은 프로젝트(git 저장소, 워크트리 포함)의 직전 사람 세션 끝부분(마지막 요청·최종 답)을 먼저 붙인다(`continuation`, `continuationBudget` 1400, `budget` 안에서). 이 칸은 `import-transcript` 가 남기는 세션 메타로 고르므로, 이미 넣은 대화 기록에도 쓰려면 12번 명령을 한 번 다시 돌린다(멱등). 동작과 측정: [bench/session-recall/README.md](bench/session-recall/README.md).
+   자동 회상은 세션마다 첫 프롬프트에서 한 번 크게 붙이고(`firstPromptOnly`, 기본 켬), 그 뒤 프롬프트에는 이 대화에 없는 새 기억이 강하게 맞거나(뱅크 크기에 맞춰 자동 정규화, `laterMinWeight` 로 고정 가능) 확정된 상태 제약·결정이 맞을 때 `laterBudget`(기본 8000)으로 붙인다. 붙일 것이 없으면 후보 제목(`Possible matches`, `laterMode: "pointers"`)과 함께 한 줄 안내만 붙인다(`reminder`). 첫 프롬프트에는 질의와 상관없이 같은 프로젝트(git 저장소, 워크트리 우선)의 직전 사람 세션 끝부분·수정 파일/명령 요약(`continuation`, `continuationBudget` 1400)과 현재 프로젝트·전역의 확정 제약(`injectConfirmed`, 최대 400토큰)을 `budget` 안에서 먼저 붙인다. 전역 단일 뱅크에서는 `projectScope`(기본 `"prefer"`)로 현재 프로젝트 세션을 우선한다. 도메인 코딩 약어·한영 교차 별칭(`aliases`, 기본 켬, `<ALC_HOME>/aliases.json` 확장 가능)이 자동 적용된다. 동작과 측정: [bench/session-recall/README.md](bench/session-recall/README.md).
 7. Claude Code — MCP 를 사용자 범위로 등록한다. `--bank` 를 주지 않으면 작업 폴더의 연결로 뱅크가 정해진다.
    ```sh
    claude mcp add --scope user agent-longterm-context -- node <REPO>/src/mcp.mjs

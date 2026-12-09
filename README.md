@@ -8,7 +8,7 @@ It runs as an MCP server (stdio) or a CLI on Node 22's built-in `node:sqlite`. R
 
 [한국어 README](README.ko.md) · [Changelog](CHANGELOG.md)
 
-> **New in 0.2.0:** ranked search, the user ledger, an auto-recall hook, and answer rules took Haiku 5.5 from 68.0% to 92.6% on LongMemEval-S. See the [changelog](CHANGELOG.md).
+> **New in 0.8.0:** domain-specific coding memory overhaul (`camelCase`/Korean-English compounds, global-bank project isolation `60.5% → 0%`, confirmed-constraint auto-injection, universal log noise sanitizer, failed `tool_result` error signatures, `inferred` staleness badges, and `focus @8k` out-of-the-box defaults). Full benchmark report (LongMemEval-S 470q + Haiku 5.5 + `gpt-6-luna` + domain coding EXP-1..10): [docs/domain-coding-benchmark.ko.md](docs/domain-coding-benchmark.ko.md) · [changelog](CHANGELOG.md).
 
 ## Why use it
 
@@ -126,6 +126,27 @@ Clone https://github.com/kimseungdae/agent-longterm-context and install it by fo
 ```
 
 The agent-facing steps are in [AGENTS.md](AGENTS.md): numbered commands, how to verify each one, and the rules for using the tools.
+
+### Recommended coding setup (v0.8.0)
+
+Copy [examples/config.json](examples/config.json) to `~/.agent-longterm-context/config.json` and replace the path with your home or project folder (`auto-recall` also uses these defaults out of the box):
+
+```json
+{
+  "banks": { "/ABSOLUTE/PATH/TO/YOUR/HOME": "agents" },
+  "recall": {
+    "ledger": "focus",
+    "budget": 8000,
+    "laterBudget": 8000,
+    "maxChars": 9500,
+    "projectScope": "prefer",
+    "injectConfirmed": true,
+    "laterMode": "pointers"
+  }
+}
+```
+
+ALC itself makes **zero LLM calls** and attaches this ledger to whichever model your client already uses (higher-tier models such as Opus, Sonnet, or `gpt-6.2-sol` read the same ledger directly; on LongMemEval-S 50-question `focus @6k` evaluations, lightweight readers also scored 88.0% with `gpt-6-luna` (`low`) and 86.0% with `claude-haiku-5-5`).
 
 ### Install it yourself
 

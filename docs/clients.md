@@ -79,7 +79,7 @@ claude -p "context_state 를 불러 보라" \
 | 세션 약 48개(S) | 85.7% | 94.0% | 96.8% | 98.1% | |
 | 세션 약 475개(M) | 70.2% | 83.4% | 86.6% | 88.3% | 93.4% |
 
-답 있는 470문항, LLM 없이 `bench/longmemeval/retrieval.mjs` 로 잰 값(2026-12-08). 8,000 까지는 1k 토큰당 S 1.3~2.9%p, M 3.3%p 오르고, 그 뒤로는 M 0.2~0.8%p 로 줄어든다. 그래서 기본값은 8,000 이다(0.7.0 부터, 전에는 4,000). 첫 프롬프트에만 크게 붙으므로(`firstPromptOnly`) 예산을 올려도 세션당 한 번만 늘어난다. 지난 일을 자주 묻는 용도에는 16,000 이상을 권한다.
+답 있는 470문항, LLM 없이 `bench/longmemeval/retrieval.mjs` 로 잰 값(2026-12-08). 8,000 까지는 1k 토큰당 S 1.3~2.9%p, M 3.3%p 오르고, 그 뒤로는 M 0.2~0.8%p 로 줄어든다. 그래서 기본값은 8,000 이다(0.7.0 부터, 전에는 4,000). v0.8.0 부터 `auto-recall` 은 설정 파일이 없어도 `focus @8k` (`maxChars: 9500`, `projectScope: "prefer"`, `injectConfirmed: true`, `laterMode: "pointers"`)를 기본으로 쓰며, 전체 권장 설정 예시는 [examples/config.json](../examples/config.json) 에 있다. 첫 프롬프트에만 크게 붙으므로(`firstPromptOnly`) 예산을 올려도 세션당 한 번만 늘어난다. 지난 일을 자주 묻는 용도에는 16,000 이상을 권한다.
 
 같은 설정으로 Claude 를 부르는 자동화 도구(리뷰어, 보고서 생성기 등)는 그 프로세스에 `ALC_AUTO_RECALL=off` 를 주어 끈다. 그러지 않으면 기계가 만든 프롬프트가 사용자 발화로 쌓이고, 지난 대화가 그 프롬프트에 붙는다.
 
