@@ -27,7 +27,8 @@ const HELP = `alc — agent-longterm-context CLI
   apply (--ops '<JSON 배열>' | --file ops.json | --ops -)   상태 연산 적용 (- 는 표준입력)
         [--event-role user --event-text "근거 발언"]
   log --role <user|agent|tool|system|note> --text <글|-> [--session s]
-  recall <질의> [--since t] [--until t] [--status active|all] [--depth items|history|raw] [--limit n] [--budget n]
+  recall <질의> [--also 낱말묶음]... [--skip 세션]... [--since t] [--until t] [--status active|all] [--depth items|history|raw] [--limit n] [--budget n]
+        --also 는 같은 것을 다르게 부르는 낱말 묶음(여러 번 가능). 질의와 묶음마다 따로 찾아 순위를 합친다. --skip 은 이미 본 세션을 뺀다.
   read <원문 id>... [--around n] [--budget n]        원문 전문과 같은 세션의 앞뒤 발화
   auto-recall [--prompt 글] [--log] [--budget n]     자동 회상: 질문 문장으로 검색한 결과를 출력한다(첫 프롬프트 예산 기본 8000).
         --prompt 가 없으면 표준입력의 훅 JSON({"prompt": ...})을 읽는다(Claude Code UserPromptSubmit 훅).
@@ -43,7 +44,7 @@ const HELP = `alc — agent-longterm-context CLI
         [--later-min-weight n] [--later-budget n]: 이후 프롬프트의 기준·예산(--later-budget 0 이면 이후 프롬프트는 다시 검색하지 않음).
         뱅크·예산·원장·firstPromptOnly·reminder·laterMinWeight·laterBudget 기본값은 <ALC_HOME>/config.json 에서 읽는다(작업 폴더 연결이 있으면 연결된 폴더에서만 동작).
   import-transcript [--file 경로] [--format claude|codex] [--cwd 폴더] [--verbose]
-        대화 기록(JSONL)의 새 줄을 원문으로 넣는다. --file 이 없으면 표준입력의 훅 JSON(transcript_path, cwd, session_id)을 읽는다(Stop 훅).
+        대화 기록(JSONL)의 새 줄에서 사람이 쓴 글, 그 앞의 에이전트 최종 답, 대화 압축 요약만 원문으로 넣는다(도구 실행·중간 발화는 넣지 않음). --file 이 없으면 표준입력의 훅 JSON(transcript_path, cwd, session_id)을 읽는다(Stop 훅).
         사용자 발화도 여기서 들어가므로 auto-recall 의 --log 와 같이 쓰지 말 것(세션 이름이 달라 두 번 남는다).
   migrate <claude-memory|hindsight|transcripts|all> [--apply] [--include-automated]
         [--map <hindsight 뱅크 또는 태그>=<뱅크>]... [--hindsight-url u(기본 ALC_HINDSIGHT_URL 또는 http://127.0.0.1:8888)] [--hindsight-file f] [--claude-dir d] [--codex-dir d]
@@ -78,7 +79,7 @@ const SPECS = {
   state: { branch: { type: 'string' }, at: { type: 'string' }, budget: { type: 'string' } },
   apply: { ops: { type: 'string' }, file: { type: 'string' }, 'event-role': { type: 'string' }, 'event-text': { type: 'string' }, 'event-session': { type: 'string' } },
   log: { role: { type: 'string' }, text: { type: 'string' }, session: { type: 'string' } },
-  recall: { since: { type: 'string' }, until: { type: 'string' }, status: { type: 'string' }, depth: { type: 'string' }, limit: { type: 'string' }, budget: { type: 'string' } },
+  recall: { also: { type: 'string', multiple: true }, skip: { type: 'string', multiple: true }, since: { type: 'string' }, until: { type: 'string' }, status: { type: 'string' }, depth: { type: 'string' }, limit: { type: 'string' }, budget: { type: 'string' } },
   history: { budget: { type: 'string' } },
   read: { around: { type: 'string' }, budget: { type: 'string' } },
   'auto-recall': { prompt: { type: 'string' }, log: { type: 'boolean' }, budget: { type: 'string' }, limit: { type: 'string' }, ledger: { type: 'string' }, 'exclude-roles': { type: 'string' }, 'hook-json': { type: 'boolean' }, 'min-weight': { type: 'string' }, session: { type: 'string' }, 'first-prompt-only': { type: 'boolean' }, 'every-prompt': { type: 'boolean' }, 'no-reminder': { type: 'boolean' }, 'later-min-weight': { type: 'string' }, 'later-budget': { type: 'string' } },
@@ -135,7 +136,7 @@ function toolArgs(cmd, v, pos) {
       return ['context_log', clean({ bank: v.bank, role: v.role, text: v.text === '-' ? readStdin() : v.text, session: v.session })];
     case 'recall':
       if (pos.length === 0) throw new AlcError('INVALID_INPUT', 'recall: 질의를 줄 것');
-      return ['context_recall', clean({ bank: v.bank, query: pos.join(' '), since: v.since, until: v.until, status: v.status, depth: v.depth, limit: int('limit', v.limit), budget: int('budget', v.budget) })];
+      return ['context_recall', clean({ bank: v.bank, query: pos.join(' '), queries: v.also, skip_sessions: v.skip, since: v.since, until: v.until, status: v.status, depth: v.depth, limit: int('limit', v.limit), budget: int('budget', v.budget) })];
     case 'read':
       if (pos.length === 0) throw new AlcError('INVALID_INPUT', 'read: 원문 id 를 하나 이상 줄 것');
       return ['context_read', clean({ bank: v.bank, ids: pos.map((x) => int('id', x)), around: int('around', v.around), budget: int('budget', v.budget) })];
