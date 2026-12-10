@@ -273,9 +273,12 @@ export function recallView(r, depth, limit, store, { ledger = 'session' } = {}) 
   const focusTitle = '## 원문 (세션별·날짜순. ▶ = 검색에 걸린 발화. 긴 원문은 걸린 대목만, 사용자 적중 뒤 에이전트 답을 함께. 도구 줄은 없음. 펼치기: context_read)';
   const prefix = [head.text, '', ledger === 'focus' ? focusTitle : title].join('\n');
   const room = limit - estimateTokens(prefix) - 2 - (skipNote ? estimateTokens(skipNote) + 1 : 0);
+  // 나중에 바뀐 결정을 말한 발화에 표시를 단다(원본 r 은 건드리지 않는다)
+  const changed = store.changedNotes(r.sessions.flatMap((s) => s.turns.map((e) => e.id)));
+  const sessions = changed.size === 0 ? r.sessions : r.sessions.map((s) => ({ ...s, turns: s.turns.map((e) => (changed.has(e.id) ? { ...e, changed: changed.get(e.id) } : e)) }));
   const packed = ledger === 'focus'
-    ? packFocus({ sessions: r.sessions, terms: r.searchTerms ?? r.terms, termWeights: r.termWeights ?? new Map(), budget: room, now: store.now() })
-    : packLedger({ sessions: r.sessions, terms: r.terms, budget: room, now: store.now(), mode: ledger });
+    ? packFocus({ sessions, terms: r.searchTerms ?? r.terms, termWeights: r.termWeights ?? new Map(), budget: room, now: store.now() })
+    : packLedger({ sessions, terms: r.terms, budget: room, now: store.now(), mode: ledger });
   return view([prefix, ...packed.lines, ...(skipNote ? [skipNote] : [])].join('\n'), packed);
 }
 

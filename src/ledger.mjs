@@ -124,7 +124,7 @@ export function packLedger({ sessions, terms, budget, now, mode = 'session', use
       const body = hit && !topAgent && !shortAgent ? bestWindow(e.text, terms, width) : cap(e.text, width);
       // 잘렸으면 전체 길이를 적는다: 얼마나 가려졌는지 알아야 펼칠지 판단한다
       const full = flat(e.text).length;
-      return `${hit ? '▶' : '-'} ev#${e.id} ${e.role}${full > width ? ` [${full}자 중 일부]` : ''}: ${body}`;
+      return `${hit ? '▶' : '-'} ev#${e.id} ${e.role}${changedTag(e)}${full > width ? ` [${full}자 중 일부]` : ''}: ${body}`;
     };
     const users = s.turns.filter((e) => e.role === 'user').length;
     const build = (/** @type {Ev[]} */ turns) => {
@@ -167,6 +167,11 @@ export function packLedger({ sessions, terms, budget, now, mode = 'session', use
 }
 
 /** 끝 안내문: 무엇이 빠졌는지 숨기지 않는다 @param {number} total @param {number} shown @param {SessionHit[]} omitted */
+/** 이 발화가 말한 결정이 나중에 바뀌었으면 표시(Store.changedNotes 가 붙인 e.changed) @param {{changed?: string}} e */
+function changedTag(e) {
+  return e.changed ? ` [바뀐 결정 ${e.changed}]` : '';
+}
+
 function footer(total, shown, omitted) {
   if (omitted.length === 0) return ['', `검색어에 걸린 묶음 ${total}개를 모두 표시함. 다른 낱말로 말한 내용은 여기 없을 수 있다(낱말을 바꿔 context_recall).`];
   const listed = omitted.slice(0, OMITTED_LISTED).map((s) => `${localDay(s.ts)}(일치 ${s.hits.length})`).join(', ');
@@ -318,7 +323,7 @@ export function packFocus({ sessions, terms, termWeights, budget, now }) {
         if (sig && localSigs.has(sig)) continue;
         if (sig) localSigs.add(sig);
         const full = flat(e.text).length;
-        rendered.push(`${h ? '▶' : '-'} ev#${e.id} ${e.role}${full > body.length ? ` [${full}자 중 일부]` : ''}: ${body}`);
+        rendered.push(`${h ? '▶' : '-'} ev#${e.id} ${e.role}${changedTag(e)}${full > body.length ? ` [${full}자 중 일부]` : ''}: ${body}`);
       }
     }
     if (rendered.length === 0) return null;

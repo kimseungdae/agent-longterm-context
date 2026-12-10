@@ -4,6 +4,10 @@ All notable changes to this project. Every benchmark number below comes from a r
 
 ## [Unreleased]
 
+### Added
+
+- **Changed-decision marker in the recall ledger.** A raw utterance that created a state item which was later superseded or rejected now carries `[바뀐 결정 #13→#21]` (or `#7 기각`) in the ledger, so the agent does not read an old decision as the current one. Only the utterance that created the item is marked; the one that made the change created the new item and is not. The item section already showed `superseded→#N`; the raw section did not. On the author's bank (42 items, 11 superseded, 2,471 events) the 300 most recent user prompts replayed through `recall` (focus ledger, 8k) put such an utterance in 18 recalls (19 lines); all 18 now carry the marker. It only reaches decisions recorded as state items, and in that bank 11 of 2,471 events are sources of a changed item.
+
 ### Fixed
 
 - **Project scope on Windows.** `projectKey` writes keys as `c:/users/me/repo` (forward slashes, lower case), but a `project` passed to `context_apply` was stored as given (`C:\Users\me\repo`) and compared by exact string. Items an agent recorded with a native Windows path were dropped from `state`, from the turn-1 confirmed block and from later-prompt pointers. Project keys are now normalized wherever they are written or compared (`apply`, `state`, `recall`, `noteSession`, `continuation`; `normalizeProjectKey` in `src/project.mjs`, idempotent on hook keys, names that are not absolute paths unchanged), and rows written before this are rewritten when a bank is opened. On Windows, 3 of the 14 tests added in 0.8.0 failed for this reason; all pass now, with one regression test added (171 tests: 170 pass, 1 skipped for symlink permission).

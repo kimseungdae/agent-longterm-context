@@ -982,6 +982,29 @@ export class Store {
     return h.length ? ` (현재 버전: ${h.map((x) => `#${x}`).join(', ')})` : '';
   }
 
+  /**
+   * 원문 id → 그 원문을 출처로 만든 항목 중 지금은 바뀐(대체·기각) 것의 표시(`#36→#42`, `#7 기각`).
+   * 회상 원장에서 예전 결정을 말한 발화를 지금 결정처럼 읽지 않게 붙인다. 항목을 만든 연산의 출처만 본다:
+   * 그 원문이 말한 내용이 곧 그 항목이고, 바꾼 쪽(UPDATE)의 원문은 새 항목을 만들었으니 표시되지 않는다.
+   * @param {number[]} eventIds @returns {Map<number, string>}
+   */
+  changedNotes(eventIds) {
+    /** @type {Map<number, string>} */
+    const m = new Map();
+    if (eventIds.length === 0) return m;
+    const rows = /** @type {{ev: number, id: number, status: string}[]} */ (
+      this.db
+        .prepare("SELECT s.event_id AS ev, i.id, i.status FROM items i JOIN op_sources s ON s.op_id = i.created_op WHERE s.event_id IN (SELECT value FROM json_each(?)) AND i.status IN ('superseded', 'rejected') ORDER BY s.event_id, i.id")
+        .all(JSON.stringify(eventIds))
+    );
+    for (const r of rows) {
+      const heads = r.status === 'superseded' ? this.heads(r.id) : [];
+      const note = r.status === 'rejected' ? `#${r.id} 기각` : heads.length ? `#${r.id}→${heads.map((h) => `#${h}`).join(',')}` : `#${r.id} 대체됨`;
+      m.set(r.ev, m.has(r.ev) ? `${m.get(r.ev)}, ${note}` : note);
+    }
+    return m;
+  }
+
   /** 항목 id → 출처 원문 id 목록 (생성 연산 + 그 항목을 대상으로 한 연산) */
   sourcesFor(ids) {
     /** @type {Map<number, number[]>} */

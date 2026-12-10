@@ -508,3 +508,20 @@ test('프로젝트 키 정규화: 에이전트가 넘긴 OS 원래 경로도 훅
   assert.deepEqual(reopened.db.prepare('SELECT DISTINCT project FROM item_meta').all().map((r) => r.project), [key]);
   assert.deepEqual(reopened.db.prepare('SELECT DISTINCT project FROM session_meta').all().map((r) => r.project), [key]);
 });
+
+test('바뀐 결정 표시: 나중에 대체·기각된 항목을 만든 발화에만 원장에서 [바뀐 결정 …] 을 붙인다', (t) => {
+  const s = memStore(t);
+  const old = s.apply({ event: { role: 'user', session: 's1', text: '캐시는 Memcached 로 간다 CACHEPICK' }, ops: [{ op: 'ADD', kind: 'decision', subject: '캐시 선택', body: 'Memcached', certainty: 'confirmed' }] });
+  const oldId = old.results[0].item;
+  const upd = s.apply({ event: { role: 'user', session: 's2', text: '캐시는 Redis 로 바꾸자 CACHEPICK' }, ops: [{ op: 'UPDATE', id: oldId, body: 'Redis', certainty: 'confirmed' }] });
+  const newId = upd.results[0].item;
+  s.apply({ event: { role: 'user', session: 's3', text: '큐는 SQS 로 하자 CACHEPICK' }, ops: [{ op: 'ADD', kind: 'decision', subject: '큐 선택', body: 'SQS', certainty: 'inferred', ref: 'q' }, { op: 'REJECT', id: '$q', reason: '사용자 부정' }] });
+
+  for (const ledger of ['focus', 'session']) {
+    const out = renderRecall(s.recall({ query: 'CACHEPICK', passages: ledger === 'focus' }), 'raw', 4000, s, { ledger });
+    const lineOf = (needle) => out.split('\n').find((l) => l.includes(needle) && /^[▶-] ev#\d+/.test(l)) ?? '';
+    assert.match(lineOf('Memcached'), new RegExp(`\\[바뀐 결정 #${oldId}→#${newId}\\]`), `${ledger}: 대체된 결정을 말한 발화`);
+    assert.doesNotMatch(lineOf('Redis'), /바뀐 결정/, `${ledger}: 바꾼 발화(현재 결정)에는 표시 없음`);
+    assert.match(lineOf('SQS'), /\[바뀐 결정 #\d+ 기각\]/, `${ledger}: 기각된 결정`);
+  }
+});
