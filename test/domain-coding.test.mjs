@@ -478,3 +478,33 @@ test('v0.8.0 기본값: config.json 과 --ledger 없이도 auto-recall 이 focus
   assert.equal(logs[0].budget, 8000);
   assert.equal(logs[0].max_chars, 9500);
 });
+
+test('프로젝트 키 정규화: 에이전트가 넘긴 OS 원래 경로도 훅이 만든 키와 같은 프로젝트로 묶이고, 정규화 전에 쓴 행은 열 때 맞춘다', async (t) => {
+  const { normalizeProjectKey, projectKey } = await import('../src/project.mjs');
+  const home = tmpHome(t);
+  const repo = path.join(home, 'Repo-X');
+  fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+  const key = projectKey(repo);
+  assert.equal(normalizeProjectKey(key), key, '훅이 만든 키에 다시 써도 같은 값');
+  assert.equal(normalizeProjectKey(repo + path.sep), key, '끝 구분자 무시');
+  assert.equal(normalizeProjectKey('web'), 'web', '경로가 아닌 이름은 그대로');
+  assert.equal(normalizeProjectKey(null), null);
+
+  const store = Store.open({ home, bank: 'norm' });
+  store.apply({ ops: [{ op: 'ADD', kind: 'constraint', subject: '원래 경로로 넘긴 제약', body: 'NATIVE_PATH_RULE', certainty: 'confirmed', project: repo }] });
+  assert.ok(store.state({ project: key }).items.some((i) => i.subject === '원래 경로로 넘긴 제약'), '원래 경로로 기록 → 훅 키로 조회');
+  assert.ok(store.state({ project: repo }).items.some((i) => i.subject === '원래 경로로 넘긴 제약'), '원래 경로로 조회해도 같음');
+  store.importEvents([{ ts: '2026-12-01T00:00:00Z', role: 'user', session: 's-norm', text: '이어서 할 일 NORM_CONT_MARK' }]);
+  store.noteSession({ session: 's-norm', project: key, kind: 'main', lastTs: '2026-12-01T00:00:00Z' });
+  assert.ok(store.continuation({ project: repo, exclude: [] })?.text.includes('NORM_CONT_MARK'), '이어하기도 원래 경로로 찾음');
+
+  // 정규화 전 코드가 쓴 행(원래 경로 + 끝 구분자)은 다시 열 때 맞춘다
+  const legacy = repo + path.sep;
+  store.db.prepare('UPDATE item_meta SET project = ?').run(legacy);
+  store.db.prepare('UPDATE session_meta SET project = ?').run(legacy);
+  store.close();
+  const reopened = Store.open({ home, bank: 'norm' });
+  t.after(() => reopened.close());
+  assert.deepEqual(reopened.db.prepare('SELECT DISTINCT project FROM item_meta').all().map((r) => r.project), [key]);
+  assert.deepEqual(reopened.db.prepare('SELECT DISTINCT project FROM session_meta').all().map((r) => r.project), [key]);
+});

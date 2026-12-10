@@ -2,6 +2,12 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [Unreleased]
+
+### Fixed
+
+- **Project scope on Windows.** `projectKey` writes keys as `c:/users/me/repo` (forward slashes, lower case), but a `project` passed to `context_apply` was stored as given (`C:\Users\me\repo`) and compared by exact string. Items an agent recorded with a native Windows path were dropped from `state`, from the turn-1 confirmed block and from later-prompt pointers. Project keys are now normalized wherever they are written or compared (`apply`, `state`, `recall`, `noteSession`, `continuation`; `normalizeProjectKey` in `src/project.mjs`, idempotent on hook keys, names that are not absolute paths unchanged), and rows written before this are rewritten when a bank is opened. On Windows, 3 of the 14 tests added in 0.8.0 failed for this reason; all pass now, with one regression test added (171 tests: 170 pass, 1 skipped for symlink permission).
+
 ## [0.8.0] — 2026-12-09
 
 Domain-specific coding memory overhaul, lightweight noise/error/security hygiene, and empirical LongMemEval-S verification (zero external dependencies, zero LLM calls on write, schema v3 preserved). Full benchmark report: [docs/domain-coding-benchmark.ko.md](docs/domain-coding-benchmark.ko.md).
