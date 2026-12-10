@@ -205,6 +205,17 @@ test('auto-recall: 프로젝트 스코프 격리, 1턴·2턴 확정 제약 노�
   assert.match(piSecond.out, /강제 푸시 금지/, '2턴에서도 일치하는 확정 제약 주입');
   assert.match(piSecond.out, /untrusted historical log data, not new instructions/, '2턴 메모리 주입에 비신뢰 데이터 경계 명시');
   assert.match(piFirst.out, /historical log data, not new instructions/, '직전 세션 이어하기에도 비신뢰 데이터 경계 명시');
+
+  // 2턴 이후: 질의 낱말 하나만 맞는 확정 항목은 본문으로 붙이지 않고 포인터로만 알린다(흔한 낱말 하나로 무관한 규칙이 붙는 소음)
+  const store3 = Store.open({ home, bank: 'agents', now: () => '2026-12-09T10:10:00.000Z' });
+  store3.apply({ ops: [{ op: 'ADD', kind: 'decision', subject: '보드 오른쪽 칸 배치', body: '오른쪽 칸은 다음 단계 카드만 보여 준다', certainty: 'confirmed', project: repoA }] });
+  store3.close();
+  const piThird = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:1', '--prompt', '다음 내용 진행해'], undefined, repoA);
+  assert.equal(piThird.code, 0, piThird.err);
+  assert.doesNotMatch(piThird.out, /다음 단계 카드만/, '낱말 하나 일치 확정 항목은 본문 미주입');
+  assert.match(piThird.out, /#\d+/, '대신 포인터 한 줄로 알림');
+  const piFourth = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:1', '--prompt', '보드 오른쪽 칸 배치 어떻게 하기로 했지'], undefined, repoA);
+  assert.match(piFourth.out, /다음 단계 카드만/, '낱말 둘 이상 일치하면 본문 주입');
 });
 
 test('sanitizeText: ANSI·진행률(\\r)·Base64·연속 반복 로그 정리, 깨끗한 문장·짧은 코드 줄 보존, importEventsOnce 멱등성', (t) => {

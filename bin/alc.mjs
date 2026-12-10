@@ -225,7 +225,7 @@ async function autoRecall(args) {
   const { isMachinePrompt } = await import('../src/machine-prompts.mjs');
   if (isMachinePrompt(prompt)) return 0;
   const { LOGGED_PROMPT_CHARS } = await import('../src/transcript.mjs');
-  const { passageTerms, rankTerms } = await import('../src/search.mjs');
+  const { matchedQueryWords, passageTerms, rankTerms } = await import('../src/search.mjs');
   const { createContext, renderRecall } = await import('../src/tools.mjs');
   const { checkBudget, estimateTokens, MIN_BUDGET } = await import('../src/tokens.mjs');
   const { LATER_MODES, LEDGER_MODES, PROJECT_SCOPES } = await import('../src/config.mjs');
@@ -381,7 +381,9 @@ ${bd}
         signal = r.signal;
         const qw = r.signal?.queryWeight ?? 0;
         const freshEvents = r.events.filter(fresh);
-        const freshItems = r.items.filter((it) => it.status === 'active' && !attachedItems.has(it.id) && (it.certainty === 'confirmed' ? it.score >= 1 : it.score >= 2));
+        // 확정 항목도 질의의 서로 다른 낱말이 2개 이상 맞아야 본문으로 붙인다. 낱말 하나("다음"·"체크")로는 무관한 규칙이 붙는다.
+        // 원문 관문을 넘은 프롬프트에도 같은 기준을 쓴다(관문은 원문의 관련도이지 항목의 관련도가 아니다). 못 미친 항목은 포인터로 남는다.
+        const freshItems = r.items.filter((it) => it.status === 'active' && !attachedItems.has(it.id) && (it.certainty === 'confirmed' ? matchedQueryWords(quoted.text, `${it.subject}\n${it.body}`) >= 2 : it.score >= 2));
         laterWeight = Math.max(0, ...freshEvents.map((e) => e.coverage * qw));
         const rawTriggered = laterWeight > 0 && laterWeight >= laterMinWeight;
         if (rawTriggered || freshItems.length > 0) {

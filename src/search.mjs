@@ -78,6 +78,21 @@ export function countMatches(haystack, terms) {
   return n;
 }
 
+/**
+ * 질의의 서로 다른 낱말(불용어 제외) 중 글에 나오는 낱말 수. 한글 낱말은 조사를 뗀 형태로도 찾는다.
+ * countMatches 는 한 낱말에서 나온 여러 검색어(원형·조사 뗀 형태·부분)를 따로 세므로, 낱말 하나만 맞아도 2 이상이 될 수 있다.
+ * @param {string} query @param {string} text @returns {number}
+ */
+export function matchedQueryWords(query, text) {
+  const hay = expandIndexText(text).toLowerCase();
+  let n = 0;
+  for (const w of rankTerms(query)) {
+    const forms = new Set([w, ...passageTerms(w)]);
+    if ([...forms].some((f) => hay.includes(f))) n++;
+  }
+  return n;
+}
+
 // ───────────────────────── 순위 검색 (스키마 2) ─────────────────────────
 //
 // 질문 문장을 그대로 받아도 되게 한다(검색어 개수 제한 없음).

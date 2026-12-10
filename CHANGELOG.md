@@ -2,7 +2,11 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
-## [Unreleased]
+## [0.9.0] — 2026-12-10
+
+### Changed
+
+- **Later prompts attach a confirmed item only when at least two distinct query words match it.** From the second prompt of a session, a confirmed item used to be attached in full when a single query term matched (`score >= 1`), and it was attached whether or not the prompt passed the later-prompt gate. A prompt like "다음 내용 진행해" ("go on with the next part") attached unrelated confirmed decisions through the one common word "다음". Confirmed items now need two or more distinct query words (stopwords excluded; a Korean word also matches with its particle removed; `matchedQueryWords` in `src/search.mjs`). This applies to prompts that pass the gate too, because the gate measures how relevant the raw utterances are, not the items. Items below the bar stay available as one-line pointers. Turn 1 is unchanged: the confirmed block still injects up to 400 tokens of confirmed items regardless of wording. On the author's bank (34 active items, 300 most recent user prompts in 62 sessions, 238 of them later prompts), replaying the later-prompt path attached 343 confirmed items (43,018 tokens) before and 261 (32,604 tokens) after. Before the change, 149 of the 343 had one or zero query words in common with the prompt. Requiring two words only for prompts below the gate would have removed 10 of 343.
 
 ### Added
 
