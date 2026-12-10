@@ -33,8 +33,22 @@ export function projectKey(cwd) {
   // 이미 지운 폴더는 .git 을 읽을 수 없다. 형제 폴더로 만든 워크트리(<저장소>-<이름>)를 지운 경우가 대부분이라
   // 같은 부모 아래 이름이 "<저장소>-" 로 시작하는 git 저장소가 있으면 그 저장소로 묶는다(대화 기록을 나중에 가져올 때).
   if (key === start && !fs.existsSync(start)) key = removedSiblingRepo(start) ?? start;
-  key = key.replace(/\\/g, '/').replace(/\/+$/, '') || '/';
-  return process.platform === 'win32' ? key.toLowerCase() : key;
+  return normalizeProjectKey(key);
+}
+
+/**
+ * 프로젝트 키의 글자 모양만 맞춘다(`.git` 은 읽지 않는다). 절대 경로면 구분자를 `/` 로, 끝 `/` 를 빼고,
+ * Windows 는 드라이브까지 풀어 소문자로 접는다. 경로가 아닌 이름(`web` 등)은 그대로.
+ * `projectKey` 가 만든 키에 다시 써도 같은 값이다. 에이전트가 `context_apply` 에 넘긴 `C:\Repo\x` 와
+ * 훅이 만든 `c:/repo/x` 가 같은 프로젝트로 묶이게, 뱅크에 쓰고 비교하는 모든 곳에서 거친다.
+ * @template {string|null|undefined} T @param {T} p @returns {T}
+ */
+export function normalizeProjectKey(p) {
+  if (typeof p !== 'string') return p;
+  const win = process.platform === 'win32';
+  if (!(path.isAbsolute(p) || (win && /^[A-Za-z]:/.test(p)))) return p;
+  const key = (win ? path.resolve(p) : p).replace(/\\/g, '/').replace(/\/+$/, '') || '/';
+  return /** @type {T} */ (win ? key.toLowerCase() : key);
 }
 
 /**

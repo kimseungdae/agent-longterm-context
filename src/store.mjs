@@ -21,6 +21,7 @@ import path from 'node:path';
 import { DatabaseSync } from './sqlite.mjs';
 import { AlcError } from './errors.mjs';
 import { isMachinePrompt } from './machine-prompts.mjs';
+import { normalizeProjectKey } from './project.mjs';
 import { bankFile, validateName } from './paths.mjs';
 import { countMatches, expandAliasQuery, expandIndexText, ftsPhrase, hasHangul, koBigrams, koPhrase, likePattern, passageTerms, rankTerms, rrf, usesTrigram } from './search.mjs';
 import { chunkText, passageHash } from './passages.mjs';
@@ -366,6 +367,13 @@ export class Store {
         const kb = koBigrams(it.body);
         if (ks || kb) this.db.prepare('INSERT OR IGNORE INTO items_ko (rowid, subject, body) VALUES (?, ?, ?)').run(it.id, ks, kb);
       }
+      // 정규화 전에 쓴 프로젝트 키(예: Windows 에서 context_apply 로 받은 `C:\Repo\x`)를 지금 모양으로 맞춘다
+      for (const table of ['item_meta', 'session_meta']) {
+        for (const { project } of /** @type {{project: string}[]} */ (this.db.prepare(`SELECT DISTINCT project FROM ${table} WHERE project IS NOT NULL`).all())) {
+          const norm = normalizeProjectKey(project);
+          if (norm !== project) this.db.prepare(`UPDATE ${table} SET project = ? WHERE project = ?`).run(norm, project);
+        }
+      }
     });
   }
 
@@ -523,7 +531,8 @@ export class Store {
    * 세션 메타를 남긴다. 마지막 활동 시각은 더 늦은 쪽을 남기고, 수정 파일·명령·에러 목록은 합쳐서 유지한다.
    * @param {{session: string, project: string, kind: 'main'|'worker'|'automation', lastTs: string, cwd?: string|null, files?: string[], commands?: string[], errors?: string[]}} o
    */
-  noteSession({ session, project, kind, lastTs, cwd = null, files = [], commands = [], errors = [] }) {
+  noteSession({ session, project: rawProject, kind, lastTs, cwd = null, files = [], commands = [], errors = [] }) {
+    const project = normalizeProjectKey(rawProject);
     const normCwd = cwd ? path.resolve(cwd).replace(/\\/g, '/').replace(/\/+$/, '') : null;
     const prev = /** @type {any} */ (this.db.prepare('SELECT cwd, files, commands, errors FROM session_meta WHERE session = ?').get(session));
     const parseArr = (raw) => {
@@ -554,7 +563,8 @@ export class Store {
    * @param {{project: string, cwd?: string|null, exclude?: string[], budget?: number}} o
    * @returns {{text: string, ids: number[], session: string} | null}
    */
-  continuation({ project, cwd = null, exclude = [], budget = 1400 }) {
+  continuation({ project: rawProject, cwd = null, exclude = [], budget = 1400 }) {
+    const project = normalizeProjectKey(rawProject);
     const rows = /** @type {{session: string, last_ts: string, cwd: string|null, files: string|null, commands: string|null, errors: string|null}[]} */ (this.db
       .prepare("SELECT session, last_ts, cwd, files, commands, errors FROM session_meta WHERE project = ? AND kind = 'main' ORDER BY last_ts DESC LIMIT ?")
       .all(project, exclude.length + 6)).filter((r) => !exclude.includes(r.session));
@@ -694,7 +704,7 @@ export class Store {
     const certainty = oneOfValues('certainty', op.certainty, CERTAINTIES);
     const subject = text('subject', op.subject, LIMITS.subject);
     const body = text('body', op.body, LIMITS.body);
-    const project = optText('project', op.project, 500);
+    const project = normalizeProjectKey(optText('project', op.project, 500));
     const branch = this.#openBranch(op.branch ?? MAIN);
     const sources = this.#sources(op, ctx);
     const itemId = this.#insertItem({ kind, subject, body, certainty, branch, prevId: null, ts: ctx.ts, project });
@@ -714,7 +724,7 @@ export class Store {
     const subject = op.subject === undefined ? target.subject : text('subject', op.subject, LIMITS.subject);
     const body = op.body === undefined ? target.body : text('body', op.body, LIMITS.body);
     const targetProj = /** @type {any} */ (this.db.prepare('SELECT project FROM item_meta WHERE item_id = ?').get(target.id))?.project ?? null;
-    const project = op.project === undefined ? targetProj : optText('project', op.project, 500);
+    const project = op.project === undefined ? targetProj : normalizeProjectKey(optText('project', op.project, 500));
     const branch = this.#openBranch(op.branch ?? target.branch);
     if (branch !== target.branch && target.branch !== MAIN) {
       throw new AlcError('INVALID_INPUT', `분기 ${target.branch} 의 항목 #${target.id} 를 다른 분기(${branch})에서 바꿀 수 없음. 분기 결과를 main 에 넣으려면 MERGE`);
@@ -1053,7 +1063,8 @@ export class Store {
    * 현재(또는 at 시점) 상태. project 를 주면 전역 항목(project=null)과 해당 프로젝트 항목만 반환한다.
    * @param {{branch?: string, at?: string, project?: string|null}} [o]
    */
-  state({ branch = MAIN, at, project = null } = {}) {
+  state({ branch = MAIN, at, project: rawProject = null } = {}) {
+    const project = normalizeProjectKey(rawProject);
     const when = at === undefined ? undefined : isoTime('at', at);
     const br = this.#branchRow(branch);
     if (when === undefined && br.status !== 'open') throw new AlcError('CONFLICT', `분기 ${branch} 는 ${br.status} 상태. 과거를 보려면 at 을 줄 것`);
@@ -1349,7 +1360,8 @@ export class Store {
    *   예산에 다 못 싣는 경우 오래된 세션 대신 최근 세션이 실린다(바뀐 규칙의 새 버전이 빠지는 것을 줄인다).
    * @param {{query: string, queries?: string[], skipSessions?: string[], since?: string, until?: string, status?: 'active'|'all', limit?: number, excludeRoles?: string[], recency?: {halfLifeDays: number, weight: number}, passages?: boolean}} o
    */
-  recall({ query, queries = [], skipSessions = [], since, until, status = 'all', limit = 8, excludeRoles = [], recency, passages = false, project = null, projectScope = 'prefer', aliases = true, customAliases }) {
+  recall({ query, queries = [], skipSessions = [], since, until, status = 'all', limit = 8, excludeRoles = [], recency, passages = false, project: rawProject = null, projectScope = 'prefer', aliases = true, customAliases }) {
+    const project = normalizeProjectKey(rawProject);
     // 질문 문장을 그대로 넣어도 된다: 불용어를 빼고 낱말 수 제한 없이 찾는다
     // 긴 붙여넣기(수천 자)는 검색어가 수백 개가 되고 검색어마다 후보를 다시 훑어 회상이 수십~수백 초 걸린다(훅 시간 초과).
     // 앞쪽 MAX_SEARCH_TERMS 개만 쓴다.
