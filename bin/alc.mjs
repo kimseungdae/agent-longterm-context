@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { telemetry } from '../src/telemetry.mjs';
 
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major < 22 || (major === 22 && minor < 13)) {
@@ -177,25 +178,13 @@ async function hookBank(v, config, cwd) {
   return bankFor({ bank: v.bank, config, cwd: cwd ?? process.cwd() });
 }
 
-/** 계측 한 줄을 <home>/logs/<name>.jsonl 에 덧붙인다. config.json 의 "telemetry": true 또는 ALC_TELEMETRY=on 일 때만(실패해도 훅은 계속).
- * @param {{home: string, config: {telemetry: boolean}}} ctx @param {string} name @param {object} rec */
-function telemetry({ home, config }, name, rec) {
-  if (!config.telemetry && process.env.ALC_TELEMETRY !== 'on') return;
-  try {
-    const dir = `${home}/logs`;
-    fs.mkdirSync(dir, { recursive: true });
-    fs.appendFileSync(`${dir}/${name}.jsonl`, `${JSON.stringify({ ts: new Date().toISOString(), ...rec })}\n`);
-  } catch {
-    // 계측 실패는 회상 결과에 영향을 주지 않는다
-  }
-}
 
 /** 자동 회상 (UserPromptSubmit 훅). 출력이 그대로 모델 맥락에 붙는다. @param {string[]} args */
 // The reminder must make the model search when the answer is not in the conversation: with the old wording, models
 // answered from the first-prompt ledger and searched in 23 of 197 LoCoMo later turns (Hindsight's bare tool: 97 of 270).
 /** 훅 출력 글자 상한 기본값. Claude Code 는 10,000자(UTF-16 길이, 바이트 아님)를 넘는 훅 출력을 파일로 빼고 앞 2KB만 보여 준다. */
 const DEFAULT_MAX_CHARS = 9500;
-const REMINDER = (bank) => `Memory (bank=${bank}) was searched only for this session's first prompt. If this message needs facts, decisions, or past work that are not in this conversation, search memory before answering: call context_recall with 2-5 distinctive keywords, then context_read on the hits. For lists or facts spread over several sessions, search again with related words and in the other language (Korean/English). (Hermes: alc_recall, alc_read)`;
+const REMINDER = (bank) => `Memory (bank=${bank}) was searched only for this session's first prompt. If this message needs facts, decisions, or past work that are not in this conversation, search memory before answering: call context_recall with 2-5 distinctive keywords plus 2-3 alternative keyword sets in the queries argument (synonyms, broader or narrower terms, concrete names), then context_read on the hits. For lists or facts spread over several sessions, search again with related words and in the other language (Korean/English). (Hermes: alc_recall, alc_read)`;
 
 async function autoRecall(args) {
   const t0 = performance.now();

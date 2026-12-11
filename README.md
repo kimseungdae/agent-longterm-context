@@ -242,7 +242,7 @@ Only the resolution that is needed gets loaded: item summary → change history 
 
 | Tool | What it does |
 |---|---|
-| `context_recall` | Ranked search over items, probes, and raw events. Raw events come back as a ledger, with time range and budget. `queries` adds keyword sets the agent chooses (synonyms, broader terms, related names); `skip_sessions` leaves out sessions already seen |
+| `context_recall` | Ranked search over items, probes, and raw events. Raw events come back as a ledger, with time range and budget. `queries` adds keyword sets the agent chooses (synonyms, broader or narrower terms, concrete names). Since 0.9.2 the tool description, server instructions and hook reminder ask for 2–3 sets on every call, from the first one ([measured](bench/longmemeval/paraphrase-preregistration.md#follow-up-results-2026-12-11)); `skip_sessions` leaves out sessions already seen |
 | `context_read` | Full text of raw events plus the neighbouring turns of the same session |
 | `context_log` | Records a raw event only |
 | `context_state` | Current (or `at` a past time) understanding state, within a token budget |
@@ -296,7 +296,7 @@ Caveats. In Hindsight's own run Gemini read the JSON of Hindsight's recall respo
 | | |
 |---|---|
 | Implemented | SQLite store (events, items, operations, relations, branches, probes). Ranked search and the user ledger. Auto-recall hook. Atomic application of all 7 state operations. Confirmed/inferred split. Past state and diff. Korean and English lexical search. Approximate token budget. MCP stdio server (no SDK). CLI. Install doctor |
-| Verified | 172 tests. LongMemEval-S on all 500 questions with Haiku 5.5, a 50-question sample with Sonnet 5.5, retrieval metrics on S and M |
+| Verified | 174 tests. LongMemEval-S on all 500 questions with Haiku 5.5, a 50-question sample with Sonnet 5.5, retrieval metrics on S and M |
 | Not yet verified | Whether the state operations improve judgment over raw-history search on real long-term conversations. The benchmark stores raw history only |
 | Left out | Semantic search, automatic extraction, multi-hop CAUSE/EFFECT, an operator DSL, nested branches, a raw-event retention policy ([details](docs/implementation.md)) |
 
@@ -305,7 +305,7 @@ Caveats. In Hindsight's own run Gemini read the JSON of Hindsight's recall respo
 1. **Answer accuracy at the 8k default budget.** At 8k the ledger shows every evidence turn for 94.0% of answerable LongMemEval-S questions, but answer accuracy has not been measured there. Session-level ranking ([#7](https://github.com/kimseungdae/agent-longterm-context/issues/7)) gained only at 4k, which was not the pre-registered metric; it is on hold now that the default is 8k.
 2. **Full 500 questions with Sonnet**, and the full-history baseline with the same answer rules.
 3. **State operations on the benchmark**: measure state + raw search against raw search alone, especially on knowledge-update and temporal questions.
-4. **Retrieval misses in real sessions.** The paraphrase stress test is done (see *Limits and caveats*). Still open: label 50–60 later prompts from real sessions with the stored items they needed, and report pointers and missed items as a pair; and measure how often an agent actually retries with `queries` when the first ledger lacks the answer.
+4. **Retrieval misses in real sessions.** The paraphrase stress test is done (see *Limits and caveats*). Still open: label 50–60 later prompts from real sessions with the stored items they needed, and report pointers and missed items as a pair; and measure how often an agent actually sends `queries` now that the tool asks for them on every call. With telemetry on, each tool call is logged to `<ALC_HOME>/logs/tool-calls.jsonl` with the number of keyword sets but not the query text.
 5. **Scale.** Recall latency and the later-prompt gate at 100k–300k messages. The gate reaches its cap of 20 at about 44k passages.
 6. English tool output, and more baselines at the same answer model and memory budget.
 7. Feature candidates, added only if evaluation shows they are needed: a semantic search path, multi-hop relations, point-in-time indexes.

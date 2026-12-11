@@ -2,7 +2,15 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
-## [Unreleased]
+## [0.9.2] — 2026-12-11
+
+### Changed
+
+- **`context_recall` asks for keyword sets on every call.** The tool description, the `queries` parameter, the MCP server instructions, the later-prompt hook reminder, the skill and AGENTS.md now say to send 2–3 alternative keyword sets (synonyms, broader or narrower terms, concrete names) with every call, from the first one. Before, they said to add 3–5 sets only after a search came back without the answer. Reason: in the measurement below, sets sent with the first call raised evidence complete @8k on the original wording (90.9% → 93.7%) as well as on paraphrases (49.5% → 87.7%), in one ledger and one round trip. The guidance also says not to skip a session whose answer turn was cut off, and to `context_read` it instead.
+
+### Added
+
+- **Tool-call telemetry.** With telemetry on (`"telemetry": true` or `ALC_TELEMETRY=on`), the MCP server appends one line per tool call to `<ALC_HOME>/logs/tool-calls.jsonl`: the tool, the number of `queries` and `skip_sessions`, success, and time. Query text is not stored. This makes it possible to measure how often an agent actually sends keyword sets. The hook's telemetry writer moved to `src/telemetry.mjs` and is shared.
 
 ### Measured
 

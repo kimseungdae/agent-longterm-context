@@ -173,3 +173,37 @@ test('stdout 에는 JSON-RPC 메시지만 나간다 (실험 기능 경고가 섞
   for (const line of srv.stdoutLines) assert.equal(JSON.parse(line).jsonrpc, '2.0');
   assert.doesNotMatch(srv.stderr, /ExperimentalWarning/);
 });
+
+test('낱말 묶음 안내와 도구 호출 계측: 켜져 있을 때 묶음 수만 남기고 질의 원문은 남기지 않는다', async (t) => {
+  const home = newHome();
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ telemetry: true }));
+  const srv = startServer(t, home);
+  const init = await srv.request('initialize', INIT);
+  assert.match(init.result.instructions, /queries 에 다른 낱말 묶음 2~3개를 항상 함께/);
+  srv.notify('notifications/initialized');
+  const recallTool = (await srv.request('tools/list', {})).result.tools.find((x) => x.name === 'context_recall');
+  assert.match(recallTool.description, /매 호출에 queries 로/);
+  assert.match(recallTool.inputSchema.properties.queries.description, /매 호출에 2~3개를 함께/);
+
+  await srv.request('tools/call', { name: 'context_log', arguments: { events: [{ role: 'user', text: '강아지 보리를 동물병원에 데려갔다' }] } });
+  const ok = await srv.request('tools/call', { name: 'context_recall', arguments: { query: '반려견 진료', queries: ['강아지 보리', '동물병원 수의사'], skip_sessions: ['s9'] } });
+  assert.equal(ok.result.isError, false);
+  const bad = await srv.request('tools/call', { name: 'context_recall', arguments: { query: '반려견', queries: Array(7).fill('개') } });
+  assert.equal(bad.result.isError, true);
+
+  const lines = fs.readFileSync(path.join(home, 'logs', 'tool-calls.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const recalls = lines.filter((r) => r.tool === 'context_recall');
+  assert.deepEqual(recalls.map((r) => [r.queries, r.skip_sessions, r.ok]), [[2, 1, true], [7, 0, false]]);
+  assert.equal(lines.find((r) => r.tool === 'context_log').queries, 0);
+  for (const r of lines) assert.equal(typeof r.ms, 'number');
+  assert.doesNotMatch(JSON.stringify(lines), /반려견|강아지|동물병원/, '질의 원문은 남기지 않는다');
+});
+
+test('계측이 꺼져 있으면 도구 호출 기록을 만들지 않는다', async (t) => {
+  const home = newHome();
+  const srv = startServer(t, home);
+  await srv.request('initialize', INIT);
+  srv.notify('notifications/initialized');
+  await srv.request('tools/call', { name: 'context_recall', arguments: { query: '아무거나', queries: ['다른 말'] } });
+  if (process.env.ALC_TELEMETRY !== 'on') assert.equal(fs.existsSync(path.join(home, 'logs', 'tool-calls.jsonl')), false);
+});

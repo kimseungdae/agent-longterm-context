@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { AlcError } from './errors.mjs';
 import { resolveHome, validateName } from './paths.mjs';
+import { telemetry } from './telemetry.mjs';
 import { createContext, hasTool, runTool, toolList } from './tools.mjs';
 
 export const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -31,7 +32,7 @@ const INSTRUCTIONS = [
   '장기 맥락 저장소. 세션 시작에 context_state 로 현재 이해 상태를 읽는다.',
   '결정·제약·정정·선호·목표·미해결 질문이 생기면 context_apply 로 기록한다(사용자가 말함 = confirmed, 에이전트 추론 = inferred).',
   '사용자가 추론을 확인하면 CONFIRM, 틀렸다고 하면 REJECT, 내용이 바뀌면 UPDATE.',
-  '상태로 답할 수 없으면 context_recall(질문 문장 그대로 가능), 발췌가 잘렸으면 context_read, 끝내 못 찾았거나 틀렸던 질문은 context_probe 로 남긴다.',
+  '상태로 답할 수 없으면 context_recall(질문 문장 그대로 가능, queries 에 다른 낱말 묶음 2~3개를 항상 함께), 발췌가 잘렸으면 context_read, 끝내 못 찾았거나 틀렸던 질문은 context_probe 로 남긴다.',
 ].join(' ');
 
 /**
@@ -81,10 +82,15 @@ export function createServer({ ctx, write, log = (s) => process.stderr.write(`${
         if (!hasTool(name)) return fail(id, INVALID_PARAMS, `없는 도구: ${name}`);
         const args = params.arguments ?? {};
         if (typeof args !== 'object' || args === null || Array.isArray(args)) return fail(id, INVALID_PARAMS, 'arguments 는 객체여야 함');
+        const t0 = performance.now();
+        // 계측(켜져 있을 때만): 도구 이름, 낱말 묶음·뺀 세션 수, 성공 여부, 시간. 질의 원문은 남기지 않는다.
+        const record = (ok) => telemetry(ctx, 'tool-calls', { tool: name, queries: Array.isArray(args.queries) ? args.queries.length : 0, skip_sessions: Array.isArray(args.skip_sessions) ? args.skip_sessions.length : 0, ok, ms: Math.round(performance.now() - t0) });
         try {
           const { text } = runTool(name, args, ctx);
+          record(true);
           return reply(id, { content: [{ type: 'text', text }], isError: false });
         } catch (err) {
+          record(false);
           if (err instanceof AlcError) return reply(id, { content: [{ type: 'text', text: `오류 [${err.code}] ${err.message}` }], isError: true });
           // 예상하지 못한 오류(버그·DB 오류)도 도구 실행 오류로 알리되, 스택은 stderr 에 남긴다.
           log(`[alc-mcp] 도구 ${name} 내부 오류: ${err instanceof Error ? err.stack : String(err)}`);
