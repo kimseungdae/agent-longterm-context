@@ -93,6 +93,31 @@ export function matchedQueryWords(query, text) {
   return n;
 }
 
+/** 이후 프롬프트 한 번에 본문으로 붙이는 상태 항목 수 상한. 넘친 항목은 포인터로 내린다. */
+export const LATER_BODY_ITEMS = 3;
+
+/**
+ * 이후 프롬프트에서 상태 항목을 본문·포인터로 나눈다. 후보는 활성이고 이 세션에 본문으로 아직 안 붙은 항목이다.
+ * 본문: 확정 항목은 질의의 서로 다른 낱말 2개 이상, 추론 항목은 점수 2 이상. 맞은 낱말 수·점수 순으로 cap 개까지.
+ * 나머지 후보는 모두 포인터 후보가 된다(조용히 빠지는 항목이 없게). 이미 포인터로 보여 준 항목(pointed)은 다시 내지 않는다.
+ * @param {any[]} items @param {string} query
+ * @param {{attached?: Set<number>, pointed?: Set<number>, cap?: number}} [o]
+ * @returns {{body: any[], pointers: any[], repeated: number}}
+ */
+export function planLaterItems(items, query, { attached = new Set(), pointed = new Set(), cap = LATER_BODY_ITEMS } = {}) {
+  const cand = items.filter((it) => it.status === 'active' && !attached.has(it.id));
+  const ok = cand
+    .map((it) => ({ it, words: matchedQueryWords(query, `${it.subject}\n${it.body}`) }))
+    .filter(({ it, words }) => (it.certainty === 'confirmed' ? words >= 2 : it.score >= 2))
+    .sort((a, b) => b.words - a.words || b.it.score - a.it.score);
+  const body = ok.slice(0, cap).map((x) => x.it);
+  // 포인터 순서: 상한에 밀린 본문 자격 항목(낱말 수 순)이 먼저, 그다음 약하게 맞은 항목(검색 순)
+  const overflow = ok.slice(cap).map((x) => x.it);
+  const used = new Set([...body, ...overflow].map((it) => it.id));
+  const rest = [...overflow, ...cand.filter((it) => !used.has(it.id))];
+  return { body, pointers: rest.filter((it) => !pointed.has(it.id)), repeated: rest.filter((it) => pointed.has(it.id)).length };
+}
+
 // ───────────────────────── 순위 검색 (스키마 2) ─────────────────────────
 //
 // 질문 문장을 그대로 받아도 되게 한다(검색어 개수 제한 없음).

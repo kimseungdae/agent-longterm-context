@@ -2,11 +2,41 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [0.9.1] — 2026-12-11
+
+### Changed
+
+- **Later prompts: at most 3 state items in full, and every other match as a pointer.** On a later prompt, items that qualify for the body (confirmed: two or more distinct query words; inferred: score ≥ 2) are ranked by matched words, then score, and at most 3 are attached in full (`LATER_BODY_ITEMS`, `planLaterItems` in `src/search.mjs`). Items that qualified but did not fit come first in a pointer line, then the items that matched weakly.
+- **Pointers are recorded and not repeated.** The session marker now also records `ptr#<id>` (item) and `ptrev#<id>` (raw message) for each pointer actually printed. The same pointer is not printed again in that session. It can still be attached in full later, when a prompt matches it strongly.
+- **Reminder mode and `--no-reminder`.** With `laterMode: "reminder"`, the weak matches are reported as a count only (`N stored item(s) matched weakly`), with no ids. With `--no-reminder`, a later prompt that attaches nothing prints nothing and leaves the marker unchanged.
+- Telemetry (`ALC_TELEMETRY=on`) records `later_items` (`body`, `pointer_cand`, `pointer_repeat_skipped`) for each later prompt.
+
+### Fixed
+
+- **Items were dropped without a pointer on prompts that attached something.** In 0.9.0, pointers were printed only when nothing was attached. On a prompt that passed the raw-history gate, or that attached another item, confirmed items with fewer than two matching words disappeared without a trace. The 0.9.0 entry below said they "stay available as one-line pointers"; that was true only when nothing else was attached. They now go into a pointer line inside `<memory hits>`. Beyond 5 pointers, the line ends with `+N more (context_recall)`, so no match is dropped without a mention.
+
+### Measured: time-blocked replay
+
+The 0.9.0 numbers below (343 → 261 items) came from a replay that let every prompt see items and messages created after it. This replay blocks them. Each of the 300 most recent user prompts on the author's bank (2026-11-25 to 2026-12-11; 72 sessions; 2,663 messages, 3,791 passages, 47 items) only sees raw messages with a smaller id. It only sees items in the state they had at the prompt's timestamp (`state({ at })`). Each session's first prompt marks as seen the confirmed items that fit the 400-token block, as the hook does. The first 150 prompts were for tuning and the last 150 for judging. The split was chosen after the fact, not pre-registered.
+
+| Later prompts, last 150 (102 later prompts, 62 past the gate) | 0.9.0 | This change |
+|---|---|---|
+| Prompts with items in full | 40 | 45 |
+| Items attached in full | 252 | 114 |
+| Tokens of those items (estimate) | 32,980 | 15,286 |
+| Most items in one prompt | 21 | 3 |
+| Matches dropped without a pointer or count | 167 | 0 |
+| Item pointers printed | 30 | 177 |
+| Pointers printed again in the same session | 2 | 0 |
+| Matches reported only as `+N more` | — | 154 |
+
+On the first 150 prompts (121 later prompts, 22 past the gate), the changes were small: 22 → 10 items in full, 2,930 → 1,354 tokens, 17 → 0 dropped. The cap of 3 was not tuned on this data. In the tuning half, only 2 later prompts had more than 3 qualifying items, so the data could not set the cap, and 3 stays a provisional value. In the judging half, the 95th percentile of qualifying items per prompt was 17 (maximum 21). Long pasted prompts share two words with many items, so "two distinct words" alone is a weak filter for them. A rarity weight for this case is not added until it is measured. This replay counts what is shown. It does not measure missed relevant items, because there are no labels yet.
+
 ## [0.9.0] — 2026-12-10
 
 ### Changed
 
-- **Later prompts attach a confirmed item only when at least two distinct query words match it.** From the second prompt of a session, a confirmed item used to be attached in full when a single query term matched (`score >= 1`), and it was attached whether or not the prompt passed the later-prompt gate. A prompt like "다음 내용 진행해" ("go on with the next part") attached unrelated confirmed decisions through the one common word "다음". Confirmed items now need two or more distinct query words (stopwords excluded; a Korean word also matches with its particle removed; `matchedQueryWords` in `src/search.mjs`). This applies to prompts that pass the gate too, because the gate measures how relevant the raw utterances are, not the items. Items below the bar stay available as one-line pointers. Turn 1 is unchanged: the confirmed block still injects up to 400 tokens of confirmed items regardless of wording. On the author's bank (34 active items, 300 most recent user prompts in 62 sessions, 238 of them later prompts), replaying the later-prompt path attached 343 confirmed items (43,018 tokens) before and 261 (32,604 tokens) after. Before the change, 149 of the 343 had one or zero query words in common with the prompt. Requiring two words only for prompts below the gate would have removed 10 of 343.
+- **Later prompts attach a confirmed item only when at least two distinct query words match it.** From the second prompt of a session, a confirmed item used to be attached in full when a single query term matched (`score >= 1`), and it was attached whether or not the prompt passed the later-prompt gate. A prompt like "다음 내용 진행해" ("go on with the next part") attached unrelated confirmed decisions through the one common word "다음". Confirmed items now need two or more distinct query words (stopwords excluded; a Korean word also matches with its particle removed; `matchedQueryWords` in `src/search.mjs`). This applies to prompts that pass the gate too, because the gate measures how relevant the raw utterances are, not the items. Items below the bar stay available as one-line pointers. Turn 1 is unchanged: the confirmed block still injects up to 400 tokens of confirmed items regardless of wording. On the author's bank (34 active items, 300 most recent user prompts in 62 sessions, 238 of them later prompts), replaying the later-prompt path attached 343 confirmed items (43,018 tokens) before and 261 (32,604 tokens) after. Before the change, 149 of the 343 had one or zero query words in common with the prompt. Requiring two words only for prompts below the gate would have removed 10 of 343. *(Correction: this replay did not block items and messages created after each prompt, and the pointer claim held only for prompts that attached nothing. See the time-blocked replay under 0.9.1.)*
 
 ### Added
 

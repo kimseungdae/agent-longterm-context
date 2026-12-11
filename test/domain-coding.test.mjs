@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { packFocus } from '../src/ledger.mjs';
 import { bankFile } from '../src/paths.mjs';
 import { extractErrorSignature, sanitizeText } from '../src/sanitize.mjs';
-import { expandAliasQuery, expandIndexText, passageTerms } from '../src/search.mjs';
+import { expandAliasQuery, expandIndexText, LATER_BODY_ITEMS, passageTerms, planLaterItems } from '../src/search.mjs';
 import { Store } from '../src/store.mjs';
 import { extractArtifacts, importTranscript } from '../src/transcript.mjs';
 import { renderRead, renderRecall, renderState } from '../src/tools.mjs';
@@ -216,6 +216,74 @@ test('auto-recall: 프로젝트 스코프 격리, 1턴·2턴 확정 제약 노�
   assert.match(piThird.out, /#\d+/, '대신 포인터 한 줄로 알림');
   const piFourth = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:1', '--prompt', '보드 오른쪽 칸 배치 어떻게 하기로 했지'], undefined, repoA);
   assert.match(piFourth.out, /다음 단계 카드만/, '낱말 둘 이상 일치하면 본문 주입');
+
+  // 본문이 나가는 프롬프트에서도 낱말 하나만 맞은 항목은 조용히 빠지지 않고 포인터 줄로 남는다
+  const store4 = Store.open({ home, bank: 'agents', now: () => '2026-12-09T10:15:00.000Z' });
+  store4.apply({
+    ops: [
+      { op: 'ADD', kind: 'decision', subject: '보드 왼쪽 칸 색상', body: '왼쪽 칸 배경은 회색으로 한다', certainty: 'confirmed', project: repoA },
+      { op: 'ADD', kind: 'constraint', subject: '배포 순서', body: '배포는 dev 확인 뒤 stg 로 올린다', certainty: 'confirmed', project: repoA },
+    ],
+  });
+  store4.close();
+  const piFifth = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:1', '--prompt', '왼쪽 칸 색상 정하고 배포 확인'], undefined, repoA);
+  assert.match(piFifth.out, /배경은 회색/, '낱말 둘 이상 맞은 항목은 본문');
+  assert.doesNotMatch(piFifth.out, /dev 확인 뒤 stg/, '낱말 하나만 맞은 항목은 본문 아님');
+  assert.match(piFifth.out, /Other stored items[^\n]*#\d+ 배포 순서/, '본문과 함께 포인터 줄로 남음');
+  // 한 번 보여 준 포인터는 다음 턴에 되풀이하지 않는다
+  const piSixth = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:1', '--prompt', '배포 진행해줘'], undefined, repoA);
+  assert.equal(piSixth.code, 0, piSixth.err);
+  assert.doesNotMatch(piSixth.out, /dev 확인 뒤 stg/, '"배포 진행해줘" 낱말 하나로 확정 항목 본문 미주입');
+  assert.doesNotMatch(piSixth.out, /#\d+ 배포 순서/, '이미 보여 준 포인터는 반복하지 않음');
+  const sha = crypto.createHash('sha1').update('pi:1').digest('hex');
+  const markerFile = path.join(home, 'recalled', 'agents', sha);
+  assert.match(fs.readFileSync(markerFile, 'utf8'), /^ptr#\d+$/m, '표시 파일에 ptr# 기록');
+
+  // --no-reminder: 본문이 없으면 아무것도 내지 않고 표시 파일도 바꾸지 않는다
+  const before = fs.readFileSync(markerFile, 'utf8');
+  const quiet = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:1', '--no-reminder', '--prompt', '왼쪽 정렬 체크'], undefined, repoA);
+  assert.equal(quiet.code, 0, quiet.err);
+  assert.equal(quiet.out, '', '--no-reminder 는 출력 없음');
+  assert.equal(fs.readFileSync(markerFile, 'utf8'), before, '--no-reminder 는 기록 없음');
+  // reminder 모드: 포인터 대신 약하게 맞은 항목 수만 한 줄로
+  const remind = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:2', '--later-mode', 'reminder', '--prompt', '작업 시작'], undefined, repoA);
+  assert.equal(remind.code, 0, remind.err);
+  const store5 = Store.open({ home, bank: 'agents', now: () => '2026-12-09T10:20:00.000Z' });
+  store5.apply({ ops: [{ op: 'ADD', kind: 'constraint', subject: '릴리스 점검', body: 'release-gate 통과 뒤에만 태그를 만든다', certainty: 'confirmed', project: repoA }] });
+  store5.close();
+  const remind2 = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:2', '--later-mode', 'reminder', '--prompt', '릴리스 진행해'], undefined, repoA);
+  assert.match(remind2.out, /1 stored item\(s\) matched weakly/, 'reminder 모드는 건수 한 줄');
+  assert.doesNotMatch(remind2.out, /Possible matches|태그를 만든다/, 'reminder 모드는 포인터·본문 없음');
+  // 고정 질의: 하이픈 식별자 하나("release-gate")는 낱말 둘로 세어 관련 규칙이 본문으로 붙는다
+  const remind3 = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:2', '--later-mode', 'reminder', '--prompt', 'release-gate 체크'], undefined, repoA);
+  assert.match(remind3.out, /태그를 만든다/, 'release-gate 질의는 관련 확정 규칙 본문');
+
+  // 포인터는 5개까지 찍고, 넘친 항목은 건수로 알린다
+  assert.equal(alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:3', '--prompt', '작업 시작'], undefined, repoA).code, 0);
+  const store6 = Store.open({ home, bank: 'agents', now: () => '2026-12-09T10:25:00.000Z' });
+  store6.apply({ ops: Array.from({ length: 7 }, (_, i) => ({ op: 'ADD', kind: 'decision', subject: `배너 규칙 ${i + 1}`, body: `배너 문구 ${i + 1}`, certainty: 'confirmed', project: repoA })) });
+  store6.close();
+  const many = alc(home, ['auto-recall', '--bank', 'agents', '--session', 'pi:3', '--prompt', '배너 진행해'], undefined, repoA);
+  assert.equal((many.out.match(/#\d+ 배너 규칙/g) ?? []).length, 5, '포인터 5개');
+  assert.match(many.out, /\+2 more \(context_recall\)/, '넘친 2개는 건수로');
+});
+
+test('planLaterItems: 본문 상한·낱말 수 순 정렬·남은 후보는 포인터·이미 보여 준 포인터 제외', () => {
+  const it = (id, subject, body, certainty = 'confirmed', score = 1) => ({ id, subject, body, certainty, score, status: 'active' });
+  const items = [
+    it(1, '보드 칸', '오른쪽 칸 배치'),
+    it(2, '보드 칸 색상', '왼쪽 칸 색상 회색 배치'),
+    it(3, '보드 칸 너비', '칸 너비 고정'),
+    it(4, '보드 칸 순서', '칸 순서 고정'),
+    it(5, '배포 순서', 'dev 뒤 stg'),
+    it(6, '추론 메모', '보드 관련 추론', 'inferred', 3),
+    { ...it(7, '보드 칸 옛 규칙', '대체됨'), status: 'superseded' },
+  ];
+  const p = planLaterItems(items, '보드 색상 너비 순서 배치', { attached: new Set([4]), pointed: new Set([5]) });
+  assert.deepEqual(p.body.map((x) => x.id), [2, 1, 3], '낱말 수 많은 순, 상한 3');
+  assert.deepEqual(p.pointers.map((x) => x.id), [6], '넘친 항목은 포인터, 본문·이미 붙인·이미 보여 준·비활성은 제외');
+  assert.equal(p.repeated, 1);
+  assert.equal(LATER_BODY_ITEMS, 3);
 });
 
 test('sanitizeText: ANSI·진행률(\\r)·Base64·연속 반복 로그 정리, 깨끗한 문장·짧은 코드 줄 보존, importEventsOnce 멱등성', (t) => {
