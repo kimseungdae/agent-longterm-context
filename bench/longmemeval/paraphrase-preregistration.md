@@ -90,3 +90,19 @@ This count uses the evidence turns, not the whole answer session. That is why it
 - **One retry closes it on this set, but the set is easy to reverse.** The retry model never saw the evidence. It still often wrote the original words back: "paddle-like gear I use on the court" became "tennis racquet", and "pet rescue's charity banquet" became "animal shelter fundraiser". Harder gaps are not tested here. One example is a category whose member the user named only by brand. Another is a word the agent cannot guess from the question.
 - **The retry happened in this test, not in real use.** The test always runs the retry. A real agent must notice that the first ledger lacks the answer and then call `context_recall`. How often it does that is not measured here; that is the "synonym retry rate" item, which needs telemetry from real use.
 - **Nothing here measures answer accuracy.** Every number is about what reaches the ledger before any reader model.
+
+## Exploratory, added after the run: send the word sets with the first search
+
+This arm was not pre-registered. It was added after the results above, to answer one question: does the agent need a second round trip at all, or can it send its `queries` with the first search? Arm **D** is the second call of C on its own: the paraphrase plus the same agent-written `queries` in one `context_recall`, one ledger, same budget. It needs no new LLM calls, because C already made that call.
+
+| Arm | Complete @8k | Entered @8k | Complete @16k | Ledger tokens @8k (mean) |
+|---|---|---|---|---|
+| A original | 90.9% | 97.4% | 94.9% | 7,549 |
+| B paraphrase | 49.5% | 76.0% | 64.0% | 7,776 |
+| C paraphrase, then retry | 91.6% | 97.9% | 97.9% | 15,598 (two ledgers) |
+| D paraphrase + `queries` in one call | **90.2%** | **97.4%** | **97.2%** | **7,822** |
+
+- C vs D @8k: 6 questions were complete only in C, none only in D (exact McNemar p = 0.03). D gives up 1.4 points and saves half the tokens and one round trip.
+- A vs D @8k: 25/22 (p = 0.77). With its word sets, the paraphrase does as well as the original wording.
+- Paraphrases that share no word with the evidence (156): D 87.8% (C 88.5%).
+- The same caveats apply, and the retry model's habit of guessing the original words back helps D as much as C. Whether a real agent writes useful `queries` on its first call, before it has seen a miss, is not measured.

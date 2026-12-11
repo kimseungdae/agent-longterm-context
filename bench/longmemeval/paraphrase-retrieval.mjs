@@ -8,6 +8,8 @@
 //                 Evidence counts as shown if either ledger printed it.
 //                 skip_sessions is not used: when B shows the answer session but its answer turn did not fit, skipping that
 //                 session hides the answer from the retry (an agent would context_read it instead). Found on the 3-question dry run.
+//   D one-shot  only the second call of C: the paraphrase plus the agent's `queries` in a single context_recall at the
+//                same budget, as if the agent had sent the word sets with its first search (added after the run, exploratory).
 // Each call: focus ledger (the hook default since 0.8.0) at the same budget.
 //
 // Metrics (answerable questions only):
@@ -58,12 +60,12 @@ for (const q of elements(opt.data)) {
       const rC = store.recall({ query: p.paraphrase, queries: p.queries, limit: 50, passages: true });
       tC = renderRecall(rC, 'raw', b, store, { ledger: 'focus' });
     }
-    const arms = { A: shownIds(tA), B: shownIds(tB), C: new Set([...shownIds(tB), ...shownIds(tC)]) };
+    const arms = { A: shownIds(tA), B: shownIds(tB), C: new Set([...shownIds(tB), ...shownIds(tC)]), D: shownIds(p.queries.length ? tC : tB) };
     for (const [k, shown] of Object.entries(arms)) {
       (row.complete[k] ??= {})[b] = answerTurns.every((id) => shown.has(id));
       (row.entered[k] ??= {})[b] = answerTurns.some((id) => shown.has(id));
     }
-    row.tokens[b] = { A: estimateTokens(tA), B: estimateTokens(tB), C: estimateTokens(tB) + estimateTokens(tC) };
+    row.tokens[b] = { A: estimateTokens(tA), B: estimateTokens(tB), C: estimateTokens(tB) + estimateTokens(tC), D: estimateTokens(p.queries.length ? tC : tB) };
   }
   store.close();
   rows.push(row);
@@ -91,14 +93,16 @@ for (const b of BUDGETS) {
     const disc = (x, y) => [kept.filter((r) => r[m][x][b] && !r[m][y][b]).length, kept.filter((r) => !r[m][x][b] && r[m][y][b]).length];
     const [ab1, ab2] = disc('A', 'B');
     const [bc1, bc2] = disc('B', 'C');
-    console.log(`${m} @${b / 1000}k: A ${pct(c('A'), kept.length)} · B ${pct(c('B'), kept.length)} · C ${pct(c('C'), kept.length)} | A vs B ${ab1}/${ab2} p=${mcnemar(ab1, ab2).toExponential(2)} | B vs C ${bc1}/${bc2} p=${mcnemar(bc1, bc2).toExponential(2)}`);
+    const [cd1, cd2] = disc('C', 'D');
+    const [ad1, ad2] = disc('A', 'D');
+    console.log(`${m} @${b / 1000}k: A ${pct(c('A'), kept.length)} · B ${pct(c('B'), kept.length)} · C ${pct(c('C'), kept.length)} · D ${pct(c('D'), kept.length)} | A vs B ${ab1}/${ab2} p=${mcnemar(ab1, ab2).toExponential(2)} | B vs C ${bc1}/${bc2} p=${mcnemar(bc1, bc2).toExponential(2)} | C vs D ${cd1}/${cd2} p=${mcnemar(cd1, cd2).toExponential(2)} | A vs D ${ad1}/${ad2} p=${mcnemar(ad1, ad2).toExponential(2)}`);
   }
   const tok = (k) => Math.round(kept.reduce((a, r) => a + r.tokens[b][k], 0) / kept.length);
-  console.log(`tokens @${b / 1000}k (mean): A ${tok('A')} · B ${tok('B')} · C ${tok('C')}`);
+  console.log(`tokens @${b / 1000}k (mean): A ${tok('A')} · B ${tok('B')} · C ${tok('C')} · D ${tok('D')}`);
 }
 const types = [...new Set(kept.map((r) => r.question_type))];
 for (const t of types) {
   const g = kept.filter((r) => r.question_type === t);
   const b = BUDGETS[0];
-  console.log(`  ${t} (${g.length}): complete @${b / 1000}k A ${pct(g.filter((r) => r.complete.A[b]).length, g.length)} · B ${pct(g.filter((r) => r.complete.B[b]).length, g.length)} · C ${pct(g.filter((r) => r.complete.C[b]).length, g.length)}`);
+  console.log(`  ${t} (${g.length}): complete @${b / 1000}k A ${pct(g.filter((r) => r.complete.A[b]).length, g.length)} · B ${pct(g.filter((r) => r.complete.B[b]).length, g.length)} · C ${pct(g.filter((r) => r.complete.C[b]).length, g.length)} · D ${pct(g.filter((r) => r.complete.D[b]).length, g.length)}`);
 }

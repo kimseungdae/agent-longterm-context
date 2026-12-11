@@ -6,7 +6,7 @@ All notable changes to this project. Every benchmark number below comes from a r
 
 ### Measured
 
-- **Lexical gap on paraphrased questions** ([pre-registration and results](bench/longmemeval/paraphrase-preregistration.md)). 430 LongMemEval-S questions were rewritten to avoid the evidence's words; each rewrite was checked to keep the same answer. Evidence complete in the 8k ledger: 90.9% with the original wording, 49.5% with the paraphrase, and 91.6% after one retry with agent-written `queries` (two ledgers, 15.6k tokens). A single 16k ledger with the paraphrase reached 64.0% at about the same tokens. This is a stress test. The retry model often guessed the original words back. How often a real agent retries is not measured.
+- **Lexical gap on paraphrased questions** ([pre-registration and results](bench/longmemeval/paraphrase-preregistration.md)). 430 LongMemEval-S questions were rewritten to avoid the evidence's words; each rewrite was checked to keep the same answer. Evidence complete in the 8k ledger: 90.9% with the original wording, 49.5% with the paraphrase, and 91.6% after one retry with agent-written `queries` (two ledgers, 15.6k tokens). A single 16k ledger with the paraphrase reached 64.0% at about the same tokens. Sending the same `queries` with the first search reached 90.2% in one 8k ledger (7.8k tokens; exploratory, added after the run). This is a stress test. The retry model often guessed the original words back. How often a real agent retries is not measured.
 
 ## [0.9.1] — 2026-12-11
 
