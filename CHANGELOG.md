@@ -2,6 +2,12 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [Unreleased]
+
+### Measured
+
+- **Lexical gap on paraphrased questions** ([pre-registration and results](bench/longmemeval/paraphrase-preregistration.md)). 430 LongMemEval-S questions were rewritten to avoid the evidence's words; each rewrite was checked to keep the same answer. Evidence complete in the 8k ledger: 90.9% with the original wording, 49.5% with the paraphrase, and 91.6% after one retry with agent-written `queries` (two ledgers, 15.6k tokens). A single 16k ledger with the paraphrase reached 64.0% at about the same tokens. This is a stress test. The retry model often guessed the original words back. How often a real agent retries is not measured.
+
 ## [0.9.1] — 2026-12-11
 
 ### Changed

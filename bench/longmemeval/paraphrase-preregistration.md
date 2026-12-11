@@ -43,6 +43,50 @@ The procedure was checked on 3 questions before this file was committed.
 
 ---
 
-## Results
+## Results (2026-12-11)
 
-(to be added after the run)
+**The set.** 468 of 470 questions were built. For 2 questions, the writer replied with two JSON objects in all 3 tries, and those questions are left out. 38 paraphrases failed the same-answer check and were excluded, which leaves **430**. Most exclusions changed the scope of the question: "playlists I have" became "playlists I made", and "rice" became "grain". Files: [results/paraphrase-s.jsonl](results/paraphrase-s.jsonl) (the set, with the check's reason and the retry keywords) and [results/paraphrase-s-retrieval.jsonl](results/paraphrase-s-retrieval.jsonl) (per question, every arm and budget).
+
+**Word overlap.** These are distinct question search words that occur in the evidence turns, counted per question.
+
+| | 0 | 1 | 2 | 3 | 4+ |
+|---|---|---|---|---|---|
+| Original | 16 | 52 | 63 | 70 | 229 |
+| Paraphrase | 156 | 149 | 71 | 28 | 26 |
+
+This count uses the evidence turns, not the whole answer session. That is why it differs from the 6 questions in the main README, which share no word with the whole session.
+
+**Primary: evidence complete @8k (430 questions).**
+
+| Arm | Complete | Ledger tokens (mean) |
+|---|---|---|
+| A original | **90.9%** | 7,549 |
+| B paraphrase | **49.5%** | 7,776 |
+| C paraphrase + one retry with `queries` | **91.6%** | 15,598 (two ledgers) |
+
+- A vs B: 189 questions were complete only with the original and 11 only with the paraphrase (exact McNemar p = 5 × 10⁻⁴³).
+- B vs C: the retry recovered 181 questions and lost none (p = 7 × 10⁻⁵⁵). C cannot lose a question, because it keeps B's ledger.
+
+**Secondary.**
+- **Session entered @8k** (at least one answer turn printed): A 97.4%, B 76.0%, C 97.9%.
+- **@16k:**
+  - complete: A 94.9%, B 64.0%, C 97.9%
+  - session entered: A 98.8%, B 86.0%, C 99.1%
+- **Same tokens, spent differently.** B at 16k uses 14,666 tokens and completes 64.0%. C at 8k uses 15,598 tokens over two calls and completes 91.6%. A second search with other words recovers far more evidence than a single ledger twice as large.
+- **Paraphrases that share no word with the evidence (156):** A 90.4%, B 34.6%, C 88.5%.
+- **By type, complete @8k (A / B / C):**
+
+  | Type | Questions | A | B | C |
+  |---|---|---|---|---|
+  | single-session-user | 60 | 96.7 | 55.0 | 95.0 |
+  | multi-session | 99 | 82.8 | 33.3 | 83.8 |
+  | single-session-preference | 30 | 86.7 | 43.3 | 96.7 |
+  | temporal-reasoning | 123 | 87.8 | 49.6 | 90.2 |
+  | knowledge-update | 66 | 98.5 | 53.0 | 97.0 |
+  | single-session-assistant | 52 | 100.0 | 73.1 | 96.2 |
+
+**Reading these numbers.**
+- **The gap is large when nothing compensates for it.** When the question's words are swapped for synonyms, about 4 in 10 questions lose their evidence from the 8k ledger. This is an upper bound for the hook's first search, because the writer saw the evidence and removed the shared words on purpose. LongMemEval's own questions share 4 or more words with the evidence in 229 of these 430 cases.
+- **One retry closes it on this set, but the set is easy to reverse.** The retry model never saw the evidence. It still often wrote the original words back: "paddle-like gear I use on the court" became "tennis racquet", and "pet rescue's charity banquet" became "animal shelter fundraiser". Harder gaps are not tested here. One example is a category whose member the user named only by brand. Another is a word the agent cannot guess from the question.
+- **The retry happened in this test, not in real use.** The test always runs the retry. A real agent must notice that the first ledger lacks the answer and then call `context_recall`. How often it does that is not measured here; that is the "synonym retry rate" item, which needs telemetry from real use.
+- **Nothing here measures answer accuracy.** Every number is about what reaches the ledger before any reader model.
