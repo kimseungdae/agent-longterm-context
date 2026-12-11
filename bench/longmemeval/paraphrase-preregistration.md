@@ -106,3 +106,60 @@ This arm was not pre-registered. It was added after the results above, to answer
 - A vs D @8k: 25/22 (p = 0.77). With its word sets, the paraphrase does as well as the original wording.
 - Paraphrases that share no word with the evidence (156): D 87.8% (C 88.5%).
 - The same caveats apply, and the retry model's habit of guessing the original words back helps D as much as C. Whether a real agent writes useful `queries` on its first call, before it has seen a miss, is not measured.
+
+## Follow-up pre-registration (2026-12-11, before the run)
+
+The question: should keyword sets become a default, and if so, where? Three candidate rules were proposed after the results above. Each was first checked against data already in hand. A new run is planned only where that data cannot decide.
+
+### Decided without a new run
+
+1. **A mandatory retry after every search: rejected.** Arm D above reaches 90.2% in one ledger. The retry (C) reaches 91.6% with two ledgers, at twice the tokens and one more round trip.
+2. **A hook notice when the match looks weak: rejected.** `recall()` already returns a relevance signal: `signal.coverage`, the share of the question's rare-word weight that the best top passage covers. The check is [paraphrase-signal.mjs](paraphrase-signal.mjs). It reruns the A and B searches of all 430 questions and asks how well the signal separates searches whose 8k ledger missed evidence. The AUC is the chance that a missed search has a lower signal than a complete one. 0.5 means no separation.
+
+   | Searches | Misses | AUC coverage | AUC bestWeight |
+   |---|---|---|---|
+   | A and B together (860) | 256 | 0.719 | 0.730 |
+   | A only (430) | 39 | 0.654 | 0.761 |
+   | B only (430) | 217 | **0.483** | 0.664 |
+
+   The signal mostly detects that the wording differs; it does not detect the miss. Within the paraphrases it is no better than chance. On the pooled set, a notice at coverage < 0.4 would fire on 36% of searches and be right 49% of the time. That is too noisy to be worth adding.
+
+   A consequence for what follows: no runtime signal can tell the agent *when* to add keyword sets. So the keyword-set rule must be unconditional ("always") or not exist at all. That turns the next question into a cost question.
+
+### Needs a run
+
+**E1: first-call keyword sets on the original wording.** D used keyword sets that were written after the model was told a first search had failed, and only for paraphrases. Two things are unknown:
+- whether sets written before any miss work as well;
+- whether adding sets to a question whose own words already match costs evidence. The sets share the ledger's budget, and D lost 6 questions to C this way.
+
+Only a model can write the sets. [first-queries.mjs](first-queries.mjs) asks `claude-haiku-5-5` for 2–3 sets with `FIRST_PROMPT`. The model sees one question and is told it is about to search. It is not told that any search failed. This is done separately for the original question and for the paraphrase, which makes 860 calls.
+
+**E2: pseudo-relevance feedback in the hook, no model.** The hook cannot call a model. It can widen its own search with words from its first results. No data in hand can say whether that helps. On B, 114 of the 217 misses had already reached the answer session, so there is material to work with. But the first results may also come from the wrong session.
+
+Rule, fixed before the run in [first-queries-retrieval.mjs](first-queries-retrieval.mjs):
+- Take the 10 top passages.
+- Keep words that occur in at least 2 of them and are not question words.
+- Score each word by the number of passages it occurs in × log(rows/df).
+- Send the top 4 words as one `queries` set in a second search, and score that search's ledger alone.
+
+There is one setting and no tuning.
+
+**Arms** (one ledger each, focus, limit 50, budgets 8k and 16k): `A`, `Aq` (A + its first-call sets), `Aprf`, `B`, `Bq`, `Bprf`. These run on the 430 questions kept above.
+
+**Primary metric:** evidence complete @8k, with exact McNemar on the paired questions.
+
+**Decision rules (fixed before the run):**
+- **E1:** Recommend "send 2–3 keyword sets with every `context_recall`" in the tool description and server instructions if both hold:
+  - `Aq` ≥ `A` − 1.0 point;
+  - `Bq` ≥ `B` + 20 points.
+
+  If only the second holds, recommend sets only when the agent searches again after a hook ledger that lacked the answer. If the second fails, recommend no change.
+- **E2:** Make PRF a candidate for the hook if both hold:
+  - `Bprf` ≥ `B` + 5 points;
+  - `Aprf` ≥ `A` − 1.0 point.
+
+  A candidate still needs a latency check on a real bank before any release, because PRF adds a second search. Otherwise PRF is rejected.
+
+Also reported: entered @8k, both metrics @16k, mean ledger tokens, and `Bq` vs D (sets written before a miss vs after one).
+
+**Dry run (3 questions).** The scripts were checked on 3 questions before this text was committed. That run used PRF words in at least 1 of the top passages. Single-passage rare words looked like a flaw, so the minimum was raised to 2 before the full run. In those 3 questions, the chosen words stayed the same. The top passages come from one or two sessions, so their words repeat. One B question lost evidence under PRF in the dry run.
