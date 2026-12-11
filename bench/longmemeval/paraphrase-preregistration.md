@@ -163,3 +163,43 @@ There is one setting and no tuning.
 Also reported: entered @8k, both metrics @16k, mean ledger tokens, and `Bq` vs D (sets written before a miss vs after one).
 
 **Dry run (3 questions).** The scripts were checked on 3 questions before this text was committed. That run used PRF words in at least 1 of the top passages. Single-passage rare words looked like a flaw, so the minimum was raised to 2 before the full run. In those 3 questions, the chosen words stayed the same. The top passages come from one or two sessions, so their words repeat. One B question lost evidence under PRF in the dry run.
+
+## Follow-up results (2026-12-11)
+
+The keyword sets were built for all 468 questions with no failures. They are scored on the 430 kept questions. Files: [results/first-queries-s.jsonl](results/first-queries-s.jsonl) has the sets, and [results/first-queries-s-retrieval.jsonl](results/first-queries-s-retrieval.jsonl) has per-question results.
+
+**Primary: evidence complete @8k.**
+
+| Arm | Complete | vs base (lost / won, exact McNemar) | Ledger tokens (mean) |
+|---|---|---|---|
+| A original | 90.9% | | 7,549 |
+| Aq + first-call sets | **93.7%** | +2.8 pt (8 / 20, p = 0.036) | 7,803 |
+| Aprf | 89.1% | −1.9 pt (14 / 6, p = 0.12) | 7,748 |
+| B paraphrase | 49.5% | | 7,776 |
+| Bq + first-call sets | **87.7%** | +38.1 pt (5 / 169, p = 1 × 10⁻⁴³) | 7,823 |
+| Bprf | 53.3% | +3.7 pt (27 / 43, p = 0.07) | 7,816 |
+
+**Decisions, by the rules fixed above:**
+- **E1 passes both conditions.** `Aq` − `A` = +2.8 points, above the −1.0 floor. `Bq` − `B` = +38.1 points, above the +20 bar. So the recommendation is to **send 2–3 keyword sets with every `context_recall`**. On the original wording the sets did not cost evidence; they added some.
+- **E2 fails both conditions.** `Bprf` − `B` = +3.7 points, below the +5 bar. `Aprf` − `A` = −1.9 points, below the −1.0 floor. **PRF is rejected** for the hook. Answer sessions entered @8k fell on B (76.0% → 71.4%, 36 lost vs 16 won, p = 0.008). When the first search starts in the wrong session, PRF widens the search in that wrong direction.
+
+**Secondary.**
+- **@16k complete:** A 94.9% → Aq 98.4%; B 64.0% → Bq 96.5%; Aprf 95.6%; Bprf 68.6%.
+- **Entered @8k:** A 97.4% → Aq 99.3% (0 lost, 8 won); B 76.0% → Bq 97.2%.
+- **Paraphrases that share no word with the evidence (156), complete @8k:** B 34.6% → Bq 88.5%; A 90.4% → Aq 95.5%; Bprf 41.7%.
+- **Sets written before a miss vs after one** (`Bq` vs D, one ledger each): 87.7% vs 90.2%. 8 questions were complete only in `Bq` and 19 only in D (p = 0.052). Sets written after being told that a search failed did slightly better. The difference is not significant at 0.05.
+- **By type, complete @8k (A / Aq / B / Bq):**
+
+  | Type | A | Aq | B | Bq |
+  |---|---|---|---|---|
+  | single-session-user | 96.7 | 98.3 | 55.0 | 93.3 |
+  | multi-session | 82.8 | 88.9 | 33.3 | 77.8 |
+  | single-session-preference | 86.7 | 96.7 | 43.3 | 96.7 |
+  | temporal-reasoning | 87.8 | 89.4 | 49.6 | 85.4 |
+  | knowledge-update | 98.5 | 98.5 | 53.0 | 92.4 |
+  | single-session-assistant | 100.0 | 100.0 | 73.1 | 94.2 |
+
+**Limits.**
+- The sets were written by `claude-haiku-5-5` from a bare prompt. A real agent writes them from a tool description, mid-task, with other context. Whether it follows such a description on every call is a separate measurement: the retry-rate item in the roadmap becomes a "sets-sent rate".
+- The same caveat as before applies: the paraphrases are easy to reverse.
+- Nothing here measures answer accuracy.
