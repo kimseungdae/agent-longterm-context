@@ -483,7 +483,7 @@ export function importTranscript(store, { home, file, format, sessionId, cwd, au
       if (chunk.trim()) rows.push({ role: t.role, text: chunk, ts, ...(session ? { session } : {}) });
     }
   }
-  const r = store.importEventsOnce(rows);
+  const r = store.importEventsOnce(rows, { channel: 'transcript' });
   const recCwd = fmt === 'codex' ? all.find((x) => x?.type === 'session_meta')?.payload?.cwd : all.find((x) => typeof x?.cwd === 'string')?.cwd;
   const effCwd = typeof recCwd === 'string' ? recCwd : cwd;
   const project = projectKey(effCwd);

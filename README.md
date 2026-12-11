@@ -230,6 +230,8 @@ All operations in one call are applied **atomically**: if one fails, all are rol
 
 Every item carries a `certainty` (`confirmed` | `inferred`), and there is no default. The state output shows the two in separate sections. Inferred items are marked "not confirmed by the user; do not treat as fact".
 
+**Provenance check (0.9.3).** Confirmed items are injected at the start of every session. Text an agent read in a tool result or a web page must therefore not be stored as a confirmed user rule. The auto-recall hook (`--log`) and the transcript import mark the user messages they store as trusted (`event_trust`). Once a bank has any trusted user message, a confirmed `ADD` or `UPDATE` through `context_apply` needs a source the user actually typed. The source is either a trusted message id in `events`, or an `event` whose every line occurs in a trusted user message. Quotes, spacing, case and a leading `[tag]` are ignored in that comparison. Otherwise the item is stored as `inferred`, which is not auto-injected, and the result says so. `CONFIRM` without such a source is refused. Messages written through `context_log` or `context_apply` are never trusted. The check proves that the cited words came from the user. It does not prove that the item's body restates them faithfully: the history shows both side by side. Banks without the hook or the import are not checked, and messages stored before 0.9.3 are not marked. Measured on the author's bank: of the 44 confirmed operations agents wrote before this check, 21 pass and 23 would have been stored as inferred. Of those 23, 8 quoted the user and then added the agent's own note in the same quote (the note now goes in `reason`). 10 were answers to a question tool, which the transcript import already captures as confirmed. 4 predate message logging. 1 cited the agent's own note.
+
 ### 4. Failure-first index (probes)
 
 A question the state could not answer, or answered wrongly, is stored as a probe and linked to the item or event that held the answer. When a similar question comes later, search points there. See [docs/failure-first-index.md](docs/failure-first-index.md).
@@ -296,7 +298,7 @@ Caveats. In Hindsight's own run Gemini read the JSON of Hindsight's recall respo
 | | |
 |---|---|
 | Implemented | SQLite store (events, items, operations, relations, branches, probes). Ranked search and the user ledger. Auto-recall hook. Atomic application of all 7 state operations. Confirmed/inferred split. Past state and diff. Korean and English lexical search. Approximate token budget. MCP stdio server (no SDK). CLI. Install doctor |
-| Verified | 174 tests. LongMemEval-S on all 500 questions with Haiku 5.5, a 50-question sample with Sonnet 5.5, retrieval metrics on S and M |
+| Verified | 181 tests. LongMemEval-S on all 500 questions with Haiku 5.5, a 50-question sample with Sonnet 5.5, retrieval metrics on S and M |
 | Not yet verified | Whether the state operations improve judgment over raw-history search on real long-term conversations. The benchmark stores raw history only |
 | Left out | Semantic search, automatic extraction, multi-hop CAUSE/EFFECT, an operator DSL, nested branches, a raw-event retention policy ([details](docs/implementation.md)) |
 

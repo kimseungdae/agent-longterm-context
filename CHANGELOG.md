@@ -2,6 +2,30 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [0.9.3] — 2026-12-11
+
+### Added
+
+- **Provenance check for confirmed items.** Confirmed items are injected at the start of every session. A rule the agent read in a tool result or on a web page, then saved as "confirmed", would become a standing instruction. Reported in a comment on the launch post.
+  - The auto-recall hook (`--log`) and the transcript import now mark the user messages they store as trusted. This uses a new auxiliary table `event_trust`; the schema version is unchanged.
+  - Through `context_apply` (MCP and CLI), once the bank holds any trusted user message:
+    - A confirmed `ADD` or `UPDATE` needs a source the user actually typed. The source is either a trusted message id in `events`, or an `event` whose every line (or ` / `-separated part) occurs in a trusted user message. Quotes, spacing, case and a leading `[tag]` are ignored.
+    - Otherwise the item is stored as `inferred`, and the result line says so.
+    - `CONFIRM` without such a source is refused.
+  - Text stored through `context_log` or `context_apply` is never trusted. The internal transcript auto-capture of question-tool answers is not checked.
+  - Not covered: banks without the hook or the import, and messages stored before 0.9.3 (not marked). The check proves the cited words came from the user, not that the item's body restates them faithfully.
+- The `context_apply` description, the skill and AGENTS.md say to quote the user verbatim in `event`, to put the agent's own note in `reason`, and not to re-add answers to a question tool, which the transcript import captures.
+
+### Measured: the check replayed on a real bank
+
+The check was replayed on a copy of the author's bank. Each operation could only use trusted messages stored before it. The copy has 1,364 user messages from the hook or the transcript import, plus 36 messages written by the tool. Of the 44 confirmed `ADD`/`UPDATE`/`CONFIRM` operations that agents wrote, 21 pass and 23 would have been stored as `inferred`. The 23 break down as follows:
+- 8 quoted the user and then added the agent's own note in the same quote. The guidance now sends notes to `reason`.
+- 10 were answers to a question tool, written as "question → answer". The transcript import captures these as confirmed.
+- 4 came from before message logging was turned on.
+- 1 cited the agent's own note.
+
+Before a leading `[tag]` was ignored, 5 more failed: relayed messages whose header the agent had rewritten.
+
 ## [0.9.2] — 2026-12-11
 
 ### Changed

@@ -159,12 +159,26 @@ CREATE TABLE IF NOT EXISTS item_meta (
   project TEXT
 );
 CREATE INDEX IF NOT EXISTS item_meta_project ON item_meta(project);
+CREATE TABLE IF NOT EXISTS event_trust (
+  event_id INTEGER PRIMARY KEY REFERENCES events(id),
+  channel TEXT NOT NULL
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS items_words USING fts5(subject, body, tokenize = 'porter unicode61 remove_diacritics 2');
 CREATE VIRTUAL TABLE IF NOT EXISTS items_ko USING fts5(subject, body, tokenize = 'unicode61');
 CREATE VIRTUAL TABLE IF NOT EXISTS session_artifacts_fts USING fts5(session UNINDEXED, files, commands, errors, tokenize = 'porter unicode61 remove_diacritics 2');
 CREATE INDEX IF NOT EXISTS passages_ts ON passages(ts);
 CREATE INDEX IF NOT EXISTS passages_session ON passages(session);
 `;
+
+/**
+ * 원문을 넣은 경로 중 에이전트를 거치지 않는 것(출처 검사의 기준). hook = 자동 회상 훅의 --log(사용자가 친 프롬프트),
+ * transcript = 대화 기록 가져오기(Stop 훅). MCP 의 context_log·context_apply 가 넣은 원문은 에이전트가 쓴 것이라 표시하지 않는다.
+ */
+export const TRUST_CHANNELS = ['hook', 'transcript'];
+/** 출처 검사가 대조할 최근 신뢰 사용자 발화 수 */
+const TRUSTED_USER_SCAN = 5000;
+/** @param {string} s 대조용 정규화: 공백을 하나로, 앞뒤 따옴표 제거, 소문자 */
+const normTrust = (s) => s.replace(/\s+/g, ' ').trim().replace(/^["'“”‘’「」『』]+|["'“”‘’「」『』]+$/g, '').trim().toLowerCase();
 
 /** 이어하기에서 "같이 돌던 다른 세션"으로 알려 줄 활동 간격 */
 const CONCURRENT_MS = 30 * 60 * 1000;
@@ -436,8 +450,8 @@ export class Store {
     return this.tx(() => this.#insertEvent(e));
   }
 
-  /** @param {{role: string, text: string, session?: string}} e */
-  #insertEvent({ role, text: body, session, ts: at }) {
+  /** @param {{role: string, text: string, session?: string, ts?: string, channel?: string}} e channel: 에이전트를 거치지 않은 경로(TRUST_CHANNELS)로 들어온 원문 */
+  #insertEvent({ role, text: body, session, ts: at, channel }) {
     oneOfValues('role', role, ROLES);
     const cleanBody = typeof body === 'string' ? sanitizeText(body) : body;
     text('text', cleanBody, LIMITS.text);
@@ -447,6 +461,7 @@ export class Store {
     this.db.prepare('INSERT INTO events_fts (rowid, text) VALUES (?, ?)').run(id, cleanBody);
     this.db.prepare('INSERT INTO events_words (rowid, text) VALUES (?, ?)').run(id, expandIndexText(cleanBody));
     this.#indexPassages({ id, ts, role, session: sess, text: cleanBody });
+    if (channel !== undefined) this.db.prepare('INSERT INTO event_trust (event_id, channel) VALUES (?, ?)').run(id, oneOfValues('channel', channel, TRUST_CHANNELS));
     return { id, ts, role, session: sess, text: cleanBody };
   }
 
@@ -498,9 +513,10 @@ export class Store {
    * 멱등 가져오기: 세션·시각·역할·본문이 모두 같은 원문이 이미 있으면 건너뛴다. 확인과 삽입은 한 트랜잭션(BEGIN IMMEDIATE)이라
    * 같은 대화 기록을 두 훅이 동시에 가져오거나 진행 위치 기록에 실패해 다시 가져와도 원문이 겹치지 않는다.
    * @param {{role: string, text: string, session?: string, ts: string}[]} list
+   * @param {{channel?: string}} [o] channel: 에이전트를 거치지 않은 경로면 표시(출처 검사에 쓴다)
    * @returns {{added: number, skipped: number}}
    */
-  importEventsOnce(list) {
+  importEventsOnce(list, { channel } = {}) {
     if (!Array.isArray(list)) throw new AlcError('INVALID_INPUT', 'events 는 배열이어야 함');
     const has = this.db.prepare('SELECT 1 FROM events WHERE session IS ? AND ts = ? AND role = ? AND text = ? LIMIT 1');
     return this.tx(() => {
@@ -510,7 +526,7 @@ export class Store {
         const isoTs = isoTime('ts', e.ts);
         const clean = typeof e.text === 'string' ? sanitizeText(e.text) : e.text;
         if (has.get(e.session ?? null, isoTs, e.role, clean) || (clean !== e.text && has.get(e.session ?? null, isoTs, e.role, e.text))) continue;
-        this.#insertEvent({ ...e, text: clean });
+        this.#insertEvent({ ...e, text: clean, channel });
         added++;
       }
       return { added, skipped: list.length - added };
@@ -659,12 +675,17 @@ export class Store {
   /**
    * 상태 연산 여러 개를 한 트랜잭션으로 적용한다. 하나라도 실패하면 전부 되돌린다.
    * event 를 주면 같은 트랜잭션에서 원문으로 남기고, events 를 따로 주지 않은 연산의 출처로 쓴다.
-   * @param {{ops: object[], event?: {role: string, text: string, session?: string}}} input
+   * verify(도구 경로): 뱅크에 신뢰 사용자 발화가 있으면 confirmed 는 출처가 사용자가 실제로 친 말일 때만 인정한다.
+   * ADD·UPDATE 는 확인되지 않으면 inferred 로 낮춰 저장하고(결과에 downgraded), CONFIRM 은 거절한다.
+   * 에이전트가 도구 결과·웹 페이지에서 읽은 글이 확정 제약으로 매 세션 주입되는 것을 막는다.
+   * @param {{ops: object[], event?: {role: string, text: string, session?: string}, verify?: boolean}} input
    */
-  apply({ ops, event }) {
+  apply({ ops, event, verify = false }) {
     if (!Array.isArray(ops) || ops.length === 0) throw new AlcError('INVALID_INPUT', 'ops 는 연산 1개 이상인 배열이어야 함');
     return this.tx(() => {
-      const ctx = { batch: randomUUID(), ts: this.now(), ev: event === undefined ? null : this.#insertEvent(event), refs: new Map() };
+      const ev = event === undefined ? null : this.#insertEvent({ role: event?.role, text: event?.text, session: event?.session });
+      const verifyOn = verify && Boolean(this.db.prepare("SELECT 1 FROM event_trust t JOIN events e ON e.id = t.event_id WHERE e.role = 'user' LIMIT 1").get());
+      const ctx = { batch: randomUUID(), ts: this.now(), ev, refs: new Map(), verify: verifyOn, trusted: /** @type {string[]|null} */ (null) };
       const results = ops.map((op, i) => {
         try {
           return this.#applyOne(/** @type {Record<string, any>} */ (op), ctx);
@@ -701,22 +722,24 @@ export class Store {
 
   #opAdd(op, ctx) {
     const kind = oneOfValues('kind', op.kind, KINDS);
-    const certainty = oneOfValues('certainty', op.certainty, CERTAINTIES);
+    let certainty = oneOfValues('certainty', op.certainty, CERTAINTIES);
     const subject = text('subject', op.subject, LIMITS.subject);
     const body = text('body', op.body, LIMITS.body);
     const project = normalizeProjectKey(optText('project', op.project, 500));
     const branch = this.#openBranch(op.branch ?? MAIN);
     const sources = this.#sources(op, ctx);
+    const downgraded = certainty === 'confirmed' && ctx.verify && !this.#fromUser(sources, ctx);
+    if (downgraded) certainty = 'inferred';
     const itemId = this.#insertItem({ kind, subject, body, certainty, branch, prevId: null, ts: ctx.ts, project });
     const opId = this.#recordOp(ctx, { op: 'ADD', itemId, branch, reason: op.reason, detail: originDetail(op), sources });
     this.#setCreatedOp(itemId, opId);
     this.#setRef(ctx, op.ref, itemId);
-    return { op: 'ADD', item: itemId };
+    return downgraded ? { op: 'ADD', item: itemId, downgraded } : { op: 'ADD', item: itemId };
   }
 
   #opUpdate(op, ctx) {
     const target = this.#activeItem(this.#resolveId('id', op.id, ctx));
-    const certainty = oneOfValues('certainty', op.certainty, CERTAINTIES);
+    let certainty = oneOfValues('certainty', op.certainty, CERTAINTIES);
     if (op.subject === undefined && op.body === undefined && op.kind === undefined) {
       throw new AlcError('INVALID_INPUT', 'UPDATE 에 바꿀 내용(subject / body / kind)이 없음. 확정만 하려면 CONFIRM 을 쓸 것');
     }
@@ -737,18 +760,23 @@ export class Store {
       }
     }
     const sources = this.#sources(op, ctx);
+    const downgraded = certainty === 'confirmed' && ctx.verify && !this.#fromUser(sources, ctx);
+    if (downgraded) certainty = 'inferred';
     const itemId = this.#insertItem({ kind, subject, body, certainty, branch, prevId: target.id, ts: ctx.ts, project });
     const opId = this.#recordOp(ctx, { op: 'UPDATE', itemId, fromItemId: target.id, branch, reason: op.reason, detail: originDetail(op), sources });
     this.#setCreatedOp(itemId, opId);
     if (branch === target.branch) this.#change(target, 'status', 'superseded', opId, ctx.ts);
     this.#setRef(ctx, op.ref, itemId);
-    return { op: 'UPDATE', item: itemId, from: target.id, superseded: branch === target.branch };
+    return { op: 'UPDATE', item: itemId, from: target.id, superseded: branch === target.branch, ...(downgraded ? { downgraded } : {}) };
   }
 
   #opConfirm(op, ctx) {
     const target = this.#activeItem(this.#resolveId('id', op.id, ctx));
     if (target.certainty === 'confirmed') throw new AlcError('CONFLICT', `#${target.id} 는 이미 confirmed`);
     const sources = this.#sources(op, ctx);
+    if (ctx.verify && !this.#fromUser(sources, ctx)) {
+      throw new AlcError('CONFLICT', `#${target.id} 확정의 출처가 사용자가 친 말로 확인되지 않음: 사용자 발화를 event(role=user)에 그대로 인용하거나 그 원문 id 를 events 로 줄 것`);
+    }
     const opId = this.#recordOp(ctx, { op: 'CONFIRM', itemId: target.id, branch: target.branch, reason: op.reason, detail: {}, sources });
     this.#change(target, 'certainty', 'confirmed', opId, ctx.ts);
     return { op: 'CONFIRM', item: target.id };
@@ -852,6 +880,26 @@ export class Store {
   }
 
   /** 연산 출처: op.events 가 있으면 그것, 없으면 같은 호출의 event */
+  /**
+   * 출처 중 하나라도 사용자가 실제로 친 말인가. 신뢰 경로로 들어온 사용자 원문이면 그대로 인정하고, 에이전트가 넣은 사용자 원문은
+   * 줄(또는 " / ")로 나눈 조각이 모두 최근 신뢰 사용자 발화 안에 그대로 있을 때만 인정한다(따옴표·공백·대소문자·앞머리 [꼬리표] 무시).
+   * 조각이 사용자 말이라는 것만 확인한다. 항목 본문이 그 말을 옳게 옮겼는지는 이력(출처 원문과 나란히)으로 사람이 본다.
+   * @param {number[]} ids @param {{trusted: string[]|null}} ctx
+   */
+  #fromUser(ids, ctx) {
+    const row = this.db.prepare('SELECT e.role, e.text, t.channel FROM events e LEFT JOIN event_trust t ON t.event_id = e.id WHERE e.id = ?');
+    for (const id of ids) {
+      const r = /** @type {any} */ (row.get(id));
+      if (!r || r.role !== 'user') continue;
+      if (r.channel) return true;
+      ctx.trusted ??= /** @type {any[]} */ (this.db.prepare(`SELECT e.text FROM events e JOIN event_trust t ON t.event_id = e.id WHERE e.role = 'user' ORDER BY e.id DESC LIMIT ${TRUSTED_USER_SCAN}`).all()).map((x) => normTrust(x.text));
+      // 앞머리 꼬리표("[Slack 2026-12-08]", "[웹 지시]")는 중계·에이전트가 붙이는 것이라 빼고 대조한다
+      const parts = r.text.split(/\n|\s\/\s/).map((p) => normTrust(normTrust(p).replace(/^(\[[^\]\n]{0,80}\]\s*)+/, ''))).filter((p) => [...p].length >= 2);
+      if (parts.length && parts.every((p) => ctx.trusted.some((t) => t.includes(p)))) return true;
+    }
+    return false;
+  }
+
   #sources(op, ctx) {
     if (op.events === undefined) return ctx.ev ? [ctx.ev.id] : [];
     if (!Array.isArray(op.events)) throw new AlcError('INVALID_INPUT', 'events 는 원문 id 배열이어야 함');
