@@ -1,0 +1,300 @@
+[
+ {
+  "question_id": "5d3d2817",
+  "question_type": "single-session-user",
+  "evidence": 1,
+  "in_hook": 0,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 29643,
+    "gives_key": true,
+    "evidence_seen": 1
+   }
+  ]
+ },
+ {
+  "question_id": "gpt4_d12ceb0e",
+  "question_type": "multi-session",
+  "evidence": 3,
+  "in_hook": 2,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 103,
+    "error": true,
+    "evidence_seen": 2
+   },
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 101,
+    "evidence_seen": 2
+   }
+  ]
+ },
+ {
+  "question_id": "09d032c9",
+  "question_type": "single-session-preference",
+  "evidence": 1,
+  "in_hook": 0,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 29711,
+    "gives_key": true,
+    "evidence_seen": 1
+   }
+  ]
+ },
+ {
+  "question_id": "eac54add",
+  "question_type": "temporal-reasoning",
+  "evidence": 1,
+  "in_hook": 0,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 30113,
+    "gives_key": true,
+    "evidence_seen": 1
+   },
+   {
+    "tool": "context_recall",
+    "resume": true,
+    "chars": 25606,
+    "evidence_seen": 1
+   }
+  ]
+ },
+ {
+  "question_id": "1cea1afa",
+  "question_type": "knowledge-update",
+  "evidence": 2,
+  "in_hook": 1,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": true,
+    "chars": 27402,
+    "evidence_seen": 2
+   },
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 133,
+    "evidence_seen": 2
+   },
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 160,
+    "evidence_seen": 2
+   }
+  ]
+ },
+ {
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "evidence": 3,
+  "in_hook": 2,
+  "calls": []
+ },
+ {
+  "question_id": "60472f9c",
+  "question_type": "multi-session",
+  "evidence": 2,
+  "in_hook": 1,
+  "calls": []
+ },
+ {
+  "question_id": "gpt4_fa19884d",
+  "question_type": "temporal-reasoning",
+  "evidence": 1,
+  "in_hook": 0,
+  "calls": [
+   {
+    "tool": "context_read",
+    "resume": false,
+    "chars": 14906,
+    "evidence_seen": 1
+   },
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 22253,
+    "gives_key": true,
+    "evidence_seen": 1
+   }
+  ]
+ },
+ {
+  "question_id": "gpt4_5438fa52",
+  "question_type": "temporal-reasoning",
+  "evidence": 2,
+  "in_hook": 1,
+  "calls": [
+   {
+    "tool": "context_read",
+    "resume": false,
+    "chars": 9692,
+    "evidence_seen": 1
+   },
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 29624,
+    "gives_key": true,
+    "evidence_seen": 2
+   }
+  ]
+ },
+ {
+  "question_id": "3ba21379",
+  "question_type": "knowledge-update",
+  "evidence": 2,
+  "in_hook": 1,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": true,
+    "chars": 26201,
+    "evidence_seen": 2
+   }
+  ]
+ },
+ {
+  "question_id": "gpt4_5501fe77",
+  "question_type": "multi-session",
+  "evidence": 3,
+  "in_hook": 2,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": true,
+    "chars": 26107,
+    "evidence_seen": 3
+   },
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 29947,
+    "gives_key": true,
+    "evidence_seen": 3
+   }
+  ]
+ },
+ {
+  "question_id": "1a1907b4",
+  "question_type": "single-session-preference",
+  "evidence": 1,
+  "in_hook": 0,
+  "calls": [
+   {
+    "tool": "context_read",
+    "resume": false,
+    "chars": 7109,
+    "evidence_seen": 1
+   }
+  ]
+ },
+ {
+  "question_id": "3c1045c8",
+  "question_type": "multi-session",
+  "evidence": 2,
+  "in_hook": 1,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 29736,
+    "gives_key": true,
+    "evidence_seen": 2
+   }
+  ]
+ },
+ {
+  "question_id": "95228167",
+  "question_type": "single-session-preference",
+  "evidence": 1,
+  "in_hook": 0,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 14484,
+    "gives_key": true,
+    "evidence_seen": 1
+   }
+  ]
+ },
+ {
+  "question_id": "gpt4_fe651585",
+  "question_type": "temporal-reasoning",
+  "evidence": 2,
+  "in_hook": 1,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 29380,
+    "gives_key": true,
+    "evidence_seen": 2
+   }
+  ]
+ },
+ {
+  "question_id": "57f827a0",
+  "question_type": "single-session-preference",
+  "evidence": 1,
+  "in_hook": 0,
+  "calls": []
+ },
+ {
+  "question_id": "1c0ddc50",
+  "question_type": "single-session-preference",
+  "evidence": 2,
+  "in_hook": 0,
+  "calls": [
+   {
+    "tool": "context_read",
+    "resume": false,
+    "chars": 3941,
+    "evidence_seen": 0
+   }
+  ]
+ },
+ {
+  "question_id": "a08a253f",
+  "question_type": "multi-session",
+  "evidence": 2,
+  "in_hook": 1,
+  "calls": []
+ },
+ {
+  "question_id": "gpt4_65aabe59",
+  "question_type": "temporal-reasoning",
+  "evidence": 3,
+  "in_hook": 2,
+  "calls": [
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 103,
+    "error": true,
+    "evidence_seen": 2
+   },
+   {
+    "tool": "context_recall",
+    "resume": false,
+    "chars": 30090,
+    "gives_key": true,
+    "evidence_seen": 3
+   }
+  ]
+ }
+]
