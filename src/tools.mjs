@@ -9,7 +9,7 @@ import { CERTAINTIES, KINDS, LIMITS, MAIN, MAX_QUERY_SETS, MAX_SKIP_SESSIONS, RE
 import { compose, checkBudget, estimateTokens, FOOTER_RESERVE, MAX_BUDGET, MIN_BUDGET } from './tokens.mjs';
 import { packFocus, packLedger } from './ledger.mjs';
 import { isMachinePrompt } from './machine-prompts.mjs';
-import { fingerprint, loadRecord, makeKey, parseResumeKey, renderResume, restOf, resumeCandidates, resumeNote, RESUME_KEEP_DAYS, RESUME_VERSION, saveRecord } from './resume.mjs';
+import { evidenceLines, fingerprint, firstEv, loadRecord, makeKey, parseResumeKey, renderResume, restOf, resumeCandidates, resumeNote, RESUME_KEEP_DAYS, RESUME_VERSION, saveRecord } from './resume.mjs';
 
 export const DEFAULT_STATE_BUDGET = 1500;
 // 0.9.10: 1500 → 8000. LongMemEval-S 470문항을 질문 문장 그대로 찾으면 근거가 다 실린 문항이 1500에서 228(focus)·97(session),
@@ -819,9 +819,12 @@ export function normalizeReadInput(args) {
 export function offerResume({ home, full, shownText, ...rec }) {
   const { rest, shownHashes } = restOf(full, shownText);
   if (rest.length === 0) return null;
-  const fp = fingerprint(full);
+  // 지문은 근거 줄로만 만든다(머리줄·바닥글은 빼고)
+  const fp = fingerprint(evidenceLines(full).map((c) => c.text).join('\n'));
   const key = makeKey({ v: RESUME_VERSION, ...rec, fp });
-  const record = { v: RESUME_VERSION, ...rec, fp, shown: shownHashes, rest: rest.map((c) => c.hash) };
+  // 원문 id(숫자)만 더 둔다: 그사이 원장이 바뀌어 빠진 원문을 id 로 다시 싣는 데 쓴다
+  const shownEv = [...new Set([...shownText.matchAll(/ev#(\d+)/g)].map((m) => Number(m[1])))];
+  const record = { v: RESUME_VERSION, ...rec, fp, shown: shownHashes, rest: rest.map((c) => c.hash), restEv: rest.map((c) => firstEv(c.text)), shownEv };
   if (!saveRecord(home, key, record)) return null;
   const sessions = new Set(rest.map((c) => c.session ?? c.section ?? '')).size;
   return { key, note: resumeNote(rest.length, sessions, key), lines: rest.length, sessions };
@@ -856,7 +859,7 @@ export function rebuildLedger(store, rec) {
         sessions: rec.raw ? r.sessions.map((g) => ({ ...g, hits: g.hits.filter(fresh) })).filter((g) => g.hits.length > 0) : [],
       };
     }
-    return recallView(view, /** @type {any} */ (rec.depth ?? 'raw'), rec.budget, store, { ledger: rec.ledger }).text;
+    return { text: recallView(view, /** @type {any} */ (rec.depth ?? 'raw'), rec.budget, store, { ledger: rec.ledger }).text, terms: r.searchTerms ?? r.terms };
   } finally {
     store.now = prevNow;
     store.freezeTemplates(false);
@@ -870,9 +873,19 @@ function runResume(a, ctx) {
   if (!rec || rec.v !== RESUME_VERSION) throw new AlcError('NOT_FOUND', `resume key ${key} was not found (keys are kept about ${RESUME_KEEP_DAYS} days): search again with query`);
   const store = ctx.store(rec.bank);
   const full = rebuildLedger(store, rec);
-  const c = resumeCandidates(full, rec);
-  const v = renderResume({ key, offset, budget: checkBudget(a.budget ?? DEFAULT_RESUME_BUDGET), ...c, shownLines: rec.shown.length });
-  return { data: { resume: key, offset, next: v.next, shown: v.shown, same: c.same, missing: c.missing, added: c.added }, text: v.text };
+  const c = resumeCandidates(full.text, rec);
+  // 원장이 바뀌어 빠진 원문은 id 로 다시 꺼내 질의 대목 발췌로 훅 때 순서 자리에 싣는다(지워졌으면 건너뛴다)
+  const back = c.lost.flatMap(({ id, pos }) => {
+    try {
+      const e = store.event(id);
+      return isMachinePrompt(e.text) ? [] : [{ text: `${eventLine(e, full.terms)} (dropped out of the rebuilt ledger; shown from its id)`, hash: '', section: null, session: null, pos }];
+    } catch {
+      return [];
+    }
+  });
+  const cands = back.length ? [...c.cands, ...back].sort((x, y) => x.pos - y.pos) : c.cands;
+  const v = renderResume({ key, offset, budget: checkBudget(a.budget ?? DEFAULT_RESUME_BUDGET), ...c, cands, shownLines: rec.shown.length });
+  return { data: { resume: key, offset, next: v.next, shown: v.shown, same: c.same, missing: c.missing, added: c.added, restored: back.length }, text: v.text };
 }
 
 const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));

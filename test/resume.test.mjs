@@ -176,7 +176,7 @@ test('순수 함수: 줄 풀기, 남은 줄, 쪽 나누기, 키 읽기, 바뀐 �
   const { rest, shownHashes } = restOf(full, shownText);
   assert.deepEqual(rest.map((c) => c.text), ['- ev#2 agent: two', '▶ ev#3 user: three']);
   assert.deepEqual(shownHashes, [lineHash('▶ ev#1 user: one')]);
-  const rec = { rest: rest.map((c) => c.hash), shown: shownHashes, fp: fingerprint(full) };
+  const rec = { rest: rest.map((c) => c.hash), shown: shownHashes, fp: fingerprint(evidenceLines(full).map((c) => c.text).join('\n')), restEv: [2, 3], shownEv: [1, 2] };
   const c = resumeCandidates(full, rec);
   assert.equal(c.same, true);
   assert.deepEqual(c.cands.map((x) => x.pos), [0, 1]);
@@ -193,6 +193,10 @@ test('순수 함수: 줄 풀기, 남은 줄, 쪽 나누기, 키 읽기, 바뀐 �
   assert.equal(d.same, false);
   assert.equal(d.missing, 1);
   assert.deepEqual(d.cands.map((x) => x.text), ['- ev#2 agent: two', '▶ ev#3 user: three!', '- ev#9 user: nine']);
+  assert.deepEqual(d.lost, []);
+  // 원문 ev#3 이 지금 원장에서 아예 빠지면 id 와 훅 때 순서 자리를 돌려준다
+  const dropped = full.replace('▶ ev#3 user: three\n', '');
+  assert.deepEqual(resumeCandidates(dropped, rec).lost, [{ id: 3, pos: 1 }]);
   assert.deepEqual(parseResumeKey('abcdef0123+17'), { key: 'abcdef0123', offset: 17 });
   assert.deepEqual(parseResumeKey(' "abcdef0123" '), { key: 'abcdef0123', offset: 0 });
   assert.throws(() => parseResumeKey('ABC'), /resume must be the key/);
