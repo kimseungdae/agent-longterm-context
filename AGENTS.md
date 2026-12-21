@@ -99,7 +99,7 @@
 | `context_state` | 현재(또는 `at` 시점) 이해 상태. 확정 → 미해결 질문 → 추론 → 열린 분기 → 답 못 찾은 probe 순, 토큰 예산 안 | `bank?` `branch?` `at?` `budget?`(기본 1500) |
 | `context_apply` | 상태 연산 여러 개를 원자 적용 | `ops[]`(1~50), `event?{role,text}` |
 | `context_log` | 원문만 남기기(상태 불변) | `role` `text` `session?` |
-| `context_recall` | 상태 항목·probe·원문 순위 검색. 원문은 원장(걸린 세션의 사용자 발화 전부 + 에이전트 발화는 걸린 대목, 날짜순)으로 돌려준다 | `query` `queries?` `skip_sessions?` `since?` `until?` `status?` `depth?` `limit?` `budget?` |
+| `context_recall` | 상태 항목·probe·원문 순위 검색. 원문은 원장(걸린 세션의 사용자 발화 전부 + 에이전트 발화는 걸린 대목, 날짜순)으로 돌려준다. 훅이나 앞 결과가 `did not fit: call context_recall with resume="<키>"` 로 끝나면 `resume` 만 주어 같은 원장의 남은 줄을 받는다(기본 예산 8000) | `query` `queries?` `skip_sessions?` `since?` `until?` `status?` `depth?` `limit?` `budget?` 또는 `resume` `budget?` |
 | `context_read` | recall 이 보여 준 원문의 전문 + 같은 세션 앞뒤 발화. ids 가 없으면 먼저 recall 로 찾을 것 | `ids`(정수 배열, 예: `[123]`) 또는 `id` `around?` `budget?` |
 | `context_history` | 한 항목의 모든 버전·연산·관계·출처 | `id` |
 | `context_probe` | 답하지 못한 질문 등록 / 답 위치 연결 | `question` `note?` `items?` `events?` 또는 `id`+연결 |

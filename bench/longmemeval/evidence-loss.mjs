@@ -19,6 +19,12 @@
 //   node bench/longmemeval/evidence-loss.mjs --summary evidence.jsonl --results 16k=a.jsonl,16k=b.jsonl,hook=c.jsonl
 //
 // --cache keeps the banks between runs (to compare variants of the output quickly). --hook-args passes extra arguments to the hook command (e.g. "--max-chars 0"); --conditions picks a subset.
+//
+// --resume adds two conditions on the hook path: "resume1" = hook output + one context_recall(resume) call with the key
+// from its "did not fit" line, "resumeall" = hook output + resume calls until no key is left (at most 20). Each row also
+// records whether the union contains every ev of the uncapped hook ledger (--max-chars 0), the resume page sizes, and
+// whether calling the same key twice gave the same text.
+//   node bench/longmemeval/evidence-loss.mjs --data longmemeval_s_cleaned.json --out resume.jsonl --conditions hook --resume --cache <dir>
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -28,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Store } from '../../src/store.mjs';
 import { bankFile } from '../../src/paths.mjs';
-import { renderRecall } from '../../src/tools.mjs';
+import { createContext, renderRecall, runTool } from '../../src/tools.mjs';
 import { elements, haystackRows, lmeDate } from './data.mjs';
 
 process.env.ALC_TZ = 'UTC';
@@ -47,6 +53,7 @@ const { values: opt } = parseArgs({
     results: { type: 'string' },
     // --cache <dir>: keep each question's bank there and reuse it on the next run (ingest is most of the time)
     cache: { type: 'string' },
+    resume: { type: 'boolean' },
   },
 });
 
@@ -89,6 +96,28 @@ function hookText(q, home, extra) {
   const r = spawnSync(process.execPath, args, { cwd: os.tmpdir(), env, encoding: 'utf8', windowsHide: true });
   if (r.status !== 0) throw new Error(`auto-recall failed: ${r.stderr.slice(0, 500)}`);
   return r.stdout;
+}
+
+/** Follow the hook's resume key in-process (what the MCP tool returns), page by page. @param {string} home @param {string} hook */
+function resumePages(home, hook) {
+  const m = /resume="([0-9a-f+]+)"/.exec(hook);
+  const res = { texts: /** @type {string[]} */ ([]), repeatSame: true, changed: false, keyed: !!m };
+  if (!m) return res;
+  const ctx = createContext({ home });
+  try {
+    let key = m[1];
+    for (let i = 0; key && i < 20; i++) {
+      const a = runTool('context_recall', { resume: key }, ctx);
+      const b = runTool('context_recall', { resume: key }, ctx);
+      if (a.text !== b.text) res.repeatSame = false;
+      if (!a.data.same) res.changed = true;
+      res.texts.push(a.text);
+      key = a.data.next;
+    }
+  } finally {
+    ctx.close();
+  }
+  return res;
 }
 
 if (opt.summary) {
@@ -134,7 +163,17 @@ if (opt.summary) {
       const cand = new Set(r.sessions.map((s) => s.session));
       const hits = new Set(r.sessions.flatMap((s) => s.hits.map((h) => h.id)));
       store.close();
-      row.hook = classify(evidence, cand, hits, hookText(q, home, extra), row.gold, false);
+      const single = hookText(q, home, extra);
+      row.hook = classify(evidence, cand, hits, single, row.gold, false);
+      if (opt.resume) {
+        const pages = resumePages(home, single);
+        const uncapped = new Set([...hookText(q, home, [...extra, '--max-chars', '0']).matchAll(/ev#(\d+)/g)].map((m) => m[1]));
+        const covers = (t) => [...uncapped].every((id) => new RegExp(`ev#${id}\\b`).test(t));
+        const one = [single, ...pages.texts.slice(0, 1)].join('\n');
+        const all = [single, ...pages.texts].join('\n');
+        row.resume1 = { ...classify(evidence, cand, hits, one, row.gold, false), coversUncapped: covers(one) };
+        row.resumeall = { ...classify(evidence, cand, hits, all, row.gold, false), coversUncapped: covers(all), pages: pages.texts.length, pageChars: pages.texts.map((t) => t.length), repeatSame: pages.repeatSame, changed: pages.changed, keyed: pages.keyed, hookChars: single.length };
+      }
     } else store.close();
     if (!opt.cache) fs.rmSync(home, { recursive: true, force: true });
     fs.appendFileSync(opt.out, `${JSON.stringify(row)}\n`);
@@ -147,7 +186,7 @@ if (opt.summary) {
 function summarize() {
   const rows = fs.readFileSync(opt.summary, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   const byId = new Map(rows.map((r) => [r.question_id, r]));
-  const conds = ['ledger16k', 'ledger8k', 'hook'].filter((c) => rows[0][c]);
+  const conds = ['ledger16k', 'ledger8k', 'hook', 'resume1', 'resumeall'].filter((c) => rows[0][c]);
   const STAGES = ['a', 'a2', 'b', 'c', 'ok'];
   const pct = (x, n) => `${((100 * x) / n).toFixed(1)}%`;
   console.log(`${rows.length} answerable questions`);
@@ -158,6 +197,19 @@ function summarize() {
     const cnt = Object.fromEntries(STAGES.map((s) => [s, rows.filter((r) => r[c].stage === s).length]));
     const avg = (f) => (rows.reduce((n, r) => n + f(r[c]), 0) / rows.length).toFixed(0);
     console.log(`| ${c} | ${STAGES.map((s) => cnt[s]).join(' | ')} | ${rows.filter((r) => r[c].complete).length} | ${avg((x) => x.chars)} | ${(rows.reduce((n, r) => n + r[c].sessionsShown, 0) / rows.length).toFixed(1)} |`);
+  }
+  console.log('\nComplete (every evidence turn printed) by question type:');
+  console.log(`| type | n | ${conds.join(' | ')} |`);
+  console.log(`|---|---:|${conds.map(() => '---:').join('|')}|`);
+  for (const t of [...new Set(rows.map((r) => r.question_type))].sort()) {
+    const rs = rows.filter((r) => r.question_type === t);
+    console.log(`| ${t} | ${rs.length} | ${conds.map((c) => rs.filter((r) => r[c].complete).length).join(' | ')} |`);
+  }
+  if (rows[0].resumeall) {
+    const ra = rows.map((r) => r.resumeall);
+    const pages = ra.flatMap((x) => x.pageChars);
+    const n = (f) => ra.filter(f).length;
+    console.log(`\nresume: keyed ${n((x) => x.keyed)}/${ra.length}, hook max chars ${Math.max(...ra.map((x) => x.hookChars))}, union covers uncapped ledger: one call ${rows.filter((r) => r.resume1.coversUncapped).length}, all calls ${n((x) => x.coversUncapped)}; pages per keyed question ${(pages.length / Math.max(1, n((x) => x.keyed))).toFixed(2)} (max ${Math.max(0, ...ra.map((x) => x.pages))}), max page chars ${Math.max(0, ...pages)}, same text on a repeated call ${n((x) => x.repeatSame)}/${ra.length}, ledger changed ${n((x) => x.changed)}`);
   }
   if (!opt.results) return;
   console.log('\nWrong answers to answerable questions, by stage (ok = (d) evidence shown, model wrong):');

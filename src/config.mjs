@@ -15,6 +15,9 @@
 //     거의 담지 않은(가중치 합 minSupport 미만) 상태 항목·세션 묶음·작업 흔적을 붙이지 않고 제목만 한 줄로 남긴다. 다 약하면 안내 한 줄만.
 //     false 면 끈다. {"minSupport": 5, "minTermWeight": 2.5} 처럼 기준을 고정할 수 있다(기본은 뱅크 크기에 맞춤:
 //     ln(1 + 패시지 수) 의 0.48배·0.24배). 환경 변수 ALC_RECALL_GATE=off|on 이 이 값보다, --no-gate 가 둘 다보다 우선한다. ledger 가 focus 일 때만 동작.
+//   resume: 기본 true. 훅 출력이 글자 상한 때문에 원장을 잘랐을 때(또는 context_recall 결과가 예산을 넘쳤을 때) 남은 줄 수와
+//     이어 읽기 키를 한 줄로 알린다. context_recall(resume=키) 가 SQLite 에서 같은 원장을 다시 조립해 실리지 않은 줄을 준다.
+//     키 기록은 <ALC_HOME>/resume/<날짜>/<키>.json(검색 인자와 줄 해시만, 원장 글은 없음), 이틀 지나면 지운다.
 //   continuation, continuationBudget: 자동 회상 전용. 기본 true, 1400. 첫 프롬프트에 같은 프로젝트(git 저장소, 워크트리 포함)의
 //     직전 사람 세션 끝부분(마지막 요청·최종 답·압축 요약의 남은 일)을 질의와 상관없이 먼저 붙인다. 이 토큰은 budget 안에서 쓴다.
 //   "machinePrompts": [ { "prefix": "Work only the assigned item", "kind": "worker" } ]
@@ -41,7 +44,7 @@ export const PROVENANCE_MODES = ['auto', 'off'];
 export const MACHINE_PROMPT_KINDS = ['worker', 'automation'];
 
 /**
- * @typedef {{budget?: number, ledger?: 'session'|'hits'|'focus', excludeRoles?: string[], minWeight?: number, firstPromptOnly?: boolean, reminder?: boolean, laterMinWeight?: number, laterBudget?: number, recency?: {halfLifeDays: number, weight: number}, continuation?: boolean, continuationBudget?: number, maxChars?: number, projectScope?: 'prefer'|'only'|'all', laterMode?: 'pointers'|'reminder', injectConfirmed?: boolean, aliases?: boolean|Record<string, string[]>, gate?: boolean|{minSupport?: number, minTermWeight?: number}}} RecallDefaults
+ * @typedef {{budget?: number, ledger?: 'session'|'hits'|'focus', excludeRoles?: string[], minWeight?: number, firstPromptOnly?: boolean, reminder?: boolean, laterMinWeight?: number, laterBudget?: number, recency?: {halfLifeDays: number, weight: number}, continuation?: boolean, continuationBudget?: number, maxChars?: number, projectScope?: 'prefer'|'only'|'all', laterMode?: 'pointers'|'reminder', injectConfirmed?: boolean, aliases?: boolean|Record<string, string[]>, gate?: boolean|{minSupport?: number, minTermWeight?: number}, resume?: boolean}} RecallDefaults
  * @typedef {{prefix: string, kind?: 'worker'|'automation'}} MachinePromptRule
  * @typedef {{banks: [string, string, string?][], recall: RecallDefaults, telemetry: boolean, provenance: 'auto'|'off', machinePrompts: MachinePromptRule[], file: string|null}} Config
  */
@@ -118,8 +121,9 @@ function checkRecall(r, file) {
   if (r.laterMode !== undefined && !LATER_MODES.includes(r.laterMode)) throw new AlcError('CONFIG', `${file}: recall.laterMode 는 ${LATER_MODES.join('|')} 중 하나`);
   if (r.injectConfirmed !== undefined && typeof r.injectConfirmed !== 'boolean') throw new AlcError('CONFIG', `${file}: recall.injectConfirmed 는 true/false`);
   if (r.aliases !== undefined && typeof r.aliases !== 'boolean' && !(r.aliases && typeof r.aliases === 'object' && !Array.isArray(r.aliases))) throw new AlcError('CONFIG', `${file}: recall.aliases 는 true/false 또는 별칭 객체`);
+  if (r.resume !== undefined && typeof r.resume !== 'boolean') throw new AlcError('CONFIG', `${file}: recall.resume 은 true/false`);
   const gate = checkGate(r.gate, file);
-  return { budget: r.budget, ledger: r.ledger, excludeRoles: r.excludeRoles, minWeight: r.minWeight, firstPromptOnly: r.firstPromptOnly, reminder: r.reminder, laterMinWeight: r.laterMinWeight, laterBudget: r.laterBudget, recency: r.recency, continuation: r.continuation, continuationBudget: r.continuationBudget, maxChars: r.maxChars, projectScope: r.projectScope, laterMode: r.laterMode, injectConfirmed: r.injectConfirmed, aliases: r.aliases, ...(gate === undefined ? {} : { gate }) };
+  return { resume: r.resume, budget: r.budget, ledger: r.ledger, excludeRoles: r.excludeRoles, minWeight: r.minWeight, firstPromptOnly: r.firstPromptOnly, reminder: r.reminder, laterMinWeight: r.laterMinWeight, laterBudget: r.laterBudget, recency: r.recency, continuation: r.continuation, continuationBudget: r.continuationBudget, maxChars: r.maxChars, projectScope: r.projectScope, laterMode: r.laterMode, injectConfirmed: r.injectConfirmed, aliases: r.aliases, ...(gate === undefined ? {} : { gate }) };
 }
 
 /** on/off 로 읽는 글·숫자(설정 파일과 ALC_RECALL_GATE 공통) */
