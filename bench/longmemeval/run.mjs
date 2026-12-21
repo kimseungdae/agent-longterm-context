@@ -217,7 +217,7 @@ async function answer(q, home, answerIds) {
     // Same test as retrieval.mjs "evidence complete": every has_answer turn is printed in the attached ledger.
     const shown = new Set([...hits.matchAll(/^[▶-] ev#(\d+) /gm)].map((m) => Number(m[1])));
     const complete = answerIds.length === 0 ? null : answerIds.every((id) => shown.has(id));
-    return { ...(await ask([...args, '--system-prompt', AUTO_SYSTEM(date)], `Question: ${q.question}\n\n<memory ledger>\n${hits}\n</memory ledger>`)), auto_tokens: estimateTokens(hits), auto_chars: hits.length, auto_complete: complete };
+    return { ...(await ask([...args, '--system-prompt', AUTO_SYSTEM(date)], `Question: ${q.question}\n\n<memory ledger>\n${hits}\n</memory ledger>`)), auto_tokens: estimateTokens(hits), auto_chars: hits.length, auto_complete: complete, hook_resume_key: opt.hook ? /resume="[0-9a-f]{10}"/.test(hits) : undefined };
   }
   const transcript = q.haystack_sessions
     .map((s, i) => `### Session ${i + 1} (${q.haystack_dates[i]})\n${s.map((t) => `${t.role}: ${t.content}`).join('\n')}`)
@@ -250,6 +250,7 @@ function toolCalls(home) {
   return {
     recall: recall.length,
     recallWithQueries: recall.filter((r) => r.queries > 0).length,
+    recallResume: recall.filter((r) => r.resume === true).length,
     firstRecallQueries: recall.length ? recall[0].queries : null,
     read: rows.filter((r) => r.tool === 'context_read').length,
   };
@@ -303,6 +304,8 @@ async function runOne(q) {
     auto_chars: a.auto_chars,
     recall_calls: calls.recall,
     recall_calls_with_queries: calls.recallWithQueries,
+    resume_calls: calls.recallResume,
+    hook_resume_key: a.hook_resume_key,
     first_recall_queries: calls.firstRecallQueries,
     read_calls: calls.read,
     input_tokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
