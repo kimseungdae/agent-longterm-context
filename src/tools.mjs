@@ -12,7 +12,9 @@ import { isMachinePrompt } from './machine-prompts.mjs';
 import { fingerprint, loadRecord, makeKey, parseResumeKey, renderResume, restOf, resumeCandidates, resumeNote, RESUME_KEEP_DAYS, RESUME_VERSION, saveRecord } from './resume.mjs';
 
 export const DEFAULT_STATE_BUDGET = 1500;
-export const DEFAULT_RECALL_BUDGET = 1500;
+// 0.9.10: 1500 → 8000. LongMemEval-S 470문항을 질문 문장 그대로 찾으면 근거가 다 실린 문항이 1500에서 228(focus)·97(session),
+// 8000에서 427·442 (bench/perf/results/recall-resume-v0.9.10). 권장 config.json(budget 8000)과 훅 예산도 8000 이다.
+export const DEFAULT_RECALL_BUDGET = 8000;
 /** 이어 읽기(resume) 한 쪽의 기본 예산 */
 export const DEFAULT_RESUME_BUDGET = 8000;
 /** 도구 결과가 예산을 넘칠 때 이어 읽기로 넘길 원장의 크기: 요청 예산의 배수 */
