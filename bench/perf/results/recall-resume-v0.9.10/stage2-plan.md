@@ -1,7 +1,10 @@
-# Resume (`context_recall` with `resume`): stage 2 with an LLM — proposed pre-registration
+# Resume (`context_recall` with `resume`): stage 2 with an LLM — pre-registration
 
-Status: **proposed, not run.** Stage 1 (no LLM) is in [README.md](README.md). Nothing below has been measured. The
-criteria are to be fixed (committed) before the first paid run and not changed after.
+Status: **fixed.** Stage 1 (no LLM) is in [README.md](README.md). This file was committed before the first run with a
+model; nothing below had been measured then. The criteria and `src` are not changed after that commit.
+
+**B0 is not run.** So B − A measures the resume note and the new tool default budget (1500 → 8000) **together**; no
+result here can be credited to the resume note alone.
 
 ## Question
 
@@ -41,6 +44,10 @@ page (stage 1: `hook.complete = false`, `resume1.complete = true`), plus 3 with 
 - **Criterion 0a**: resume is called on at least 38 of the 47 (80%).
 - **Criterion 0b**: no resume call on the 3 questions without a key (a call there means the description misleads).
 
+Question ids: [stage2-step0-ids.json](stage2-step0-ids.json). The 3 with no key are the first 3, in data-file order, of the
+9 whose hook output has no key. The 50 are split into 4 shards run at the same time (concurrency 2 each, the same load
+as the full runs); each question runs once.
+
 If 0a fails, stop and report: changing the note wording or the tool description is a new design round with its own
 criteria, not a tweak inside this one.
 
@@ -66,6 +73,9 @@ Also reported (no criterion): resume call rate among keyed questions, calls per 
 question for A and B, accuracy on questions whose evidence was complete in page 1 (should not drop), and wall time.
 
 ## Load on the shared machine
+
+All calls use `claude -p` with the subscription login, no API key. The `CLAUDE*` variables of the launching agent session
+(except `CLAUDE_CONFIG_DIR`) are removed from the environment for every arm.
 
 One arm-pair at a time if another worker is measuring; otherwise all arms together at concurrency 2 each, as the
 v0.9.9 same-day runs did. No other heavy measurement on the machine during the runs.
