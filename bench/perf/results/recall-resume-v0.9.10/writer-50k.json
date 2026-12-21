@@ -1,0 +1,20 @@
+{
+  "questions": 20,
+  "errors": 0,
+  "errorMessages": [],
+  "refSame": 20,
+  "changed": 2,
+  "covered": 200,
+  "identicalToRef": 198,
+  "ms": {
+    "p50": 303,
+    "p95": 449,
+    "max": 544
+  },
+  "refMs": {
+    "p50": 264,
+    "p95": 369
+  },
+  "writes": 3810,
+  "calls": 200
+}
