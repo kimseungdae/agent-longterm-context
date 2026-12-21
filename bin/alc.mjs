@@ -448,8 +448,10 @@ async function autoRecall(args) {
      */
     const withResume = (o, full, rec) => {
       if (!resumeOn || !full?.bd || !o.endsWith('</memory hits>\n') || o.length > maxChars - RESUME_NOTE_RESERVE) return o;
+      const tr = performance.now();
       // full.raw: 게이트 전 원장(이어 읽기가 다시 조립하는 글). 게이트가 뺀 줄은 기록의 drop 으로 남겨 이어 읽기에서도 뺀다
       const offer = offerResume({ home: ctx.home, bank, now: store.now(), ledger, depth: 'raw', budget: full.rest, full: full.bd, raw: full.raw, shownText: o, .../** @type {any} */ (rec) });
+      resumeMs = performance.now() - tr;
       if (!offer) return o;
       resumeStats = { lines: offer.lines, sessions: offer.sessions };
       const at = o.length - '</memory hits>\n'.length;
@@ -458,6 +460,8 @@ async function autoRecall(args) {
     const resumeOn = !v['no-resume'] && d.resume !== false && maxChars > 0;
     /** @type {{lines: number, sessions: number} | null} */
     let resumeStats = null;
+    /** 안내 줄 만들기(남은 줄 비교·기록 쓰기)에 든 시간 */
+    let resumeMs = 0;
     const { offerResume } = await import('../src/tools.mjs');
     const { RESUME_NOTE_RESERVE } = await import('../src/resume.mjs');
     /** @param {number} b @param {number} scale */
@@ -661,7 +665,7 @@ ${line}</memory hits>
     if (out) process.stdout.write(v['hook-json'] ? `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: out } })}\n` : out);
     if (v.log && prompt.trim() !== '') store.log({ role: 'user', text: prompt.slice(0, LOGGED_PROMPT_CHARS), session, channel: 'hook' });
     const cpu = process.cpuUsage(c0);
-    telemetry(ctx, 'auto-recall', { bank, budget, ledger, gated, gate_removed: gateRemoved, repeat, later_items: laterItemStats, later_weight: laterWeight === null ? null : Math.round(laterWeight * 10) / 10, best_weight: signal ? Math.round(signal.bestWeight * 10) / 10 : null, prompt_chars: prompt.length, template_tokens: cleaned.removedTokens, quoted_lines: quotedLines, continuation_chars: cont ? cont.text.length : 0, resume_lines: resumeStats?.lines ?? 0, out_chars: out.length, max_chars: maxChars, ms: Math.round(performance.now() - t0), cpu_ms: Math.round((cpu.user + cpu.system) / 1000) });
+    telemetry(ctx, 'auto-recall', { bank, budget, ledger, gated, gate_removed: gateRemoved, repeat, later_items: laterItemStats, later_weight: laterWeight === null ? null : Math.round(laterWeight * 10) / 10, best_weight: signal ? Math.round(signal.bestWeight * 10) / 10 : null, prompt_chars: prompt.length, template_tokens: cleaned.removedTokens, quoted_lines: quotedLines, continuation_chars: cont ? cont.text.length : 0, resume_lines: resumeStats?.lines ?? 0, resume_ms: Math.round(resumeMs * 10) / 10, out_chars: out.length, max_chars: maxChars, ms: Math.round(performance.now() - t0), cpu_ms: Math.round((cpu.user + cpu.system) / 1000) });
   } finally {
     ctx.close();
   }

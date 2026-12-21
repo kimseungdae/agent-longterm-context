@@ -7,6 +7,7 @@
 //   this code's single hook (writes the resume record and note when the ledger is cut), first then later prompt;
 //   when this code's first-prompt output has a resume key: `alc recall --resume <key>` (one call, default budget).
 // Baseline and new code alternate prompt by prompt (odd prompts: new code first) so background load hits both alike.
+// The hook's telemetry (on for both codes) gives the time of the resume work itself inside the new hook (resume_ms).
 // Also records, for prompts whose output was not cut, whether the new output equals the baseline byte for byte, and for
 // cut outputs the character count with the note.
 //
@@ -69,13 +70,13 @@ if (!fs.existsSync(orig)) {
 }
 for (const x of ['-wal', '-shm']) fs.rmSync(`${file}${x}`, { force: true });
 fs.copyFileSync(orig, file);
-for (const d of ['recalled', 'resume']) fs.rmSync(path.join(home, d), { recursive: true, force: true });
+for (const d of ['recalled', 'resume', 'logs']) fs.rmSync(path.join(home, d), { recursive: true, force: true });
 fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ banks: { [path.parse(home).root]: BANK } }));
 
 function proc(args, input) {
   return new Promise((resolve, reject) => {
     const t0 = performance.now();
-    const env = { ...process.env, ALC_HOME: home, ALC_AUTO_RECALL: 'on' };
+    const env = { ...process.env, ALC_HOME: home, ALC_AUTO_RECALL: 'on', ALC_TELEMETRY: 'on' };
     delete env.ALC_BANK;
     const child = spawn(process.execPath, args, { env, cwd: home, windowsHide: true });
     let out = '';
@@ -92,6 +93,10 @@ const pctl = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.
 const stat = (a) => ({ n: a.length, p50: Math.round(pctl(a, 50)), p95: Math.round(pctl(a, 95)), max: Math.round(Math.max(...a)) });
 
 const t = { baseFirst: [], newFirst: [], baseLater: [], newLater: [], resume: [] };
+const paired = (a, b) => {
+  const d = a.map((x, i) => x - b[i]);
+  return { medianDiff: Math.round(pctl(d, 50)), slower: d.filter((x) => x > 0).length, faster: d.filter((x) => x < 0).length };
+};
 let keyed = 0;
 let uncutSame = 0;
 let uncut = 0;
@@ -133,6 +138,14 @@ const result = {
   node: process.version, platform: `${os.platform()} ${os.arch()}`, cpu: os.cpus()[0]?.model, events: target, queries: Q,
   baseFirst: stat(t.baseFirst), newFirst: stat(t.newFirst), baseLater: stat(t.baseLater), newLater: stat(t.newLater), resume: t.resume.length ? stat(t.resume) : null,
   keyed, uncut, uncutSameAsBase: uncutSame, maxCutChars,
+  // per prompt, new minus baseline (ms): median, and how many prompts were slower / faster with the new code
+  pairedFirst: paired(t.newFirst, t.baseFirst), pairedLater: paired(t.newLater, t.baseLater),
+  ms: t,
 };
-console.log(JSON.stringify(result, null, 2));
+// the hook's own measure of the resume work (compare the cut page with the uncapped ledger, write the record): telemetry
+// lines of the new code carry resume_ms; ms is the whole hook call inside the process
+const tel = fs.readFileSync(path.join(home, 'logs', 'auto-recall.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((x) => x.resume_ms !== undefined && x.resume_lines > 0);
+result.resumeWork = tel.length ? { n: tel.length, ...Object.fromEntries(['resume_ms', 'ms'].map((k) => [k, { p50: pctl(tel.map((x) => x[k]), 50), p95: pctl(tel.map((x) => x[k]), 95), max: Math.max(...tel.map((x) => x[k])) }])) } : null;
+const { ms: _raw, ...shown } = result;
+console.log(JSON.stringify(shown, null, 2));
 if (opt.out) fs.writeFileSync(opt.out, `${JSON.stringify(result, null, 2)}\n`);
