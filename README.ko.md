@@ -12,6 +12,10 @@
 
 Node 22 내장 `node:sqlite` 위에서 MCP 서버(stdio)나 CLI 로 돈다. 원문은 덧붙이기만 하는 방식으로 보존하고 어휘로 검색한다. 그 위에 "현재 이해 상태"를 두고 명시적인 원자 연산(`ADD / UPDATE / CONFIRM / REJECT / LINK / BRANCH / MERGE`)으로 갱신하며, 사용자가 확정한 지시와 에이전트가 추론한 것을 따로 둔다.
 
+<p align="center">
+  <img src="docs/images/alc-cafe-ko.png" width="480" alt="첫 출근한 로봇 바리스타가 ALC 수첩을 보고 단골손님에게 평소처럼 마시멜로 두 개를 띄운 핫초코를 내주는 4컷 만화">
+</p>
+
 ## 이런 느낌입니다
 
 에이전트는 세션이 끝나면 다 잊습니다. ALC를 쓰면 몇 주 전에 말한 것도
