@@ -299,3 +299,25 @@ test('CLI recall: --also 만 주어도 찾고, 질의·--also·--resume 이 모�
   assert.equal(bad.code, 1);
   assert.match(bad.err, /INVALID_INPUT/);
 });
+
+test('정밀도 게이트가 최신이라서 남긴 약한 세션은 1쪽이나 이어 읽기에 나오고, 나머지 약한 세션은 나오지 않는다', () => {
+  const home = tmpHome();
+  seedMixed(home);
+  const s = new Store({ file: bankFile(home, 'h'), bank: 'h', now: () => NOW });
+  s.importEvents([
+    { ts: '2026-10-15T00:00:00Z', role: 'user', session: 'older', text: 'harbor quota was two before the review' },
+    { ts: '2026-11-29T00:00:00Z', role: 'user', session: 'latest', text: 'harbor quota nine' },
+  ]);
+  s.close();
+  // harbor 하나로는 기준에 못 미친다(약한 단위). 최신 것만 남는지 본다
+  const hook = (extra) => alc(home, ['auto-recall', '--bank', 'h', '--prompt', 'kestrelvane harbor payment deploy', ...extra]);
+  const page1 = hook(['--max-chars', '3000']);
+  assert.equal(page1.code, 0, page1.err);
+  const told = Number(/\+(\d+) more evidence lines/.exec(page1.out)[1]);
+  const pages = follow(home, page1.out, 1500);
+  const all = [page1.out, ...pages].join('\n');
+  assert.match(all, /harbor quota nine/);
+  assert.doesNotMatch(all, /^[▶-] .*harbor quota was two/m);
+  assert.deepEqual(weakSessions(pages.join('\n')), []);
+  assert.equal(pages.flatMap((p) => p.split('\n').filter((l) => /^[▶-] ev#/.test(l))).length, told);
+});

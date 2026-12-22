@@ -8,12 +8,19 @@
 // 지지도(support): 단위 글에 들어 있는 "내용 낱말"의 희귀도 가중치 합. 내용 낱말 = 질의 낱말 중 가중치가 minTermWeight 이상이고
 //   한국어 활용형(어미로 끝나는 말)이 아닌 것. 가중치는 원문 검색과 같은 ln(1 + 패시지 수 / df) 이다.
 // 지지도가 minSupport 미만인 단위는 빼고, 그 제목만 한 줄 안내(Possible matches)로 남긴다. 다 빠지면 안내 한 줄만 붙는다.
+// 지지도 기준의 예외 세 가지(최신 값은 빠지고 옛 값만 남던 문제. bench/perf/results/gate-keep-latest/README.md):
+//   1. 시점을 묻는 말(currently, 현재)은 주제를 가리키지 않는다. 주제 낱말이 함께 있는 단위에서만 지지도에 넣는다.
+//   2. 뱅크에 있는 주제 낱말의 가중치를 다 더해도 minSupport 에 못 미치는 질문("How many bikes ...")은 그 합을 기준으로 쓴다.
+//   3. 남는 단위와 내용 낱말을 공유하면서 그 낱말을 담은 남는 단위들보다 더 최근인 단위는, 가장 최근 것 하나를(항목·세션 각각) 남긴다.
 // 기본 기준은 뱅크 크기에 맞춘다: 최대 가중치 ln(1 + 패시지 수) 의 0.24배(낱말), 0.48배(지지도). 3만 패시지에서 약 2.5와 5.0.
 
 import { hasHangul, passageTerms } from './search.mjs';
 
 /** 한국어 활용형·연결형 어미. 이런 어미로 끝나는 질의 낱말은 희귀해도 주제를 가리키지 않는다("진행해서", "않나", "작성해줘"). */
 const KO_FUNCTION_FORM = /(?:해서|어서|아서|해줘|어줘|아줘|해봐|하고|하게|하면|으면|는데|은데|지마|지만|니까|는지|은지|을까|할까|해야|어야|아야|했어|했다|한다|된다|해요|어요|아요|니다|나요|까요|세요|하지|되나|않나|있나|없나|하나|되는|하는|있는|없는|하던|되던|이고|였다|면서|려고|도록|겠다|겠어|하자|할게|하니|으로|에서|해해)$/;
+
+/** 시점을 묻는 말. 드물어도 주제를 가리키지 않는다: "currently" 하나만 맞은 세션은 강하지 않다. */
+const TIME_WORDS = new Set('currently current nowadays today recent lately latest newest still already yet 현재 요즘 요새 최근 최신 오늘 아직 여전히'.split(' '));
 
 // ── Porter 어간: SQLite FTS5 'porter unicode61 remove_diacritics 2' 와 같은 결과 ──
 // 원문 검색(pass_words)은 이 토크나이저로 낱말을 맞춘다("falcons" = "falcon", "cafés" = "cafe"). 게이트도 같은 어간으로 세야
@@ -138,6 +145,8 @@ export function gateThresholds(passages, over = {}) {
     maxWeight,
     minTermWeight: over.minTermWeight ?? Math.round(GATE_TERM_RATIO * maxWeight * 100) / 100,
     minSupport: over.minSupport ?? Math.round(GATE_SUPPORT_RATIO * maxWeight * 100) / 100,
+    // 설정으로 고정한 기준은 질문에 맞춰 낮추지 않는다
+    ...(over.minSupport === undefined ? {} : { fixedSupport: true }),
   };
 }
 
@@ -179,15 +188,41 @@ export function support(text, terms) {
 /**
  * 회상 결과의 단위마다 강약을 매긴다.
  * @param {{items: any[], sessions: any[], events: any[], artifacts?: any[], termWeights?: Map<string, number>}} r
- * @param {{minSupport: number, minTermWeight: number, maxWeight?: number}} th
+ * @param {{minSupport: number, minTermWeight: number, maxWeight?: number, fixedSupport?: boolean}} th
  * @param {string[]} [queryTerms] 검색이 실제로 살펴본 질의 낱말(recall 의 searchTerms). 그중 원문에 없던 낱말(df 0)만 가장 드문 낱말로 친다
  * @param {{aliasCap?: Map<string, number>, keepItems?: Set<number>}} [opts] aliasCap: 별칭 낱말의 가중치 상한. keepItems: 강약과 관계없이 남길 항목(확정 제약·결정)
  */
 export function classifyUnits(r, th, queryTerms = [], opts = {}) {
   const terms = contentTerms(r.termWeights instanceof Map ? r.termWeights : new Map(), th.minTermWeight, queryTerms, th.maxWeight ?? 0, opts.aliasCap);
-  const strong = (/** @type {string} */ text) => support(text, terms).weight >= th.minSupport;
   const keep = opts.keepItems ?? new Set();
-  const weakItems = new Set(r.items.filter((it) => !keep.has(it.id) && !strong(`${it.subject}\n${it.body}`)).map((it) => it.id));
+  const itemSup = r.items.map((it) => support(`${it.subject}\n${it.body}`, terms));
+  const sessionSup = r.sessions.map((g) => support(g.hits.map((/** @type {any} */ e) => e.text).join('\n'), terms));
+  // 뱅크에 실제로 있는 낱말(원문에서 찾았거나 항목에 있는 것). 어디에도 없는 낱말의 가중치는 어떤 단위도 얻을 수 없다
+  const inBank = new Set([...(r.termWeights?.keys() ?? []), ...itemSup.flatMap((s) => s.matched)]);
+  const topicTerms = terms.filter(([t]) => !TIME_WORDS.has(t));
+  // 주제 낱말이 뱅크에 하나도 없으면 시점 말도 그대로 센다
+  const topic = new Set((topicTerms.some(([t]) => inBank.has(t)) ? topicTerms : terms).map(([t]) => t));
+  // 별칭은 원래 낱말과 같은 뜻이라 더하지 않는다
+  const attainable = terms.reduce((n, [t, w]) => (topic.has(t) && inBank.has(t) && !opts.aliasCap?.has(t) ? n + w : n), 0);
+  const minSupport = attainable > 0 && !th.fixedSupport ? Math.min(th.minSupport, attainable) : th.minSupport;
+  const isStrong = (/** @type {{weight: number, matched: string[]}} */ s) => s.weight >= minSupport - 1e-9 && (s.matched.length === 0 || s.matched.some((t) => topic.has(t)));
+  const weakItems = new Set(r.items.filter((it, i) => !keep.has(it.id) && !isStrong(itemSup[i])).map((it) => it.id));
+  const strongSession = new Set(r.sessions.filter((g, i) => isStrong(sessionSup[i])));
+  // 같은 주제의 최신 단위: 옛 값만 남고 바뀐 값이 빠지지 않게 한다
+  const units = [
+    ...r.items.map((it, i) => ({ kind: 'item', ref: /** @type {any} */ (it), ts: it.created_at, topics: itemSup[i].matched.filter((t) => topic.has(t)), kept: !weakItems.has(it.id) })),
+    ...r.sessions.map((g, i) => ({ kind: 'session', ref: /** @type {any} */ (g), ts: g.ts, topics: sessionSup[i].matched.filter((t) => topic.has(t)), kept: strongSession.has(g) })),
+  ].filter((u) => u.ts && u.topics.length > 0);
+  /** @type {Map<string, string>} 낱말 → 그 낱말을 담은 남는 단위 중 가장 최근 시각 */
+  const newestKept = new Map();
+  for (const u of units) if (u.kept) for (const t of u.topics) if (u.ts > (newestKept.get(t) ?? '')) newestKept.set(t, u.ts);
+  for (const kind of ['item', 'session']) {
+    const newer = units.filter((u) => u.kind === kind && !u.kept && u.topics.some((t) => newestKept.has(t) && u.ts > /** @type {string} */ (newestKept.get(t))));
+    if (!newer.length) continue;
+    const latest = newer.reduce((a, b) => (b.ts > a.ts ? b : a));
+    if (kind === 'item') weakItems.delete(latest.ref.id);
+    else strongSession.add(latest.ref);
+  }
   // 남는 항목의 출처 원문. 이 원문을 실은 세션 묶음·출처 줄은 빼지 않는다(빼면 강한 항목이 근거 없이 남는다)
   const strongSources = new Set(r.items.filter((it) => !weakItems.has(it.id)).flatMap((it) => it.sources ?? []));
   // 빼는 항목만의 출처 원문. 출처 줄은 글자 예산에 잘려 `(#<id> 의 출처)` 꼬리가 없을 수 있어 ev 번호로 찾는다
@@ -199,11 +234,11 @@ export function classifyUnits(r, th, queryTerms = [], opts = {}) {
   const weakSessionEvents = [];
   for (const g of r.sessions) {
     if (g.hits.some((e) => strongSources.has(e.id))) continue;
-    if (strong(g.hits.map((e) => e.text).join('\n'))) continue;
+    if (strongSession.has(g)) continue;
     weakSessions.add(g.session ?? `ev:${g.hits[0]?.id}`);
     if (g.hits[0]) weakSessionEvents.push(g.hits[0]);
   }
-  const weakArtifacts = new Set((r.artifacts ?? []).filter((a) => !strong([...(a.files ?? []), ...(a.commands ?? []), ...(a.errors ?? [])].join(' '))).map((a) => a.session));
+  const weakArtifacts = new Set((r.artifacts ?? []).filter((a) => !isStrong(support([...(a.files ?? []), ...(a.commands ?? []), ...(a.errors ?? [])].join(' '), terms))).map((a) => a.session));
   return { terms, weakItems, weakSessions, weakSessionEvents, weakArtifacts, strongSources, weakSources };
 }
 
