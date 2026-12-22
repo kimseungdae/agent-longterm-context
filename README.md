@@ -8,6 +8,10 @@ On [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval) (all 500 questions
 
 It runs as an MCP server (stdio) or a CLI on Node 22's built-in `node:sqlite`. Raw history is stored append-only and searched lexically. On top of it sits a *current understanding state* that explicit, atomic operations update (`ADD / UPDATE / CONFIRM / REJECT / LINK / BRANCH / MERGE`), with user-confirmed instructions kept apart from what the agent only inferred.
 
+<p align="center">
+  <img src="docs/images/alc-cafe-en.png" width="480" alt="Four-panel comic: On their first day, a robot barista checks the ALC notebook and serves a returning customer their usual hot cocoa with exactly two marshmallows.">
+</p>
+
 [한국어 README](README.ko.md) · [Changelog](CHANGELOG.md)
 
 Listed on [Glama](https://glama.ai/mcp/servers/kimseungdae/agent-longterm-context): see the tool list and quality score there, and try the server online with the MCP Inspector. To run it in Docker: `docker build -t alc . && docker run -i --rm -v alc-data:/data alc` (stdio, bank `default`, data in the `alc-data` volume).
