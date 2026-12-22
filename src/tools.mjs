@@ -617,7 +617,7 @@ export const TOOLS = [
       type: 'object', additionalProperties: false,
       properties: {
         bank,
-        query: { type: 'string', minLength: 1, maxLength: 500, description: 'Search text: keywords, or the question sentence as written. Required unless resume is given' },
+        query: { type: 'string', minLength: 1, maxLength: 500, description: 'Search text: keywords, or the question sentence as written. Required unless resume or queries is given (without it the first keyword set of queries is used as the query)' },
         resume: { type: 'string', minLength: 1, maxLength: 40, description: 'Key from a "did not fit: call context_recall with resume=..." line (memory hook output or an earlier context_recall result). Returns the rest of that same ledger, rebuilt from storage, without the lines already shown; other arguments except budget are ignored. If it ends with another resume key, call again with that key for more' },
         queries: { type: 'array', maxItems: MAX_QUERY_SETS, items: { type: 'string', minLength: 1, maxLength: 200 }, description: 'Keyword sets that name the same thing differently (synonyms, broader terms, related proper nouns). The query and each set are searched separately and the rankings are merged. Pass 2-3 sets on every call (from the first call). It is an array of strings: one set = one string of space-separated words. Correct example: ["dog puppy pet", "vet animal hospital", "Bori"]. An array of arrays ([["dog","puppy"]]) is accepted with each set joined by spaces, and a string holding a JSON array or a single string is also accepted, but an array of strings is the correct form' },
         skip_sessions: { type: 'array', maxItems: MAX_SKIP_SESSIONS, items: { type: 'string', minLength: 1, maxLength: LIMITS.session }, description: 'Names of sessions already seen (the name after "세션" in a ledger session header). They are left out and other sessions take their place' },
@@ -632,7 +632,9 @@ export const TOOLS = [
     },
     run(a, ctx) {
       if (a.resume !== undefined) return runResume(a, ctx);
-      if (a.query === undefined) throw new AlcError('INVALID_INPUT', 'context_recall needs query (search text) or resume (a key from a "did not fit" line)');
+      // query 없이 queries 만 오면 첫 묶음을 질의로 쓴다(묶음마다 따로 찾아 합치는 것은 같다). 셋 다 없을 때만 오류
+      if (a.query === undefined && Array.isArray(a.queries) && a.queries.length > 0) a = { ...a, query: a.queries[0], queries: a.queries.slice(1) };
+      if (a.query === undefined) throw new AlcError('INVALID_INPUT', 'context_recall needs query (search text), queries (keyword sets) or resume (a key from a "did not fit" line)');
       const store = ctx.store(a.bank);
       const d = ctx.config.recall;
       // 회상 한 번 동안 틀 줄 캐시를 고정한다(다른 세션의 쓰기마다 다시 만들지 않게)
@@ -813,18 +815,25 @@ export function normalizeReadInput(args) {
 /**
  * 잘린 원장의 이어 읽기 기록을 남기고 안내 줄을 돌려준다. 남은 줄이 없거나 기록을 쓰지 못하면 null.
  * 기록에는 원장 글을 넣지 않는다: 다시 조립할 검색 인자와 줄 해시만 넣는다(src/resume.mjs).
- * @param {{home: string, bank: string, mode: 'first'|'later'|'tool', now: string, search: object, depth?: string, budget: number, ledger?: string, full: string, shownText: string, ex?: number[], filtered?: boolean, items?: number[], own?: string[], raw?: boolean}} o
+ * @param {{home: string, bank: string, mode: 'first'|'later'|'tool', now: string, search: object, depth?: string, budget: number, ledger?: string, full: string, ungated?: string, shownText: string, ex?: number[], filtered?: boolean, items?: number[], own?: string[], raw?: boolean}} o
  * @returns {{key: string, note: string, lines: number, sessions: number} | null}
  */
-export function offerResume({ home, full, shownText, ...rec }) {
+export function offerResume({ home, full, ungated, shownText, ...rec }) {
   const { rest, shownHashes } = restOf(full, shownText);
   if (rest.length === 0) return null;
+  // ungated: 정밀도 게이트가 약한 단위를 빼기 전 원장(이어 읽기가 SQLite 에서 다시 조립하는 글). 게이트가 뺀 줄은 '자리가 없어 못 실은 줄'이
+  // 아니므로(제목은 훅이 Possible matches 로 이미 알렸다) 이어 읽기에서도 뺀다: 그 줄 해시와 원문 id 를 drop 으로 남긴다.
+  const base = ungated ?? full;
+  const kept = new Set(evidenceLines(full).map((c) => c.hash));
+  const gone = ungated ? evidenceLines(ungated).filter((c) => !kept.has(c.hash)) : [];
+  const drop = [...new Set(gone.map((c) => c.hash))];
+  const dropEv = [...new Set(gone.map((c) => firstEv(c.text)).filter((id) => id > 0))];
   // 지문은 근거 줄로만 만든다(머리줄·바닥글은 빼고)
-  const fp = fingerprint(evidenceLines(full).map((c) => c.text).join('\n'));
-  const key = makeKey({ v: RESUME_VERSION, ...rec, fp });
+  const fp = fingerprint(evidenceLines(base).map((c) => c.text).join('\n'));
+  const key = makeKey({ v: RESUME_VERSION, ...rec, fp, drop });
   // 원문 id(숫자)만 더 둔다: 그사이 원장이 바뀌어 빠진 원문을 id 로 다시 싣는 데 쓴다
   const shownEv = [...new Set([...shownText.matchAll(/ev#(\d+)/g)].map((m) => Number(m[1])))];
-  const record = { v: RESUME_VERSION, ...rec, fp, shown: shownHashes, rest: rest.map((c) => c.hash), restEv: rest.map((c) => firstEv(c.text)), shownEv };
+  const record = { v: RESUME_VERSION, ...rec, fp, shown: shownHashes, rest: rest.map((c) => c.hash), restEv: rest.map((c) => firstEv(c.text)), shownEv, ...(drop.length ? { drop, dropEv } : {}) };
   if (!saveRecord(home, key, record)) return null;
   const sessions = new Set(rest.map((c) => c.session ?? c.section ?? '')).size;
   return { key, note: resumeNote(rest.length, sessions, key), lines: rest.length, sessions };

@@ -20,7 +20,7 @@ function alc(home, args, extraEnv = {}) {
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
 
-/** 질의 낱말이 고루 걸리는 세션 40개. 본문에는 질의에 없는 표지 낱말(zebraquill)을 넣어 기록 파일에 원장 글이 없는지 본다. */
+/** 질의 낱말이 고루 걸리는 세션 40개(모두 같은 낱말이라 정밀도 게이트는 약하다고 본다: 이어 읽기 시험은 --no-gate). 본문에는 질의에 없는 표지 낱말(zebraquill)을 넣어 기록 파일에 원장 글이 없는지 본다. */
 function seed(home, n = 40) {
   const s = new Store({ file: bankFile(home, 'h'), bank: 'h', now: () => NOW });
   // 세션마다 다른 낱말(같은 모양의 글은 틀 줄로 접힌다)
@@ -58,7 +58,7 @@ function follow(home, hookOut, budget) {
 test('훅이 원장을 자르면 상한 안에 안내 한 줄과 키를 넣고, resume 이 남은 줄을 이어 준다(상한 없는 원장을 모두 덮는다)', () => {
   const home = tmpHome();
   seed(home);
-  const hook = (extra) => alc(home, ['auto-recall', '--bank', 'h', '--prompt', 'payment module deploy', ...extra]);
+  const hook = (extra) => alc(home, ['auto-recall', '--no-gate', '--bank', 'h', '--prompt', 'payment module deploy', ...extra]);
   const page1 = hook(['--max-chars', '3000']);
   assert.equal(page1.code, 0, page1.err);
   assert.ok(page1.out.length <= 3000, String(page1.out.length));
@@ -80,7 +80,7 @@ test('훅이 원장을 자르면 상한 안에 안내 한 줄과 키를 넣고, 
 test('나중 프롬프트에서도 잘리면 키를 주고, 이미 붙인 원문과 이 세션 원문은 이어 읽기에서도 빠진다', () => {
   const home = tmpHome();
   seed(home);
-  const hook = (prompt) => alc(home, ['auto-recall', '--bank', 'h', '--session', 'live', '--later-min-weight', '0', '--max-chars', '3000', '--prompt', prompt]);
+  const hook = (prompt) => alc(home, ['auto-recall', '--no-gate', '--bank', 'h', '--session', 'live', '--later-min-weight', '0', '--max-chars', '3000', '--prompt', prompt]);
   const first = hook('payment module deploy');
   const later = hook('zebraquill deploy result');
   assert.equal(later.code, 0, later.err);
@@ -95,7 +95,7 @@ test('나중 프롬프트에서도 잘리면 키를 주고, 이미 붙인 원문
 test('같은 키는 같은 결과, 출력이 상한 안이면 예전과 같고 기록도 남기지 않는다, --no-resume 은 끈다', () => {
   const home = tmpHome();
   seed(home);
-  const hook = (extra) => alc(home, ['auto-recall', '--bank', 'h', '--prompt', 'payment module deploy', ...extra]).out;
+  const hook = (extra) => alc(home, ['auto-recall', '--no-gate', '--bank', 'h', '--prompt', 'payment module deploy', ...extra]).out;
   const a = hook(['--max-chars', '3000']);
   assert.equal(hook(['--max-chars', '3000']), a);
   const key = /resume="([0-9a-f]{10})"/.exec(a)[1];
@@ -108,7 +108,7 @@ test('같은 키는 같은 결과, 출력이 상한 안이면 예전과 같고 �
   // 상한 안에 들어가는 출력: 안내 줄 없음, 새 기록 없음
   const home2 = tmpHome();
   seed(home2, 2);
-  const small = alc(home2, ['auto-recall', '--bank', 'h', '--prompt', 'payment module deploy']).out;
+  const small = alc(home2, ['auto-recall', '--no-gate', '--bank', 'h', '--prompt', 'payment module deploy']).out;
   assert.match(small, /<\/memory hits>\n$/);
   assert.doesNotMatch(small, /did not fit/);
   assert.equal(fs.existsSync(path.join(home2, 'resume')), false);
@@ -117,7 +117,7 @@ test('같은 키는 같은 결과, 출력이 상한 안이면 예전과 같고 �
 test('기록 파일에는 원장 글이 없다(검색 인자와 줄 해시만)', () => {
   const home = tmpHome();
   seed(home);
-  const out = alc(home, ['auto-recall', '--bank', 'h', '--prompt', 'payment module deploy', '--max-chars', '3000']).out;
+  const out = alc(home, ['auto-recall', '--no-gate', '--bank', 'h', '--prompt', 'payment module deploy', '--max-chars', '3000']).out;
   assert.match(out, /zebraquill/);
   const files = fs.readdirSync(path.join(home, 'resume'), { recursive: true }).filter((f) => String(f).endsWith('.json'));
   assert.equal(files.length, 1);
@@ -131,7 +131,7 @@ test('기록 파일에는 원장 글이 없다(검색 인자와 줄 해시만)',
 test('그사이 새 기록으로 원장이 바뀌면 알리고, 지금 원장에서 1쪽에 없던 줄을 준다', (t) => {
   const home = tmpHome();
   seed(home);
-  const out = alc(home, ['auto-recall', '--bank', 'h', '--prompt', 'payment module deploy', '--max-chars', '3000']).out;
+  const out = alc(home, ['auto-recall', '--no-gate', '--bank', 'h', '--prompt', 'payment module deploy', '--max-chars', '3000']).out;
   const key = /resume="([0-9a-f]{10})"/.exec(out)[1];
   const s = new Store({ file: bankFile(home, 'h'), bank: 'h', now: () => NOW });
   for (let i = 0; i < 5; i++) s.log({ role: 'user', text: `payment module deploy hotfix ${i} rollback plan`, session: `new${i}` });
@@ -210,4 +210,81 @@ test('기록은 날짜 폴더에 두고 오래된 날 폴더는 지운다', () =
   assert.equal(saveRecord(home, 'bbbbbbbbbb', { v: 1 }, day('2026-12-05')), true);
   assert.equal(fs.existsSync(path.join(home, 'resume', '2026-12-01')), false);
   assert.equal(loadRecord(home, 'aaaaaaaaaa', day('2026-12-05')), null);
+});
+
+/** 게이트 시험용: 세션 60개 중 3의 배수만 드문 낱말(kestrelvane harbor)을 담는다. 나머지는 흔한 낱말만 맞는 약한 세션이다. */
+function seedMixed(home) {
+  const s = new Store({ file: bankFile(home, 'h'), bank: 'h', now: () => NOW });
+  let x = 7;
+  const word = () => {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    return `w${(x >>> 8).toString(36).slice(0, 5)}`;
+  };
+  const words = (k) => Array.from({ length: k }, word).join(' ');
+  const rows = [];
+  for (let i = 0; i < 60; i++) {
+    const ts = `2026-11-${String(1 + (i % 28)).padStart(2, '0')}T0${i % 10}:00:00Z`;
+    const tag = i % 3 === 0 ? 'kestrelvane harbor ' : '';
+    rows.push({ ts, role: 'user', session: `s${i}`, text: `${tag}payment module deploy check ${i}: ${words(40)}` });
+    rows.push({ ts, role: 'agent', session: `s${i}`, text: `${tag}payment module deploy result ${i}: ${words(120)}` });
+  }
+  // 드문 낱말의 가중치가 서도록 관계없는 기록을 더한다
+  for (let i = 0; i < 200; i++) rows.push({ ts: '2026-10-01T00:00:00Z', role: 'user', session: `f${i}`, text: `${words(30)} module` });
+  s.importEvents(rows);
+  s.close();
+}
+const weakSessions = (t) => [...t.matchAll(/세션 s(\d+) /g)].map((m) => Number(m[1])).filter((i) => i % 3 !== 0);
+
+test('정밀도 게이트가 뺀 약한 세션은 이어 읽기에서도 나오지 않고, 남은 강한 줄은 끝까지 이어 읽으면 모두 덮는다', (t) => {
+  const home = tmpHome();
+  seedMixed(home);
+  const hook = (extra) => alc(home, ['auto-recall', '--bank', 'h', '--prompt', 'kestrelvane harbor payment deploy', ...extra]);
+  // 게이트를 끄면 약한 세션도 원장에 있다(이 기록이 게이트를 시험한다는 확인)
+  assert.ok(weakSessions(hook(['--max-chars', '0', '--no-gate']).out).length > 0);
+  const uncapped = hook(['--max-chars', '0']).out;
+  assert.deepEqual(weakSessions(uncapped), []);
+  assert.match(uncapped, /Possible matches/);
+  const page1 = hook(['--max-chars', '3000']);
+  assert.equal(page1.code, 0, page1.err);
+  assert.ok(page1.out.length <= 3000);
+  const key = /resume="([0-9a-f]{10})"/.exec(page1.out)?.[1];
+  assert.ok(key, 'resume key');
+  // 안내 줄의 수는 게이트가 남긴 줄 중 실리지 못한 것만 센다
+  const told = Number(/\+(\d+) more evidence lines/.exec(page1.out)[1]);
+  const pages = follow(home, page1.out, 1500);
+  const all = pages.join('\n');
+  assert.deepEqual(weakSessions(all), [], 'gate-removed sessions came back through resume');
+  // 원장이 바뀌지 않았으므로 "바뀌었다"는 안내가 없다(게이트 전 원장으로 지문을 만든다)
+  assert.doesNotMatch(all, /memory changed/);
+  const union = evIds([page1.out, ...pages].join('\n'));
+  for (const id of evIds(uncapped.replace(/Possible matches[^\n]*/g, ''))) assert.ok(union.has(id), `ev#${id}`);
+  const lines = pages.flatMap((p) => p.split('\n').filter((l) => /^[▶-] ev#/.test(l)));
+  assert.equal(lines.length, told);
+  // 도구로 같은 키를 부른 결과도 같다
+  const ctx = createContext({ home });
+  t.after(() => ctx.close());
+  const r = runTool('context_recall', { resume: key }, ctx);
+  assert.equal(r.data.same, true);
+  assert.equal(r.data.added, 0);
+});
+
+test('context_recall 에 query 없이 queries 만 주면 첫 묶음을 질의로 찾는다. resume·query·queries 가 모두 없을 때만 오류', (t) => {
+  const home = tmpHome();
+  seed(home, 6);
+  const ctx = createContext({ home, defaultBank: 'h' });
+  t.after(() => ctx.close());
+  const only = runTool('context_recall', { queries: ['zebraquill deploy', 'payment module'] }, ctx);
+  assert.equal(only.data.query, 'zebraquill deploy');
+  assert.deepEqual(only.data.queries, ['payment module']);
+  assert.ok(only.data.events.length > 0);
+  // query 를 준 것과 같은 결과
+  const same = runTool('context_recall', { query: 'zebraquill deploy', queries: ['payment module'] }, ctx);
+  assert.equal(only.text, same.text);
+  // 묶음 하나, 배열 안 배열, JSON 문자열로 온 묶음도 받는다
+  assert.ok(runTool('context_recall', { queries: ['payment module'] }, ctx).data.events.length > 0);
+  assert.equal(runTool('context_recall', { queries: [['payment', 'module']] }, ctx).data.query, 'payment module');
+  assert.equal(runTool('context_recall', { queries: '["payment module"]' }, ctx).data.query, 'payment module');
+  for (const bad of [{}, { queries: [] }, { queries: null }, { limit: 3 }]) {
+    assert.throws(() => runTool('context_recall', bad, ctx), (e) => e.code === 'INVALID_INPUT' && /needs query \(search text\), queries/.test(e.message), JSON.stringify(bad));
+  }
 });

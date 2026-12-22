@@ -136,10 +136,14 @@ export function firstEv(line) {
  * 다시 조립한 원장에서 이어 읽을 줄을 고른다.
  * 훅 때 남은 줄(rec.rest, 순서대로)과 해시가 같은 줄은 그 순서 자리를, 1쪽에도 남은 줄에도 없던 줄(그사이 바뀐 줄)은 뒤에 차례로 붙인다.
  * 원장이 바뀌어 훅 때 남은 줄의 원문이 지금 원장 어디에도 없으면, 그 원문 id 를 lost 로 돌려준다(그 자리 순서와 함께).
- * @param {string} full 지금 다시 조립한 원장 @param {{rest: string[], shown: string[], fp: string, restEv?: number[], shownEv?: number[]}} rec
+ * 게이트가 뺀 줄(rec.drop 해시, rec.dropEv 원문 id)은 후보에 넣지 않는다.
+ * @param {string} full 지금 다시 조립한 원장 @param {{rest: string[], shown: string[], fp: string, restEv?: number[], shownEv?: number[], drop?: string[], dropEv?: number[]}} rec
  */
 export function resumeCandidates(full, rec) {
-  const all = evidenceLines(full);
+  const drop = new Set(rec.drop ?? []);
+  const dropEv = new Set(rec.dropEv ?? []);
+  const every = evidenceLines(full);
+  const all = every.filter((c) => !drop.has(c.hash) && !dropEv.has(firstEv(c.text)));
   const restIdx = new Map(rec.rest.map((h, i) => [h, i]));
   const shown = new Set(rec.shown);
   const seen = new Set();
@@ -166,7 +170,7 @@ export function resumeCandidates(full, rec) {
       lost.push({ id, pos: i });
     }
   });
-  return { cands, missing: rec.rest.filter((h) => !seen.has(h)).length, added: added.length, lost, same: fingerprint(evidenceLines(full).map((c) => c.text).join('\n')) === rec.fp };
+  return { cands, missing: rec.rest.filter((h) => !seen.has(h)).length, added: added.length, lost, same: fingerprint(every.map((c) => c.text).join('\n')) === rec.fp };
 }
 
 /**

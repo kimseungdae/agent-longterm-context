@@ -449,8 +449,8 @@ async function autoRecall(args) {
     const withResume = (o, full, rec) => {
       if (!resumeOn || !full?.bd || !o.endsWith('</memory hits>\n') || o.length > maxChars - RESUME_NOTE_RESERVE) return o;
       const tr = performance.now();
-      // full.raw: 게이트 전 원장(이어 읽기가 다시 조립하는 글). 게이트가 뺀 줄은 기록의 drop 으로 남겨 이어 읽기에서도 뺀다
-      const offer = offerResume({ home: ctx.home, bank, now: store.now(), ledger, depth: 'raw', budget: full.rest, full: full.bd, raw: full.raw, shownText: o, .../** @type {any} */ (rec) });
+      // full.ungated: 게이트 전 원장(이어 읽기가 다시 조립하는 글). 게이트가 뺀 줄은 기록의 drop 으로 남겨 이어 읽기에서도 뺀다
+      const offer = offerResume({ home: ctx.home, bank, now: store.now(), ledger, depth: 'raw', budget: full.rest, full: full.bd, ungated: full.ungated, shownText: o, .../** @type {any} */ (rec) });
       resumeMs = performance.now() - tr;
       if (!offer) return o;
       resumeStats = { lines: offer.lines, sessions: offer.sessions };
@@ -540,7 +540,7 @@ ${t}
         const prefixOut = `${cont ? cont.text : ''}${conf.text}`;
         const fitLen = gateTh && rawLen ? prefixOut.length + rawLen : undefined;
         const rest = b - (cont ? estimateTokens(cont.text) : 0) - (conf.text ? estimateTokens(conf.text) : 0);
-        const resumeInfo = { bd, raw: rawBd, rest, hasCont: cont !== null, contIds: cont?.ids ?? [] };
+        const resumeInfo = { bd, ungated: rawBd, rest, hasCont: cont !== null, contIds: cont?.ids ?? [] };
         return prefixOut ? { out: `${prefixOut}${o}`, body: `${prefixOut}${bd}`, fitLen, ...resumeInfo } : { out: o, body: bd, fitLen, ...resumeInfo };
       });
       ({ out, body } = fitted);
@@ -599,7 +599,7 @@ ${t}
 ${line}</memory hits>
 `;
             mergedPtr = null;
-            const ri = { bd, raw: bd, rest: scaled(laterBudget, scale) };
+            const ri = { bd, ungated: bd, rest: scaled(laterBudget, scale) };
             if (!gateTh) return { body: bd, out: wrap(bd, restLine), ...ri };
             const gatedText = gateText(hits, bd);
             const fitLen = wrap(bd, restLine).length;
