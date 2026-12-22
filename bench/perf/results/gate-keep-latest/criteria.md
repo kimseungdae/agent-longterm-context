@@ -20,7 +20,10 @@ command, four calls per question on the same bank (this branch gate on / off, `o
 | 3 | units removed, both sets together | ≥ 80% of the current gate |
 | 4 | characters saved, both sets together | ≥ 80% of the current gate |
 | 5 | gate-off output, this branch vs `origin/main` | byte-identical on every question |
-| 6 | output when the gate removes nothing | byte-identical to gate off |
+| 6 | output when the gate removes no printed unit | byte-identical to gate off, the `did not fit` resume line aside |
+
+Criterion 6 was reworded after a 4-question smoke run and before the full run: the resume line counts and keys also leave
+out weak units that the character cap had already cut, on the current gate as well.
 
 Paid stage trigger: printed evidence differs between the current and the changed gate on ≥ 10 answerable questions
 (LongMemEval-S and LoCoMo 1-4 together). Below 10, no paid run.

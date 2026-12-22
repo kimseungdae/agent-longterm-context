@@ -81,7 +81,9 @@ const shape = (h) => ({ chars: h.text.length, pointerOnly: /^<memory pointer/.te
 
 /** runs: [arm, gate on?, checkout] */
 const ARMS = [['on', true, ROOT], ['off', false, ROOT], ...(opt.baseline ? [['baseOn', true, path.resolve(opt.baseline)], ['baseOff', false, path.resolve(opt.baseline)]] : [])];
-const sha = (t) => (opt.baseline ? { sha: crypto.createHash('sha1').update(t).digest('hex').slice(0, 12) } : {});
+const digest = (t) => crypto.createHash('sha1').update(t).digest('hex').slice(0, 12);
+/** sha: whole output; shaBody: without the "did not fit" resume line (its count and key also leave out weak units that were never printed) */
+const sha = (t) => (opt.baseline ? { sha: digest(t), shaBody: digest(t.replace(/^\+\d+ more evidence lines? [^\n]*\n/m, '')) } : {});
 
 async function pool(items, jobs, fn) {
   let i = 0;
@@ -267,7 +269,7 @@ function compare() {
     sum.changed += changed.length;
     notes.push(`\n${label}: evidence differs between the gates on ${changed.length} questions`, ...changed.map((x) => `- ${x.name}: ${x.got('baseOn')} -> ${x.got('on')} of ${x.total} (gate off ${x.got('off')})`));
     notes.push(`${label}: still fewer than gate off`, ...scored.filter((x) => x.got('on') < x.got('off')).map((x) => `- ${x.name}: ${x.got('off')} -> ${x.got('on')} of ${x.total}`));
-    notes.push(`${label}: gate-off output differs between checkouts: ${rows.filter((x) => x.r.off.sha !== x.r.baseOff.sha).length} of ${rows.length}; same sessions as gate off but another output: ${rows.filter((x) => x.r.on.sessions === x.r.off.sessions && x.r.on.sha !== x.r.off.sha).length}`);
+    notes.push(`${label}: gate-off output differs between checkouts: ${rows.filter((x) => x.r.off.sha !== x.r.baseOff.sha).length} of ${rows.length}; same sessions as gate off but another output (resume line aside): ${rows.filter((x) => x.r.on.sessions === x.r.off.sessions && x.r.on.shaBody !== x.r.off.shaBody).length}`);
   }
   const pc = (a, b) => `${((100 * a) / b).toFixed(1)}%`;
   console.log(`\nkept of the current gate: removed units ${sum.onRm} / ${sum.baseRm} = ${pc(sum.onRm, sum.baseRm)}, characters saved ${sum.onSaved} / ${sum.baseSaved} = ${pc(sum.onSaved, sum.baseSaved)}; questions with changed evidence ${sum.changed}`);
