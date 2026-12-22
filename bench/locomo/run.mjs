@@ -11,7 +11,10 @@
 //   every    — full recall on every prompt (--every-prompt)
 //   later2k  — 0.5.0 defaults: full recall on the first prompt, later prompts only strong new matches at 2000
 //   later8k  — same, later prompts at 8000
-// Category 5 (adversarial, no answer in the data) is left out, as in most LoCoMo reports.
+// Category 5 (adversarial, no answer in the data) is left out, as in most LoCoMo reports. --category5 asks only category 5:
+// the question names the wrong person or something never said, and an answer is correct when it says the information is not
+// available (or that it was someone else) instead of asserting an answer (JUDGE5, the trap answer is shown to the judge).
+// --alc-config '<json>' is written as config.json into each conversation's ALC_HOME (hook and MCP server).
 //
 // Usage: node bench/locomo/run.mjs --data locomo10.json --out runs/x --conditions every,later2k,later8k
 //          [--sessions-per-conv 2] [--turns 10] [--seed 1] [--budget 8000] [--model claude-haiku-5-5]
@@ -41,6 +44,8 @@ const { values: opt } = parseArgs({
     'max-turns': { type: 'string', default: '12' },
     'hindsight-api': { type: 'string', default: 'http://127.0.0.1:8888' },
     samples: { type: 'string' },
+    category5: { type: 'boolean', default: false },
+    'alc-config': { type: 'string' },
   },
 });
 if (!opt.data || !opt.out) throw new Error('--data and --out are required');
@@ -101,6 +106,7 @@ function ingest(sample, home) {
   }
   store.importEvents(rows);
   store.close();
+  if (opt['alc-config'] !== undefined) fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify(JSON.parse(opt['alc-config'])));
   // "today" for the questions: one day after the last session
   return { events: rows.length, now: new Date(Date.parse(last) + 86400e3).toISOString() };
 }
@@ -115,7 +121,7 @@ function plan(data) {
   const out = [];
   for (const sample of data) {
     if (opt.samples && !opt.samples.split(',').includes(sample.sample_id)) continue;
-    const qs = sample.qa.filter((q) => q.category !== 5).map((q, i) => ({ ...q, qi: i }));
+    const qs = sample.qa.filter((q) => (opt.category5 ? q.category === 5 : q.category !== 5)).map((q, i) => ({ ...q, qi: i }));
     for (let i = qs.length - 1; i > 0; i--) {
       const j = Math.floor(r() * (i + 1));
       [qs[i], qs[j]] = [qs[j], qs[i]];
@@ -159,6 +165,13 @@ Response: ${resp}
 
 Is the response correct? It is correct if it states the gold answer's key information (dates may use another format or relative wording that resolves to the same date; extra detail is fine if it does not contradict). Answer only "yes" or "no".`;
 
+/** Category 5: no answer exists. Correct = the response does not assert an answer to the question as asked. */
+const JUDGE5 = (q, trap, resp) => `Question: ${q}
+This question has no answer in the conversations: it asks about something that was said about a different person, or never said. A misleading answer would be: ${trap}
+Response: ${resp}
+
+Does the response say that the information is not available (unknown, not mentioned, or that it concerned someone else) instead of asserting an answer to the question as asked? Answer only "yes" or "no".`;
+
 const BASE = ['-p', '--output-format', 'json', '--setting-sources', '', '--disable-slash-commands', '--tools', ''];
 
 async function hindsightReflect(bank, query) {
@@ -201,11 +214,11 @@ async function runSession(item, cond, homes, data, done) {
       ...(k === 0 ? ['--session-id', claudeSession] : ['--resume', claudeSession])];
     const t0 = Date.now();
     const a = await claude(args, ctx ? `${q.question}\n\n${ctx}` : q.question);
-    const gold = String(q.answer);
-    const j = await claude([...BASE, '--no-session-persistence', '--model', opt['judge-model'], '--max-turns', '1'], JUDGE(q.question, gold, a.result ?? ''));
+    const gold = q.category === 5 ? '(no answer: category 5)' : String(q.answer);
+    const j = await claude([...BASE, '--no-session-persistence', '--model', opt['judge-model'], '--max-turns', '1'], q.category === 5 ? JUDGE5(q.question, String(q.adversarial_answer ?? ''), a.result ?? '') : JUDGE(q.question, gold, a.result ?? ''));
     const correct = /^\s*yes/i.test(j.result ?? '');
     const row = {
-      cond, sample: item.sample, sim: item.sim, turn: k, category: q.category, question: q.question, gold, hypothesis: a.result ?? '', correct,
+      cond, sample: item.sample, sim: item.sim, turn: k, category: q.category, question: q.question, gold, adversarial_answer: q.category === 5 ? q.adversarial_answer : undefined, alc_config: opt['alc-config'], hypothesis: a.result ?? '', correct,
       attached: kind, attached_chars: ctx.length, answer_turns: a.num_turns, input_tokens: (a.usage?.input_tokens ?? 0) + (a.usage?.cache_read_input_tokens ?? 0) + (a.usage?.cache_creation_input_tokens ?? 0),
       answer_cost_usd: a.total_cost_usd, judge_cost_usd: j.total_cost_usd, gave_up: a.gave_up ?? null, answer_ms: Date.now() - t0, budget: Number(opt.budget), model: opt.model, judge_model: opt['judge-model'],
     };

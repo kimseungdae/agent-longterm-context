@@ -67,8 +67,15 @@ const { values: opt } = parseArgs({
     // same-answer check are run (all of them unless --ids); the judge sees the reworded question and the same gold answer.
     paraphrase: { type: 'string' },
     'codex-effort': { type: 'string', default: 'low' },
+    // --trace: the answering call streams its turns (stream-json); every tool result is read to record, per question, whether
+    // all evidence turns (has_answer) were shown to the model before it answered (hook output + tool results) and by which tool.
+    trace: { type: 'boolean', default: false },
+    // --alc-config '<json>': written as config.json into each question's ALC_HOME (read by the hook and the MCP server),
+    // e.g. '{"recall":{"resume":false}}'. Off by default (built-in defaults).
+    'alc-config': { type: 'string' },
   },
 });
+const ALC_CONFIG = opt['alc-config'] === undefined ? null : JSON.parse(opt['alc-config']);
 if (!opt.data || !opt.out) throw new Error('--data and --out are required');
 if (!['auto', 'alc', 'full', 'later'].includes(opt.mode)) throw new Error(`--mode must be auto, alc, full or later: ${opt.mode}`);
 const sessionIdScheme = opt.mode === 'full' ? 'transcript-ordinal' : SESSION_ID_SCHEME;
@@ -134,7 +141,50 @@ async function codexAnswer(args, input, memory) {
   return { result: r.text, num_turns: 1 + r.toolCalls, usage: { input_tokens: u.input_tokens ?? 0, output_tokens: u.output_tokens ?? 0 }, total_cost_usd: 0 };
 }
 
-function claude(args, input) {
+/** Message lines of a message-id ev line in a ledger, context_read output or resume page */
+const EV_LINE = /^[▶-] ev#(\d+) /gm;
+
+/**
+ * --trace: which evidence turns the model was shown before answering. Sources, in order: the hook output, then each tool result.
+ * @param {number[]} answerIds @param {string} hookText @param {any[]} lines stream-json lines of the answering call
+ */
+function reachOf(answerIds, hookText, lines) {
+  const need = new Set(answerIds);
+  /** @type {Map<number, string>} evidence id -> first source that showed it */
+  const seen = new Map();
+  const mark = (/** @type {string} */ text, /** @type {string} */ src) => {
+    let n = 0;
+    for (const m of text.matchAll(EV_LINE)) {
+      const id = Number(m[1]);
+      if (need.has(id) && !seen.has(id)) { seen.set(id, src); n++; }
+    }
+    return n;
+  };
+  mark(hookText, 'hook');
+  const uses = new Map();
+  const seq = [];
+  for (const l of lines) {
+    for (const b of Array.isArray(l.message?.content) ? l.message.content : []) {
+      if (b.type === 'tool_use') uses.set(b.id, b);
+      if (b.type !== 'tool_result') continue;
+      const u = uses.get(b.tool_use_id);
+      const name = String(u?.name ?? '').replace(/^mcp__alc__/, '');
+      const src = name === 'context_read' ? 'read' : u?.input?.resume !== undefined ? 'resume' : 'recall';
+      const text = typeof b.content === 'string' ? b.content : (b.content ?? []).map((/** @type {any} */ x) => x.text ?? '').join('');
+      seq.push({ tool: src, chars: text.length, error: b.is_error === true || undefined, new_evidence: mark(text, src) });
+    }
+  }
+  const complete = answerIds.length === 0 ? null : answerIds.every((id) => seen.has(id));
+  const sources = { hook: 0, resume: 0, recall: 0, read: 0 };
+  for (const s of seen.values()) sources[/** @type {'hook'} */ (s)]++;
+  return { evidence_n: answerIds.length, reach_n: seen.size, reach_complete: complete, reach_by: complete ? [...seen.values()].at(-1) ?? 'hook' : null, reach_sources: sources, tool_seq: seq, tool_errors: seq.filter((x) => x.error).length };
+}
+
+function claude(args, input, trace = false) {
+  if (trace) {
+    const i = args.indexOf('--output-format');
+    args = [...args.slice(0, i), '--output-format', 'stream-json', '--verbose', ...args.slice(i + 2)];
+  }
   return new Promise((resolve, reject) => {
     const child = spawn('claude', args, { cwd: CLEAN_CWD, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env } });
     let out = '';
@@ -144,7 +194,13 @@ function claude(args, input) {
     child.on('error', reject);
     child.on('close', (code) => {
       // Hitting --max-turns / --max-budget-usd is a legitimate outcome (the agent gave no answer), not a crash.
-      const r = out.trim().startsWith('{') ? JSON.parse(out) : null;
+      /** @type {any} */
+      let r = null;
+      if (trace) {
+        const lines = out.split('\n').filter((l) => l.trim().startsWith('{')).map((l) => JSON.parse(l));
+        r = lines.find((l) => l.type === 'result') ?? null;
+        if (r) r.trace = lines.filter((l) => l.type === 'assistant' || l.type === 'user');
+      } else r = out.trim().startsWith('{') ? JSON.parse(out) : null;
       if (r && (r.subtype === 'error_max_turns' || r.subtype === 'error_max_budget_usd')) return resolve({ ...r, result: '', gave_up: r.subtype });
       if (code !== 0) return reject(new Error(`claude exited ${code}: ${err.slice(0, 500)} ${out.slice(0, 500)}`));
       resolve(r);
@@ -204,7 +260,7 @@ async function answer(q, home, answerIds) {
   const date = q.question_date;
   if (opt.mode === 'alc' || opt.mode === 'auto' || opt.mode === 'later') {
     const mcp = { mcpServers: { alc: { type: 'stdio', command: process.execPath, args: [path.join(ROOT, 'src/mcp.mjs'), '--bank', BANK], env: { ALC_HOME: home, ALC_NOW: lmeDate(date), ALC_TZ: 'UTC', ALC_TELEMETRY: 'on' } } } };
-    const ask = (a, input) => (opt.reader === 'codex' ? codexAnswer(a, input, { home, now: lmeDate(date), bank: BANK }) : claude(a, input));
+    const ask = (a, input) => (opt.reader === 'codex' ? codexAnswer(a, input, { home, now: lmeDate(date), bank: BANK }) : claude(a, input, opt.trace));
     const args = [...ANSWER_ARGS, '--model', opt.model, '--max-turns', opt['max-turns'], '--max-budget-usd', opt['max-usd'], '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__alc__context_recall', 'mcp__alc__context_read'];
     if (opt.mode === 'alc') return { ...(await ask([...args, '--system-prompt', ALC_SYSTEM(date)], `Question: ${q.question}`)), auto_tokens: 0 };
     if (opt.mode === 'later') {
@@ -217,7 +273,10 @@ async function answer(q, home, answerIds) {
     // Same test as retrieval.mjs "evidence complete": every has_answer turn is printed in the attached ledger.
     const shown = new Set([...hits.matchAll(/^[▶-] ev#(\d+) /gm)].map((m) => Number(m[1])));
     const complete = answerIds.length === 0 ? null : answerIds.every((id) => shown.has(id));
-    return { ...(await ask([...args, '--system-prompt', AUTO_SYSTEM(date)], `Question: ${q.question}\n\n<memory ledger>\n${hits}\n</memory ledger>`)), auto_tokens: estimateTokens(hits), auto_chars: hits.length, auto_complete: complete, hook_resume_key: opt.hook ? /resume="[0-9a-f]{10}"/.test(hits) : undefined };
+    const res = await ask([...args, '--system-prompt', AUTO_SYSTEM(date)], `Question: ${q.question}\n\n<memory ledger>\n${hits}\n</memory ledger>`);
+    const reach = opt.trace ? reachOf(answerIds, hits, res.trace ?? []) : undefined;
+    delete res.trace;
+    return { ...res, reach, auto_tokens: estimateTokens(hits), auto_chars: hits.length, auto_complete: complete, hook_resume_key: opt.hook ? /resume="[0-9a-f]{10}"/.test(hits) : undefined };
   }
   const transcript = q.haystack_sessions
     .map((s, i) => `### Session ${i + 1} (${q.haystack_dates[i]})\n${s.map((t) => `${t.role}: ${t.content}`).join('\n')}`)
@@ -259,6 +318,7 @@ function toolCalls(home) {
 async function runOne(q) {
   const home = path.resolve(opt.out, 'banks', q.question_id);
   const ing = opt.mode === 'full' ? { events: 0, ms: 0, answerIds: [] } : ingest(q, home);
+  if (ALC_CONFIG && opt.mode !== 'full') fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify(ALC_CONFIG));
   const t0 = performance.now();
   const a = await answer(q, home, ing.answerIds);
   const ms = Math.round(performance.now() - t0);
@@ -306,6 +366,8 @@ async function runOne(q) {
     recall_calls_with_queries: calls.recallWithQueries,
     resume_calls: calls.recallResume,
     hook_resume_key: a.hook_resume_key,
+    alc_config: opt['alc-config'],
+    ...(a.reach ?? {}),
     first_recall_queries: calls.firstRecallQueries,
     read_calls: calls.read,
     input_tokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
