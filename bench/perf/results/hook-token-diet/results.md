@@ -1,7 +1,7 @@
 # Fewer input tokens on the hook path: paid results (2026-12-22)
 
-Pre-registration: [plan.md](plan.md) (commit 8b86d1d, before the first run). Tables: [runs/report.md](runs/report.md),
-[runs/token-split.md](runs/token-split.md), [runs/details.txt](runs/details.txt); rows in [runs/](runs/).
+Pre-registration: [plan.md](plan.md) (commit 8b86d1d, before the first run). Tables: [paid-r1/report.md](paid-r1/report.md),
+[paid-r1/token-split.md](paid-r1/token-split.md), [paid-r1/details.txt](paid-r1/details.txt); rows in [paid-r1/](paid-r1/).
 
 **The candidate fails its main criterion.** Input tokens fell by 6.9%, not 15%. Accuracy and evidence did not get worse
 overall, but single-session-preference did. By the rule of the plan, C3 is not recommended as it is.
