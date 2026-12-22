@@ -57,7 +57,7 @@
 <!-- ============ 1. 표지 + 한 장 요약 ============ -->
 <section class="page">
   <div style="margin-top:2mm">
-    <span class="tag">kimseungdae/agent-longterm-context</span><span class="tag">v0.9.9 · 이전 버전 a20ef07</span><span class="tag">2026-12-21</span>
+    <span class="tag">kimseungdae/agent-longterm-context</span><span class="tag">v0.9.10 · 이전 버전 3d44e35</span><span class="tag">2026-12-22</span>
     <h1>agent-longterm-context<br><span style="font-size:15pt;color:#4b5563;font-weight:600">구조와 원리 — 다이어그램으로 읽기</span></h1>
     <p class="lead">한 줄 요약: <b>대화 원문은 손대지 않고 SQLite에 쌓기만 하고, 질문이 오면 낱말로 찾아서 "원장(ledger)"이라는 읽기 좋은 형태로 붙여 준다.</b> 그 위에 사용자의 결정·제약을 <b>명시적인 연산</b>으로 관리하는 "현재 이해 상태" 층이 따로 있다.</p>
   </div>
@@ -586,7 +586,7 @@
     <tr><th style="width:30%">항목</th><th>결과</th></tr>
     <tr><td>LongMemEval-S 500, Haiku 5.5</td><td><b>92.6%</b> (90.0–94.6), $0.0065/문항. 재실행 90.8%, 92.0%</td></tr>
     <tr class="newup"><td>v0.9.7 재측정 (2026-12-17, 중립 세션 이름)</td><td>16k 91.4·90.6·90.8% · 8k 90.6·90.0·89.2% · 대화 전체 92.6·92.4% (입력 토큰 16.85만 대 3.26만) · Sonnet 100문항 97.0%</td></tr>
-    <tr class="newup"><td>출시 훅 경로 (9,500자 상한)</td><td>같은 날(2026-12-21) v0.9.7 76.8·77.4% → <b>v0.9.9 81.4·83.4%</b>(McNemar p=0.019, 0.0011, E32). 근거 세션이 모두 실린 문항 308 → 380/470, multi-session 59.9% → 64.0%. 같은 훅 출력도 날에 따라 80.6–85.2%로 달라진다. 상한을 끈 LoCoMo는 80.0%, 켠 상태 74.0·72.0%(v0.9.7)</td></tr>
+    <tr class="newup"><td>출시 훅 경로 (9,500자 상한)</td><td>같은 날(2026-12-22) 직전 main(v0.9.9, 정밀도 게이트 포함) 83.6·84.2% → <b>v0.9.10 89.8·87.8%</b>(p=3.7×10⁻⁶, E35). 개선의 대부분은 도구 기본 예산 1500 → 8000 에서 나왔다(resume 을 끄면 87.0·87.0%, resume 만의 몫 +1.8점 p=0.069). 입력 토큰 평균 +32%. 그 전 기록: 같은 날(2026-12-21) v0.9.7 76.8·77.4% → v0.9.9 81.4·83.4%(McNemar p=0.019, 0.0011, E32). 근거 세션이 모두 실린 문항 308 → 380/470, multi-session 59.9% → 64.0%. 같은 훅 출력도 날에 따라 80.6–85.2%로 달라진다. 상한을 끈 LoCoMo는 80.0%, 켠 상태 74.0·72.0%(v0.9.7)</td></tr>
     <tr><td>대화 전체를 프롬프트에 (50문항)</td><td>Haiku 92.0% $0.254 · Sonnet 94.0% $0.744 — ALC는 같은 정확도에 비용 1/39 · 1/8.6</td></tr>
     <tr><td>같은 모델·같은 프롬프트, 기억만 교체</td><td>ALC 89.2% · Hindsight 90.6% (p=0.35) · 임베딩 74.6% (p=3.2×10⁻¹¹). v0.9.7 2회씩: ALC 89.2·90.8% · Hindsight 89.6·91.0% (p=0.20–1.0) · 임베딩 73.0%</td></tr>
     <tr><td>LongMemEval-M (컨텍스트 창보다 큰 기록)</td><td>32k 원장 87.0%, 16k 82.0%. v0.9.7: 32k 86.0%, 16k 84.0%</td></tr>
@@ -684,7 +684,7 @@
     <tr><td>저장</td><td>원문 덧붙이기, trigram·porter 색인, <code>auto-recall --log</code>(사용자 발화만)</td><td class="hl"><span class="nb">포크</span> Stop 훅 <code>import-transcript</code>(에이전트 답·도구 요약), 자동 실행 대화 제외, 스키마 3 passages, <code>alc migrate</code>. <span class="nb up">v0.9.5</span> 스키마 4에서 조각별 출처와 옛 식별자 검색</td></tr>
     <tr><td>검색</td><td>BM25 + 희귀도 커버리지 → RRF</td><td class="hl"><span class="nb">포크</span> 한글 2자 묶음 BM25(실제 df), 검색어 32개 상한, 도구 줄 제외 <span class="nb up">upstream</span> 진단값 <span class="nb up">v0.9.9</span> 한국어 서술어 어미 정규화(질의 쪽)</td></tr>
     <tr><td>원장</td><td><code>session</code> 원장, 어시스턴트 상위 답 전문</td><td class="hl"><span class="nb">포크</span> <code>hits</code>·<code>focus</code> 원장</td></tr>
-    <tr><td>자동 회상 시점</td><td>매 프롬프트 크게</td><td class="hl"><span class="nb">포크</span> 첫 프롬프트 크게 + 이후 강한 새 기억만 8k + 안내 한 줄</td></tr>
+    <tr><td>자동 회상 시점</td><td>매 프롬프트 크게</td><td class="hl"><span class="nb">포크</span> 첫 프롬프트 크게 + 이후 강한 새 기억만 8k + 안내 한 줄 <span class="nb up">v0.9.9</span> 정밀도 게이트 <span class="nb up">v0.9.10</span> 상한에 잘린 원장을 도구로 이어 읽기(resume), 도구 기본 예산 8000</td></tr>
     <tr><td>설치·연동</td><td>프로젝트별 MCP·훅, Claude Code·Codex·Cursor</td><td class="hl"><span class="nb">포크</span> 전역 설정 기본, 폴더→뱅크 연결, Hermes·Pi 통합, 계측 로그</td></tr>
     <tr><td>상태 층</td><td>연산 7종, 확정/추론, 시점 복원, probe</td><td>변경 없음 (아직 벤치마크 없음)</td></tr>
     <tr><td>평가</td><td>LongMemEval S·M·oracle, swap(AMB)</td><td class="hl"><span class="nb">포크</span> 실코딩 69문항, 이관 40문항, 실세션 판정, LME later, LoCoMo, v0.8.0 도메인 코딩 EXP-1~10·LME 4k/6k/8k/16k(Haiku 5.5·gpt-6-luna) <span class="nb up">upstream</span> 세션 단위 순위, 익명화, Codex 오답 분석</td></tr>
@@ -932,7 +932,7 @@
     <tr><th>구성</th><th class="r">문항 × 회</th><th class="r">정확도</th><th class="r">입력 토큰 중앙값</th></tr>
     <tr><td>16k 원장 그대로</td><td class="r">500 × 3</td><td class="r">91.4 / 90.6 / 90.8%</td><td class="r">3.26만</td></tr>
     <tr><td>8k 원장 그대로</td><td class="r">500 × 3</td><td class="r">90.6 / 90.0 / 89.2%</td><td class="r">2.23만</td></tr>
-    <tr><td>출시 훅 명령 (기본값, 9,500자 상한)</td><td class="r">500 × 2</td><td class="r">78.4 / 77.4% (v0.9.9: 같은 날 비교 81.4 / 83.4%, E32)</td><td class="r">1.49만</td></tr>
+    <tr><td>출시 훅 명령 (기본값, 9,500자 상한)</td><td class="r">500 × 2</td><td class="r">78.4 / 77.4% (v0.9.9: 같은 날 비교 81.4 / 83.4%, E32. v0.9.10: 89.8 / 87.8%, E35)</td><td class="r">1.49만</td></tr>
     <tr><td>대화 전체 + 답변 규칙</td><td class="r">500 × 2</td><td class="r">92.6 / 92.4%</td><td class="r">16.85만</td></tr>
     <tr><td>이후 프롬프트 (laterBudget 8000)</td><td class="r">500 × 2</td><td class="r">87.2 / 85.2%</td><td class="r">2.25만</td></tr>
     <tr><td>swap: ALC / Hindsight / 임베딩</td><td class="r">500 × 2/2/1</td><td class="r">89.2·90.8 / 89.6·91.0 / 73.0%</td><td class="r">문맥 1.48만 / 4.64만 / 2.60만</td></tr>
@@ -974,6 +974,16 @@
   <p class="small">같은 v0.9.9 훅 출력이 2026-12-17 에는 84.0·85.2%, 2026-12-18 에는 80.6%(p=0.019) 였다. 날마다 답변·채점 모델이 3–5점 흔들리므로 네 실행을 같은 시간대(11:59–13:50)에 함께 돌려 짝 비교했다. v0.9.9 쪽은 영어 도구 설명(PR #46)을 포함한 출시 코드다. 결과 파일: <code>bench/longmemeval/results/v0.9.9/same-day-2026-12-21/</code>.</p>
   <p class="small"><b>E33. v0.9.9 훅 출력 나눠 싣기(넣지 않음).</b> 첫 프롬프트 출력을 훅 4개(각 9,500자 이하, 1쪽은 단일 훅과 바이트 동일)로 나누면 근거가 모두 실린 문항이 380 → 428/470(multi-session 74 → 100/121), LoCoMo 근거 완전 76.5 → 84.6% 였다. 그러나 프롬프트마다 Node 프로세스 4개를 띄워 나중 프롬프트 2..4쪽 p95 1,651ms(한도 1,476ms), 1쪽 p95 2,801ms(단일 훅 2,385ms)로 사전 등록한 지연 기준을 두 번 넘어 넣지 않았다. 다음 버전에서 원장 나머지를 도구로 이어 읽는 방식(resume)을 본다. 기록: <code>bench/perf/results/hook-parts-v0.9.9/</code>.</p>
   <p class="small"><b>E34. v0.9.9 다른 세션이 계속 쓰는 동안의 훅.</b> 5만 건 뱅크에 10ms 마다 300자를 쓰는 동안 훅 한 번이 296,513ms 걸리고 WAL 이 8,977MB 까지 커졌다. 틀 줄·근사 노트 캐시가 새 원문 id 마다 비워졌기 때문이다. 회상 한 번 동안 캐시를 고정하고 WAL 이 64MB 를 넘으면 TRUNCATE 체크포인트를 하자 훅 100회 p50 975ms·p95 1,349ms, WAL 최대 6MB 였다. 결과: <code>bench/perf/results/write-load-50k-v0.9.9.json</code>.</p>
+  <h3>E35. v0.9.10 원장 이어 읽기(resume)와 도구 예산 8000 (2026-12-22, 사전 등록, Haiku 5.5 답변, Sonnet 5.5 채점)</h3>
+  <table class="x">
+    <tr><th>출시 훅 명령, S 500문항 × 2</th><th class="r">A 직전 main</th><th class="r">B0 resume 끔</th><th class="r">B v0.9.10</th></tr>
+    <tr class="new"><td>정확도 r1 / r2</td><td class="r">83.6 / 84.2%</td><td class="r">87.0 / 87.0%</td><td class="r"><b>89.8 / 87.8%</b></td></tr>
+    <tr><td>근거가 모두 모델에 닿음(470문항) r1 / r2</td><td class="r">84.3 / 84.3%</td><td class="r">89.1 / 90.2%</td><td class="r">91.9 / 91.5%</td></tr>
+    <tr><td>multi-session / temporal (두 회 합산)</td><td class="r">68.0 / 84.2%</td><td class="r">75.2 / 87.2%</td><td class="r">81.6 / 89.1%</td></tr>
+    <tr><td>입력 토큰 평균 / 중앙값</td><td class="r">20,006 / 1.37만</td><td class="r">21,739 / 1.39만</td><td class="r">26,326 / 1.40만</td></tr>
+    <tr><td>LoCoMo 범주 5(답 없음)</td><td class="r">85.4%</td><td class="r">85.7%</td><td class="r">87.9% (판정 불가)</td></tr>
+  </table>
+  <p class="small">A 는 정밀도 게이트를 넣은 직전 main(도구 예산 1500), B0 은 이 버전에서 <code>recall.resume: false</code>, B 는 이 버전 그대로다. 여섯 실행을 같은 시간대(11:18–12:36)에 같은 하네스로 돌렸다. B−A 는 정확도 +4.9점(p=3.7×10⁻⁶), 근거 도달 +7.4점(p=1.6×10⁻¹⁶)이고, B0−A 가 정확도 +3.1점(p=0.001)이라 개선의 대부분은 도구 예산에서 나왔다. resume 만의 몫(B−B0)은 근거 도달 +2.0점(p=0.020, 사전 등록 기준 경계선 통과), 정확도 +1.8점(p=0.069, 유의하지 않음, r2 +0.8 p=0.672)이다. B 는 잘린 원장 1,000개 중 982개에 키를 붙였고(1쪽에 근거가 이미 다 있어도 붙는다), 모델은 그중 273개(27.8%)에서 나머지를 받았다. 입력 토큰 평균은 A 보다 +32% 다. LoCoMo 범주 5 는 채점 확인이 17/20 으로 기준에 못 미쳐 판정하지 않았다. 앞선 0단계에서는 근거가 잘린 47문항 중 모델이 resume 을 부른 문항이 29개(62%, 기준 80%)여서 멈췄고, 기준을 근거 도달률·정확도로 바꿔 다시 등록했다. 결과 파일: <code>bench/perf/results/recall-resume-v0.9.10/</code>.</p>
   <p class="small"><b>E24. v0.9.7 후보 제한 SQL.</b> 합성 1만 발화에서 <code>rowid IN (json_each)</code>를 <code>INTERSECT json_each</code>로 바꾸자 회상 중앙값이 흔한 영어 질의 120.88→38.62ms, 흔한 한국어 질의(원장 focus) 96.15→33.12ms로 줄었다(질의마다 준비 3회·측정 30회, 같은 프로세스에서 교대). 희귀어는 1~2ms로 차이가 작았고, 10개 조합 모두 결과가 같았다. 같은 버전에서 도구 입력(배열의 배열 queries, id 단수)을 너그럽게 받게 했다.</p>
   <p class="small"><b>E23. v0.9.6 티켓 회상.</b> 동일 요청을 다시 실행하자 이전 세션 칸에 같은 티켓이 선택됐다. 3k 원장에서 두 장문 노트는 964→0자, 사용자·에이전트 근거는 1,478→2,365자, 표시 묶음은 4→3개였다.</p>
   <p class="small"><b>E22. v0.9.5 원문 읽기.</b> 19,200자 영문 한 건을 4k 예산으로 자르는 시간은 중앙값 1,041.861ms에서 1.201ms로 줄었다(각 5회). 원문 출력 53쌍과 공통 예산 처리 15쌍이 이전 버전과 일치했다.</p>

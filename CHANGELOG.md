@@ -2,6 +2,54 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [0.9.10] — 2026-12-22
+
+### Resume: read the rest of a cut ledger
+
+- **The hook says what it cut and how to get it.** When the 9,500-character cap (`recall.maxChars`) cuts the first-prompt or later-prompt ledger, the hook output now ends, before its closing tag, with one line: `+N more evidence lines (M sessions) did not fit: call context_recall with resume="<key>" to read them`. Room for the line (120 characters) is kept only when the output is cut; output that fits is unchanged and no record is written. With a cap so small that the line would take more than half of it, the line is left out.
+- **Resume key and record.** The key is 10 hex characters, a hash of the bank, the search arguments, the reference time, the render budget and a fingerprint of the ledger's evidence lines; the same prompt on an unchanged bank gives the same key. Later pages are `<key>+<position>`. The record `<ALC_HOME>/resume/<UTC date>/<key>.json` holds only what is needed to rebuild the ledger (search arguments, reference time, budget, excluded ids) and line hashes; it holds no ledger text. Date folders older than two days are removed when a new record is written.
+- **Rebuilt from storage.** `context_recall` with `resume` (and nothing else but an optional `budget`, default 8000) runs the same search at the same reference time, renders the ledger again from SQLite, leaves out every line page 1 printed verbatim, and prints the rest in the hook's order. Section and session headings repeat for orientation; if the rest does not fit, the page ends with the next key. If other sessions wrote in between and the ledger changed, the page says so: lines that kept their hash keep their place, new or changed lines go at the end, and messages that dropped out of the rebuilt ledger are shown again from their ids. A `context_recall` result that leaves out sessions for its budget also ends with a key (the rest of a ledger three times the requested budget).
+- **Lines removed by the precision gate stay out.** The gate (0.9.9, #47) drops weak units from the hook ledger and lists their titles under `Possible matches`. Resume rebuilds the ledger without the gate, so the record now also keeps the hashes and message ids of the lines the gate removed, and resume leaves them out; the fingerprint is taken from the ledger before the gate, so an unchanged bank is not reported as changed. The note counts only lines cut for space. A test with strong and weak sessions follows a cut ledger to its last page and finds no gate-removed session (it fails without this handling).
+- **Switches.** `recall.resume` (default `true`) in `config.json`, `auto-recall --no-resume`, `alc recall --resume <key>`. Hook telemetry records `resume_lines` and `resume_ms`; MCP tool-call telemetry records whether a call used `resume`.
+
+### Tools
+
+- **`context_recall` default budget 1500 → 8000.** Calls that pass no `budget` now get the same budget as the hook's default `recall.budget`. Searching with the question sentence as written, questions whose evidence was fully printed went 228 → 427 of 470 (`focus` ledger) and 97 → 442 (`session` ledger) on LongMemEval-S (no LLM, [tool-budget](bench/perf/results/recall-resume-v0.9.10/README.md)). A call that sets `budget` is unchanged.
+- **`queries` without `query`.** `context_recall` with only `queries` now searches with the first keyword set as the query and the rest as keyword sets (the same result as passing that `query`); it is an error only when `query`, `queries` and `resume` are all missing. In the stage 2 diagnostic run 2 calls failed this way after `query` stopped being required for `resume`. `alc recall --also ...` without a query works the same way.
+- **Hermes.** `alc_recall` takes `resume` and no longer requires `query` when `queries` is given; its description tells the model to call it with `resume` when a result ends with a `did not fit` line. Hermes and Pi call the hook with `--max-chars 0`, so their hook output is never cut and carries no key.
+
+### Measured (stage 3, 2026-12-22)
+
+Pre-registered before the first run ([plan](bench/perf/results/recall-resume-v0.9.10/stage3-plan.md), [results](bench/perf/results/recall-resume-v0.9.10/stage3-results.md)). LongMemEval-S, all 500 questions, the shipped hook command with its defaults, Haiku 5.5 answering, Sonnet 5.5 judging, `claude -p`; six runs started together on 2026-12-22 with one harness. *Reached* = every evidence turn appeared in the hook output or in a tool result before the answer. Arms: **A** = `main` before this release (precision gate on, tool budget 1500); **B0** = this release with `recall.resume: false` (tool budget 8000); **B** = this release.
+
+| | A (v0.9.9 + gate) | B0 (budget 8000, no resume) | B (v0.9.10) |
+|---|---|---|---|
+| Accuracy, run 1 / run 2 | 83.6 / 84.2% | 87.0 / 87.0% | **89.8 / 87.8%** |
+| Reached, of 470, run 1 / run 2 | 84.3 / 84.3% | 89.1 / 90.2% | **91.9 / 91.5%** |
+| multi-session accuracy (133 per run, pooled) | 68.0% | 75.2% | 81.6% |
+| temporal-reasoning accuracy (pooled) | 84.2% | 87.2% | 89.1% |
+| `_abs` correct (of 60) | 54 | 51 | 55 |
+| Input tokens per answer, mean / median | 20,006 / 13.7k | 21,739 / 13.9k | 26,326 / 14.0k |
+
+Paired by question and run (exact McNemar, both runs pooled):
+
+- B − A: reached +7.4 points (p 1.6e-16), accuracy +4.9 points (p 3.7e-6; run 1 +6.2, run 2 +3.6).
+- B0 − A (the budget alone): reached +5.4 (p 1.6e-11), accuracy +3.1 (p 0.001). **Most of the gain over A comes from the larger tool budget.**
+- B − B0 (resume alone): reached **+2.0** (862 vs 843 of 940, p 0.020), accuracy **+1.8 (p 0.069)**.
+
+Unfavourable results:
+
+- Resume's own share is small. Its reach gain is exactly at the pre-registered +2.0 threshold, and run 2 alone (+1.3, p 0.405) would not pass. Its accuracy gain is not significant (p 0.069; run 2 +0.8, p 0.672).
+- Mean input tokens are 32% higher than A (+6,320 per answer, more on 935 of 1,000 answers) and 4,586 higher than B0. The note is added whenever the ledger is cut, also when page 1 already holds all the evidence: 982 of 1,000 B answers had a key, and the model called resume on 273 of them (27.8%).
+- Accuracy on questions whose evidence was complete in page 1 did not drop on average, but B's run 2 (93.9%) is below A's (95.5%). B is 0.6–1.7 points below B0 on knowledge-update, single-session-user, single-session-assistant and preference (1–2 questions each, not significant).
+- LoCoMo category 5 (446 adversarial questions with no answer, a new `bench/locomo/run.mjs --category5`): A 85.4%, B0 85.7%, B 87.9% (B − A +2.5, p 0.144). The pre-registered hand check of 20 judgements agreed on 17, below the required 18 (the judge marked "No, that was the other person" on yes/no questions as wrong), so this criterion is **not decided**.
+- The first plan measured whether the model calls resume. Its step 0 failed: on 47 questions whose evidence the hook cut and the first resume page held, the model called resume on 29 (62%, the bar was 80%), and once on a question whose hook output had no key. That record stays as it is ([stage 2 step 0](bench/perf/results/recall-resume-v0.9.10/stage2-step0.md)); stage 3 replaced the call rate with evidence reached and accuracy, and the answer prompt was not changed.
+- Stage 1 (no LLM): hook alone 381 of 470 questions with all evidence, hook + one resume page 428; LoCoMo categories 1–4 72.7% → 83.0% ([stage 1](bench/perf/results/recall-resume-v0.9.10/README.md)). Hook time inside the process for the resume record: p50 10.3 ms, p95 25.5 ms; p95 hook latency against the previous hook changed direction from run to run (−524, +372, −2 ms).
+
+### Bench
+
+- `bench/longmemeval/run.mjs --trace` records per question whether and through which tool (`hook`, `resume`, `recall`, `read`) every evidence turn reached the model; `--alc-config '<json>'` writes a `config.json` into each question's home (also in `bench/locomo/run.mjs`). `bench/locomo/run.mjs --category5` asks only category 5. `bench/perf/resume-stage3-report.mjs` makes the stage 3 tables.
+
 ## [0.9.9] — 2026-12-21
 
 ### Hook path
