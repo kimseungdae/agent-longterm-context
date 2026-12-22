@@ -69,14 +69,17 @@ def _schema(name: str, description: str, props: dict[str, Any], required: list[s
 TOOL_SCHEMAS = [
     _schema("alc_recall",
             "Search long-term memory (past conversations, coding sessions, decisions, notes). Lexical search: "
-            "if nothing matches, retry with queries (synonym/bilingual sets) and skip_sessions. Returns a dated ledger of matching messages.",
-            {"query": {"type": "string", "description": "What to look for; the question itself works."},
+            "if nothing matches, retry with queries (synonym/bilingual sets) and skip_sessions. Returns a dated ledger of matching messages. "
+            "If a result or the recalled context ends with 'did not fit: call context_recall with resume=\"KEY\"', call alc_recall with resume=KEY "
+            "to read the rest of that same ledger (the lines already shown are left out).",
+            {"query": {"type": "string", "description": "What to look for; the question itself works. Required unless queries or resume is given."},
+             "resume": {"type": "string", "description": "Key from a 'did not fit ... resume=\"KEY\"' line; returns the rest of that ledger. Other arguments except budget are ignored."},
              "queries": {"type": "array", "items": {"type": "string"}, "description": "Optional alternative keyword sets (synonyms, Korean/English)."},
              "skip_sessions": {"type": "array", "items": {"type": "string"}, "description": "Optional already-seen session names to exclude."},
              "budget": {"type": "integer", "description": "Optional approximate token budget (e.g. 4000, 8000)."},
              "since": {"type": "string", "description": "Optional ISO date lower bound."},
              "until": {"type": "string", "description": "Optional ISO date upper bound."}},
-            ["query"]),
+            []),
     _schema("alc_read", "Read full messages (and neighbours in the same session) by event id from an alc_recall result.",
             {"ids": {"type": "array", "items": {"type": "integer"}, "description": "Event ids, e.g. [139230]."},
              "around": {"type": "integer", "description": "Neighbouring messages to include on each side (default 2)."}},
@@ -257,9 +260,18 @@ class ALCMemoryProvider(MemoryProvider):
     def handle_tool_call(self, tool_name: str, args: dict[str, Any], **kwargs) -> str:
         args = args or {}
         if tool_name == "alc_recall":
-            if not args.get("query"):
-                return tool_error("query is required")
-            cmd = ["recall", "--bank", self._bank, str(args["query"])]
+            if args.get("resume"):
+                cmd = ["recall", "--bank", self._bank, "--resume", str(args["resume"])]
+                if args.get("budget"):
+                    cmd += ["--budget", str(int(args["budget"]))]
+                r = self._run(cmd)
+                if not r["ok"]:
+                    return tool_error(r["error"])
+                out = r["out"].strip()
+                return json.dumps({"result": out if len(out) <= 30000 else out[:30000] + "\n[... truncated]"}, ensure_ascii=False)
+            if not args.get("query") and not args.get("queries"):
+                return tool_error("query (or queries, or resume) is required")
+            cmd = ["recall", "--bank", self._bank] + ([str(args["query"])] if args.get("query") else [])
             for qx in (args.get("queries") or []):
                 cmd += ["--also", str(qx)]
             for sk in (args.get("skip_sessions") or []):

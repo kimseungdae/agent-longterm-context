@@ -145,7 +145,7 @@ function toolArgs(cmd, v, pos) {
       needPos(0, '위치 인자');
       return ['context_log', clean({ bank: v.bank, role: v.role, text: v.text === '-' ? readStdin() : v.text, session: v.session })];
     case 'recall':
-      if (pos.length === 0 && v.resume === undefined) throw new AlcError('INVALID_INPUT', 'recall: 질의를 줄 것(이어 읽기는 --resume 키)');
+      if (pos.length === 0 && v.resume === undefined && !(v.also ?? []).length) throw new AlcError('INVALID_INPUT', 'recall: 질의를 줄 것(낱말 묶음만이면 --also, 이어 읽기는 --resume 키)');
       return ['context_recall', clean({ bank: v.bank, query: pos.length ? pos.join(' ') : undefined, resume: v.resume, queries: v.also, skip_sessions: v.skip, project: v.project, since: v.since, until: v.until, status: v.status, depth: v.depth, limit: int('limit', v.limit), budget: int('budget', v.budget) })];
     case 'read':
       if (pos.length === 0) throw new AlcError('INVALID_INPUT', 'read: 원문 id 를 하나 이상 줄 것');

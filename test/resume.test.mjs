@@ -288,3 +288,14 @@ test('context_recall 에 query 없이 queries 만 주면 첫 묶음을 질의로
     assert.throws(() => runTool('context_recall', bad, ctx), (e) => e.code === 'INVALID_INPUT' && /needs query \(search text\), queries/.test(e.message), JSON.stringify(bad));
   }
 });
+
+test('CLI recall: --also 만 주어도 찾고, 질의·--also·--resume 이 모두 없으면 오류', () => {
+  const home = tmpHome();
+  seed(home, 6);
+  const r = alc(home, ['recall', '--bank', 'h', '--also', 'zebraquill deploy', '--also', 'payment module']);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /# 회상: "zebraquill deploy"/);
+  const bad = alc(home, ['recall', '--bank', 'h']);
+  assert.equal(bad.code, 1);
+  assert.match(bad.err, /INVALID_INPUT/);
+});
