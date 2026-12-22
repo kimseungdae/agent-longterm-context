@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { bankFile } from '../src/paths.mjs';
-import { evidenceLines, fingerprint, lineHash, loadRecord, parseResumeKey, renderResume, restOf, resumeCandidates, saveRecord, RESUME_AGENT_WIDTH, shownEvents, slimLine, wanted, worthResume } from '../src/resume.mjs';
+import { evidenceLines, fingerprint, lineHash, loadRecord, parseResumeKey, renderResume, restOf, resumeCandidates, RESUME_AGENT_WIDTH, saveRecord, shownEvents, slimLine, wanted } from '../src/resume.mjs';
 import { Store } from '../src/store.mjs';
 import { createContext, runTool } from '../src/tools.mjs';
 import { ROOT, tmpHome } from './helpers.mjs';
@@ -62,7 +62,7 @@ test('훅이 원장을 자르면 상한 안에 안내 한 줄과 키를 넣고, 
   const page1 = hook(['--max-chars', '3000']);
   assert.equal(page1.code, 0, page1.err);
   assert.ok(page1.out.length <= 3000, String(page1.out.length));
-  assert.match(page1.out, /\n\+\d+ more evidence lines \(\d+ sessions?\) did not fit\. If the answer is not above, or you are counting or comparing, call context_recall with resume="[0-9a-f]{10}"\n<\/memory hits>\n$/);
+  assert.match(page1.out, /\n\+\d+ more evidence lines \(\d+ sessions?\) did not fit: call context_recall with resume="[0-9a-f]{10}" to read them\n<\/memory hits>\n$/);
   // 작은 예산으로 여러 쪽에 나눠 이어 읽어도, 끝까지 읽으면 상한 없는 원장의 원문을 모두 덮는다
   const pages = follow(home, page1.out, 1500);
   assert.ok(pages.length >= 2, `pages ${pages.length}`);
@@ -82,7 +82,7 @@ test('나중 프롬프트에서도 잘리면 키를 주고, 이미 붙인 원문
   seed(home);
   const hook = (prompt) => alc(home, ['auto-recall', '--no-gate', '--bank', 'h', '--session', 'live', '--later-min-weight', '0', '--max-chars', '3000', '--prompt', prompt]);
   const first = hook('payment module deploy');
-  const later = hook('zebraquill deploy check');
+  const later = hook('zebraquill deploy result');
   assert.equal(later.code, 0, later.err);
   assert.match(later.out, /^<memory hits: new past context/);
   assert.ok(later.out.length <= 3000);
@@ -305,7 +305,7 @@ test('CLI recall: --also 만 주어도 찾고, 질의·--also·--resume 이 모�
   assert.match(bad.err, /INVALID_INPUT/);
 });
 
-test('이어 읽기 줄이기: 이미 실린 에이전트 발화 빼기, 발췌 줄이기, 순위 높은 적중이 남았을 때만 키', () => {
+test('이어 읽기 줄이기: 이미 실린 에이전트 발화는 빼고, 다른 에이전트 발췌는 줄이며, 사용자 발화는 그대로 둔다', () => {
   const shown = new Set(shownEvents('▶ ev#1 user: a\n▶ ev#2 agent [900자 중 일부]: b\nPossible matches: ev#3 title'));
   assert.deepEqual([...shown], [1, 2]);
   assert.equal(wanted('▶ ev#2 agent: longer b', shown), false);
@@ -318,12 +318,4 @@ test('이어 읽기 줄이기: 이미 실린 에이전트 발화 빼기, 발췌 
   assert.ok(slim.length < RESUME_AGENT_WIDTH + 40, String(slim.length));
   const user = long.replace('agent', 'user');
   assert.equal(slimLine(user, ['kestrel']), user);
-  const ranks = new Map([[5, 19], [6, 20], [8, 4], [9, 5]]);
-  const worth = (/** @type {string} */ text) => worthResume([{ text }], ranks);
-  assert.equal(worth('▶ ev#5 user: x'), true);
-  assert.equal(worth('▶ ev#6 user: x'), false);
-  assert.equal(worth('- ev#5 user: x'), false);
-  assert.equal(worth('▶ ev#8 agent: x'), true);
-  assert.equal(worth('▶ ev#9 agent: x'), false);
-  assert.equal(worth('- #7 [decision·확정] x: y'), true);
 });

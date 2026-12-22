@@ -74,18 +74,10 @@ export function makeKey(parts) {
   return crypto.createHash('sha1').update(JSON.stringify(parts)).digest('hex').slice(0, 10);
 }
 
-/**
- * 훅이 키를 붙이는 조건: 1쪽에 못 실은 사용자 적중 중 가장 높은 전체 검색 순위(0부터)가 이 값보다 앞일 때만.
- * LongMemEval-S 470문항에서 키가 붙는 문항 461 → 약 250, 이어 읽기가 새 근거를 준 64문항 중 60문항에는 그대로 붙는다
- * (bench/perf/results/hook-token-diet).
- */
-export const RESUME_KEY_RANK = 20;
-/** 못 실은 사용자 외 적중은 순위가 이보다 앞일 때 키를 붙인다 */
-export const RESUME_KEY_AGENT_RANK = 5;
 /** 이어 읽기 쪽에서 사용자 외 발화 한 건의 글자 수(더 필요하면 context_read) */
 export const RESUME_AGENT_WIDTH = 200;
 
-const EV_LINE = /^([▶-]) ev#(\d+) (\w+)/;
+const EV_LINE = /^[▶-] ev#(\d+) (\w+)/;
 
 /** 줄 첫머리에 원문이 실린 id 들(제목만 보인 포인터는 뺀다) @param {string} text */
 export function shownEvents(text) {
@@ -94,31 +86,20 @@ export function shownEvents(text) {
 
 /**
  * 이어 읽을 필요가 있는 줄인가. 1쪽에 좁은 발췌로 이미 실린 사용자 외 발화는 다시 싣지 않는다(넓게 보려면 context_read).
- * 사용자 발화는 글자가 다르면 다시 싣는다. @param {string} line @param {Set<number>} shownEv
+ * 사용자 발화는 글자가 다르면 다시 싣는다. LongMemEval-S 에서 이어 읽기 한 쪽 글자의 40.5% 가 이런 중복이었고,
+ * 이어 읽기가 더한 근거는 모두 사용자 발화였다(bench/perf/results/hook-token-diet).
+ * @param {string} line @param {Set<number>} shownEv
  */
 export function wanted(line, shownEv) {
   const m = EV_LINE.exec(line);
-  return !m || m[3] === 'user' || !shownEv.has(Number(m[2]));
-}
-
-/**
- * 남은 줄에 이어 읽기를 권할 만한 것이 있나: 순위가 높은 적중이나 상태 항목.
- * @param {{text: string}[]} rest @param {Map<number, number>} ranks 원문 id → 전체 검색 순위
- */
-export function worthResume(rest, ranks) {
-  return rest.some(({ text }) => {
-    if (/^- #\d+ \[/.test(text)) return true;
-    const m = EV_LINE.exec(text);
-    if (!m || m[1] !== '▶') return false;
-    return (ranks.get(Number(m[2])) ?? Infinity) < (m[3] === 'user' ? RESUME_KEY_RANK : RESUME_KEY_AGENT_RANK);
-  });
+  return !m || m[2] === 'user' || !shownEv.has(Number(m[1]));
 }
 
 /** 사용자 외 발화 줄을 검색어가 모인 대목으로 줄인다 @param {string} line @param {string[]} terms */
 export function slimLine(line, terms) {
   const m = EV_LINE.exec(line);
   const at = line.indexOf(': ');
-  if (!m || m[3] === 'user' || at < 0 || line.length - at - 2 <= RESUME_AGENT_WIDTH) return line;
+  if (!m || m[2] === 'user' || at < 0 || line.length - at - 2 <= RESUME_AGENT_WIDTH) return line;
   const head = line.slice(0, at);
   const body = line.slice(at + 2);
   return `${head}${/자 중 일부\]/.test(head) ? '' : ` [${body.length}자 중 일부]`}: ${bestWindow(body, terms, RESUME_AGENT_WIDTH)}`;
@@ -126,7 +107,7 @@ export function slimLine(line, terms) {
 
 /** 이어 읽기 안내 줄(영어: 다른 훅 안내와 같다) @param {number} lines @param {number} sessions @param {string} key */
 export function resumeNote(lines, sessions, key) {
-  return `+${lines} more evidence line${lines === 1 ? '' : 's'} (${sessions} session${sessions === 1 ? '' : 's'}) did not fit. If the answer is not above, or you are counting or comparing, call context_recall with resume="${key}"`;
+  return `+${lines} more evidence line${lines === 1 ? '' : 's'} (${sessions} session${sessions === 1 ? '' : 's'}) did not fit: call context_recall with resume="${key}" to read them`;
 }
 /** 안내 줄이 차지할 수 있는 최대 길이(줄바꿈 포함). 훅은 잘라야 할 때 이만큼 상한을 미리 비워 둔다. */
 export const RESUME_NOTE_RESERVE = resumeNote(99999, 9999, 'x'.repeat(16)).length + 1;

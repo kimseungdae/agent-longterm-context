@@ -31,7 +31,7 @@ const HELP = `alc — agent-longterm-context CLI
   log --role <user|agent|tool|system|note> --text <글|-> [--session s]
   recall <질의> [--also 낱말묶음]... [--skip 세션]... [--since t] [--until t] [--status active|all] [--depth items|history|raw] [--limit n] [--budget n]
         --also 는 같은 것을 다르게 부르는 낱말 묶음(여러 번 가능). 질의와 묶음마다 따로 찾아 순위를 합친다. --skip 은 이미 본 세션을 뺀다.
-  recall --resume <키> [--budget n]                 이어 읽기: 훅이나 recall 이 "did not fit ... resume=키" 로 알린 원장의 남은 줄(기본 예산 4000)
+  recall --resume <키> [--budget n]                 이어 읽기: 훅이나 recall 이 "did not fit ... resume=키" 로 알린 원장의 남은 줄(기본 예산 8000)
   read <원문 id>... [--around n] [--budget n]        원문 전문과 같은 세션의 앞뒤 발화
   auto-recall [--prompt 글] [--log] [--budget n]     자동 회상: 질문 문장으로 검색한 결과를 출력한다(첫 프롬프트 예산 기본 8000).
         --prompt 가 없으면 표준입력의 훅 JSON({"prompt": ...})을 읽는다(Claude Code UserPromptSubmit 훅).
@@ -450,18 +450,12 @@ async function autoRecall(args) {
       if (!resumeOn || !full?.bd || !o.endsWith('</memory hits>\n') || o.length > maxChars - RESUME_NOTE_RESERVE) return o;
       const tr = performance.now();
       // full.ungated: 게이트 전 원장(이어 읽기가 다시 조립하는 글). 게이트가 뺀 줄은 기록의 drop 으로 남겨 이어 읽기에서도 뺀다
-      const offer = offerResume({ home: ctx.home, bank, now: store.now(), ledger, depth: 'raw', budget: full.rest, full: full.bd, ungated: full.ungated, shownText: o, ranks: full.ranks, .../** @type {any} */ (rec) });
+      const offer = offerResume({ home: ctx.home, bank, now: store.now(), ledger, depth: 'raw', budget: full.rest, full: full.bd, ungated: full.ungated, shownText: o, .../** @type {any} */ (rec) });
       resumeMs = performance.now() - tr;
       if (!offer) return o;
       resumeStats = { lines: offer.lines, sessions: offer.sessions };
       const at = o.length - '</memory hits>\n'.length;
       return `${o.slice(0, at)}${offer.note}\n${o.slice(at)}`;
-    };
-    /** 원문 id → 전체 검색 순위(가장 앞) @param {any} r */
-    const ranksOf = (r) => {
-      const m = new Map();
-      for (const h of (r?.sessions ?? []).flatMap((/** @type {any} */ g) => g.hits)) m.set(h.id, Math.min(m.get(h.id) ?? Infinity, h.rank));
-      return m;
     };
     const resumeOn = !v['no-resume'] && d.resume !== false && maxChars > 0;
     /** @type {{lines: number, sessions: number} | null} */
@@ -546,7 +540,7 @@ ${t}
         const prefixOut = `${cont ? cont.text : ''}${conf.text}`;
         const fitLen = gateTh && rawLen ? prefixOut.length + rawLen : undefined;
         const rest = b - (cont ? estimateTokens(cont.text) : 0) - (conf.text ? estimateTokens(conf.text) : 0);
-        const resumeInfo = { ranks: ranksOf(r), bd, ungated: rawBd, rest, hasCont: cont !== null, contIds: cont?.ids ?? [] };
+        const resumeInfo = { bd, ungated: rawBd, rest, hasCont: cont !== null, contIds: cont?.ids ?? [] };
         return prefixOut ? { out: `${prefixOut}${o}`, body: `${prefixOut}${bd}`, fitLen, ...resumeInfo } : { out: o, body: bd, fitLen, ...resumeInfo };
       });
       ({ out, body } = fitted);
@@ -605,7 +599,7 @@ ${t}
 ${line}</memory hits>
 `;
             mergedPtr = null;
-            const ri = { ranks: ranksOf(r), bd, ungated: bd, rest: scaled(laterBudget, scale) };
+            const ri = { bd, ungated: bd, rest: scaled(laterBudget, scale) };
             if (!gateTh) return { body: bd, out: wrap(bd, restLine), ...ri };
             const gatedText = gateText(hits, bd);
             const fitLen = wrap(bd, restLine).length;
