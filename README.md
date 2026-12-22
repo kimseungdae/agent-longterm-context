@@ -109,6 +109,7 @@ All 500 S questions, Haiku 5.5 answering with the answer rules, Sonnet 5.5 judgi
 | LLM calls to store | 0 | 0 | 0 | |
 
 - **Hook command on v0.9.9:** 81.4 / 83.4% against 76.8 / 77.4% for v0.9.7, all four runs on 2026-12-21 (paired p = 0.019 and 0.0011; multi-session 64.0%, temporal-reasoning 82.3%), with 380 of 470 answerable questions showing every evidence message ([details](bench/longmemeval/README.md#v099-against-v097-on-the-same-day-2026-12-21)). The column above is v0.9.7 on 2026-12-17; the same v0.9.9 hook output scored 84.0 / 85.2% on 2026-12-17 and 80.6% on 2026-12-18.
+- **Precision gate.** These hook numbers were measured before the precision gate (#47); with the gate on (its default), questions showing every evidence message went 380 → 379 of 470 on LongMemEval-S and 1,115 → 1,111 of 1,532 on LoCoMo categories 1-4 (no LLM; answer accuracy not measured). The one LongMemEval question lost kept only an older value and dropped the current one ([details](bench/perf/results/gate-check/README.md)).
 - **Run-to-run noise.** Between two runs of the same configuration 24 to 35 questions changed verdict; no two runs of the same configuration differed significantly (p ≥ 0.50).
 - **16k vs 8k:** 1 point apart on average, not significant in any of the nine pairings (p = 0.09 to 1.0). 8k needs 10k fewer input tokens per question.
 - **Against the whole history:** 1.0 to 2.0 points behind with 16k in all six pairings (p = 0.12 to 0.51), with 5.2 times fewer input tokens. The per-type columns for the whole history are from run 1.
