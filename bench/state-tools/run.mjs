@@ -1,0 +1,246 @@
+#!/usr/bin/env node
+// Does a model still use the state tools correctly? 60 short situations (scenarios.mjs), each in its own bank, scored without a model.
+//
+//   node bench/state-tools/run.mjs --reference --arms A=<checkout>,D=<checkout>          free: the reference calls must pass, no calls must fail
+//   node bench/state-tools/run.mjs --arms A=<checkout>,D=<checkout> --out <dir> [--models claude-haiku-5-5,claude-sonnet-5-5]
+//        [--rounds 2] [--concurrency 8] [--ids a,b] [--work <dir for banks>]             paid: `claude -p`, subscription login; continues <dir>/runs.jsonl
+//   node bench/state-tools/run.mjs --score <dir>                                          free: tables from <dir>/runs.jsonl
+//
+// Every record keeps the calls, the error texts and the bank contents after the run, so --score needs no model.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { bankFile } from '../../src/paths.mjs';
+import { REFERENCE } from './reference.mjs';
+import { SCENARIOS } from './scenarios.mjs';
+
+const NOW = '2026-12-10T09:00:00.000Z';
+const BANK = 'chat';
+const STATE_TOOLS = ['context_state', 'context_apply', 'context_log', 'context_history', 'context_probe', 'context_diff'];
+const ALL_TOOLS = [...STATE_TOOLS, 'context_recall', 'context_read'];
+const SYSTEM = `You are a work assistant in a running chat with one user. The context_* tools are your long-term memory; the bank is already selected. It is ${NOW.slice(0, 10)} 09:00 UTC.
+The message may start with <state> (the current memory state, already read for you) and <chat> (earlier turns of this chat). Answer the last user message, using the tools when it calls for them. You cannot ask the user back before acting. Reply in the user's language, in at most three sentences.`;
+
+const { values: opt } = parseArgs({
+  options: {
+    arms: { type: 'string' }, models: { type: 'string', default: 'claude-haiku-5-5,claude-sonnet-5-5' }, rounds: { type: 'string', default: '2' },
+    out: { type: 'string' }, work: { type: 'string', default: os.tmpdir() }, concurrency: { type: 'string', default: '8' }, ids: { type: 'string' },
+    reference: { type: 'boolean', default: false }, score: { type: 'string' },
+  },
+});
+process.env.ALC_NOW = NOW;
+process.env.ALC_TZ = 'UTC';
+
+if (opt.score) score(opt.score);
+else if (opt.reference) await reference();
+else await paid();
+
+/** @returns {Promise<{name: string, root: string, tools: any, Store: any}[]>} */
+async function loadArms() {
+  if (!opt.arms) throw new Error('--arms A=<checkout>,D=<checkout> is required');
+  return Promise.all(opt.arms.split(',').map(async (a) => {
+    const [name, dir] = [a.slice(0, a.indexOf('=')), path.resolve(a.slice(a.indexOf('=') + 1))];
+    const load = (/** @type {string} */ f) => import(pathToFileURL(path.join(dir, f)).href);
+    return { name, root: dir, tools: await load('src/tools.mjs'), Store: (await load('src/store.mjs')).Store };
+  }));
+}
+
+/** Make the bank of one run and the text the model gets. */
+function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
+  const home = fs.mkdtempSync(path.join(opt.work, 'alc-state-'));
+  const file = bankFile(home, BANK);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  let at = '2026-12-01T09:00:00.000Z';
+  const store = new arm.Store({ file, bank: BANK, now: () => at });
+  try {
+    for (const [role, text] of s.seed?.events ?? []) store.log({ role, text, session: 's-earlier' });
+    for (const [time, ops] of s.seed?.steps ?? []) { at = time; store.apply({ ops }); }
+    at = '2026-12-09T09:00:00.000Z';
+    for (const question of s.seed?.probes ?? []) store.probe({ question });
+    // what the user typed, as the hook with --log keeps it: a confirmed item needs a matching quote
+    at = NOW;
+    for (const [role, text] of [...(s.before ?? []), ['user', s.say]]) if (role === 'user') store.log({ role, text, session: 's-now', channel: 'hook' });
+  } finally {
+    store.close();
+  }
+  const ctx = arm.tools.createContext({ home, defaultBank: BANK });
+  const state = s.state === false ? '' : `<state>\n${arm.tools.runTool('context_state', {}, ctx).text}\n</state>\n\n`;
+  ctx.close();
+  const chat = s.before ? `<chat>\n${s.before.map((/** @type {string[]} */ [r, t]) => `${r}: ${t}`).join('\n')}\n</chat>\n\n` : '';
+  return { home, input: `${state}${chat}${s.say}`, seeded: dump(home).items.length };
+}
+
+function dump(/** @type {string} */ home) {
+  const db = new DatabaseSync(bankFile(home, BANK), { readOnly: true });
+  const all = (/** @type {string} */ sql) => db.prepare(sql).all().map((r) => ({ ...r }));
+  try {
+    return {
+      items: all('SELECT id, kind, subject, body, certainty, status, branch, prev_id FROM items ORDER BY id'),
+      branches: Object.fromEntries(all('SELECT name, status FROM branches').map((b) => [b.name, b.status])),
+      links: all('SELECT from_id, to_id, rel FROM links'),
+      probes: all('SELECT id, question FROM probes'),
+      targets: all('SELECT probe_id, item_id, event_id FROM probe_targets'),
+    };
+  } finally {
+    db.close();
+  }
+}
+
+/** @param {any} rec {id, seeded, calls, after} */
+function passed(rec) {
+  const s = SCENARIOS.find((x) => x.id === rec.id);
+  const r = { ...rec.after, calls: rec.calls, fresh: rec.after.items.slice(rec.seeded), ok: (/** @type {string} */ n) => rec.calls.filter((/** @type {any} */ c) => c.name === n && !c.error) };
+  return Boolean(s.check(r));
+}
+
+async function reference() {
+  let bad = 0;
+  for (const arm of await loadArms()) {
+    for (const s of SCENARIOS) {
+      const { home, seeded } = prepare(s, arm);
+      const idle = passed({ id: s.id, seeded, calls: [], after: dump(home) });
+      const ctx = arm.tools.createContext({ home, defaultBank: BANK });
+      const calls = (REFERENCE[s.id] ?? []).map(([name, input]) => {
+        try { arm.tools.runTool(name, input, ctx); return { name, input }; } catch (e) { return { name, input, error: String(/** @type {any} */ (e).message) }; }
+      });
+      ctx.close();
+      const ok = passed({ id: s.id, seeded, calls, after: dump(home) });
+      fs.rmSync(home, { recursive: true, force: true });
+      const none = s.group === 'none';
+      if (!ok || idle !== none || calls.some((c) => c.error) || none !== !REFERENCE[s.id]) { bad++; console.log(`${arm.name} ${s.id}: reference ${ok}, without calls ${idle}, ${calls.map((c) => c.error).join('; ')}`); }
+    }
+    console.log(`${arm.name}: ${SCENARIOS.length} situations checked`);
+  }
+  console.log(bad ? `${bad} problem(s)` : 'every reference passes; doing nothing passes only in group none');
+  if (bad) process.exitCode = 1;
+}
+
+/** @returns {Promise<any>} the result message with its trace */
+function claude(/** @type {string[]} */ args, /** @type {string} */ input, /** @type {string} */ cwd, /** @type {any} */ env) {
+  return new Promise((resolve, reject) => {
+    const c = spawn('claude', args, { cwd, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    c.stdout.on('data', (d) => (out += d));
+    c.stderr.on('data', (d) => (err += d));
+    c.on('error', reject);
+    c.on('close', (code) => {
+      const lines = out.split('\n').filter((l) => l.trim().startsWith('{')).map((l) => JSON.parse(l));
+      const r = lines.find((l) => l.type === 'result');
+      if (!r || (r.is_error && !['error_max_turns', 'error_max_budget_usd'].includes(r.subtype))) return reject(new Error(`claude exited ${code}: ${err.slice(0, 300)} ${String(r?.result ?? out).slice(0, 300)}`));
+      resolve({ ...r, init: lines.find((l) => l.type === 'system' && l.subtype === 'init'), trace: lines.filter((l) => l.type === 'assistant' || l.type === 'user') });
+    });
+    c.stdin.end(input);
+  });
+}
+
+async function paid() {
+  if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) throw new Error('an API key is set: this script is for the subscription login');
+  if (!opt.out) throw new Error('--out is required');
+  const arms = await loadArms();
+  fs.mkdirSync(opt.out, { recursive: true });
+  const file = path.join(opt.out, 'runs.jsonl');
+  const key = (/** @type {any} */ r) => [r.round, r.model, r.id, r.arm].join('|');
+  const have = new Set(read(file).map(key));
+  const ids = opt.ids?.split(',');
+  const jobs = [];
+  for (let round = 1; round <= Number(opt.rounds); round++) for (const model of opt.models.split(',')) for (const s of SCENARIOS) for (const arm of arms) if ((!ids || ids.includes(s.id)) && !have.has(key({ round, model, id: s.id, arm: arm.name }))) jobs.push({ round, model, s, arm });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => (!k.startsWith('CLAUDE') && k !== 'AI_AGENT' && !k.startsWith('ALC_')) || k === 'CLAUDE_CONFIG_DIR'));
+  const cwd = fs.mkdtempSync(path.join(opt.work, 'alc-state-cwd-'));
+  let done = 0;
+  /** @type {Error|null} */
+  let stop = null;
+  const one = async (/** @type {any} */ { round, model, s, arm }) => {
+    const { home, input, seeded } = prepare(s, arm);
+    const mcp = { mcpServers: { alc: { type: 'stdio', command: process.execPath, args: [path.join(arm.root, 'src/mcp.mjs'), '--bank', BANK], env: { ALC_HOME: home, ALC_NOW: NOW, ALC_TZ: 'UTC' } } } };
+    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--tools', '', '--model', model, '--max-turns', '12', '--max-budget-usd', '0.5', '--system-prompt', SYSTEM, '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', ...ALL_TOOLS.map((t) => `mcp__alc__${t}`)];
+    const r = await claude(args, input, cwd, env);
+    if (r.init?.mcp_servers?.[0]?.status !== 'connected') throw new Error(`the memory server did not connect: ${JSON.stringify(r.init?.mcp_servers)}`);
+    /** @type {any[]} */
+    const calls = [];
+    for (const m of r.trace) {
+      for (const b of Array.isArray(m.message?.content) ? m.message.content : []) {
+        if (b.type === 'tool_use') calls.push({ tid: b.id, name: b.name.replace('mcp__alc__', ''), input: b.input });
+        if (b.type === 'tool_result' && b.is_error) calls.find((c) => c.tid === b.tool_use_id).error = typeof b.content === 'string' ? b.content : b.content.map((/** @type {any} */ x) => x.text).join('');
+      }
+    }
+    const u = r.usage;
+    const rec = { round, model, id: s.id, arm: arm.name, seeded, calls: calls.map(({ tid, ...c }) => c), after: dump(home), answer: r.result ?? '', stop: r.subtype, turns: r.num_turns, input: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens, usd: r.total_cost_usd };
+    fs.appendFileSync(file, `${JSON.stringify(rec)}\n`);
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    if (++done % 40 === 0) console.error(`${done}/${jobs.length}`);
+  };
+  await Promise.all(Array.from({ length: Number(opt.concurrency) }, async () => {
+    // one failed call (usage limit, connection) stops the run; finished records stay and the next start continues
+    while (jobs.length && !stop) await one(jobs.shift()).catch((e) => { stop ??= e; });
+  }));
+  fs.rmSync(cwd, { recursive: true, force: true });
+  if (stop) throw stop;
+  score(opt.out);
+}
+
+/** @returns {any[]} */
+function read(/** @type {string} */ file) {
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+}
+
+/** exact two-sided McNemar */
+function mcnemar(/** @type {number} */ b, /** @type {number} */ c) {
+  const n = b + c;
+  let p = 0;
+  let k = 1;
+  for (let i = 0; i <= Math.min(b, c); i++) { p += k; k = (k * (n - i)) / (i + 1); }
+  return Math.min(1, (2 * p) / 2 ** n);
+}
+
+function score(/** @type {string} */ dir) {
+  const runs = read(path.join(dir, 'runs.jsonl')).map((r) => {
+    const s = SCENARIOS.find((x) => x.id === r.id);
+    const state = r.calls.filter((/** @type {any} */ c) => STATE_TOOLS.includes(c.name));
+    return { ...r, s, pass: passed(r), state, errs: state.filter((/** @type {any} */ c) => c.error).length };
+  });
+  const arms = [...new Set(runs.map((r) => r.arm))].sort();
+  const [A, B] = arms;
+  const pct = (/** @type {number} */ x, /** @type {number} */ n) => (n ? `${x}/${n} (${((100 * x) / n).toFixed(1)}%)` : '-');
+  const mean = (/** @type {number[]} */ v) => (v.length ? v.reduce((a, x) => a + x, 0) / v.length : NaN);
+  const row = (/** @type {string} */ label, /** @type {(r: any) => boolean} */ f) => {
+    const of = (/** @type {string} */ a) => runs.filter((r) => r.arm === a && f(r));
+    const pair = new Map(of(B).map((r) => [`${r.round}|${r.model}|${r.id}`, r.pass]));
+    let b = 0;
+    let c = 0;
+    for (const r of of(A)) { const y = pair.get(`${r.round}|${r.model}|${r.id}`); if (y === undefined) continue; if (r.pass && !y) b++; if (!r.pass && y) c++; }
+    const rate = (/** @type {string} */ a) => (100 * of(a).filter((r) => r.pass).length) / of(a).length;
+    console.log(`| ${label} | ${[A, B].map((a) => pct(of(a).filter((r) => r.pass).length, of(a).length)).join(' | ')} | ${(rate(B) - rate(A)).toFixed(1)} | ${b} / ${c} | ${mcnemar(b, c).toFixed(3)} |`);
+  };
+  const models = [...new Set(runs.map((r) => r.model))].sort();
+  console.log(`| group | ${A} | ${B} | ${B}−${A} (points) | only ${A} / only ${B} passes | McNemar p |\n|---|---:|---:|---:|---:|---:|`);
+  row('all', () => true);
+  for (const m of models) row(m, (r) => r.model === m);
+  for (const n of [...new Set(runs.map((r) => r.round))].sort()) row(`round ${n}`, (r) => r.round === n);
+  for (const l of ['en', 'ko']) row(`language ${l}`, (r) => r.s.lang === l);
+  row('limit situations', (r) => Boolean(r.s.limit));
+  for (const g of [...new Set(SCENARIOS.map((s) => s.group))]) row(g, (r) => r.s.group === g);
+  console.log('\nFirst call = the first call of one of the six state tools in a run. Recovered = a run with a refused call that still passes.\n');
+  console.log('| runs | arm | first call accepted | runs with a refused call | recovered | turns | input tokens | output tokens | API-equivalent USD |\n|---|---|---:|---:|---:|---:|---:|---:|---:|');
+  /** @type {[string, (r: any) => boolean][]} */
+  const cuts = [['all', () => true], ...models.map((m) => /** @type {[string, (r: any) => boolean]} */ ([m, (r) => r.model === m])), ['limit situations', (r) => Boolean(r.s.limit)]];
+  for (const [label, f] of cuts) {
+    for (const a of arms) {
+      const v = runs.filter((r) => r.arm === a && f(r));
+      const called = v.filter((r) => r.state.length);
+      const err = v.filter((r) => r.errs);
+      console.log(`| ${label} | ${a} | ${pct(called.filter((r) => !r.state[0].error).length, called.length)} | ${err.length} | ${pct(err.filter((r) => r.pass).length, err.length)} | ${mean(v.map((r) => r.turns)).toFixed(2)} | ${Math.round(mean(v.map((r) => r.input)))} | ${Math.round(mean(v.map((r) => r.output)))} | ${mean(v.map((r) => r.usd)).toFixed(4)} |`);
+    }
+  }
+  console.log(`\nSituations where the arms differ (passes of ${A} and ${B}, of ${models.length * new Set(runs.map((r) => r.round)).size}):`);
+  for (const s of SCENARIOS) {
+    const [x, y] = [A, B].map((a) => runs.filter((r) => r.id === s.id && r.arm === a && r.pass).length);
+    if (x !== y) console.log(`- ${s.id}: ${x}, ${y}`);
+  }
+  console.log('\nRefused calls:');
+  for (const r of runs) for (const c of r.state) if (c.error) console.log(`- ${r.arm} ${r.model} r${r.round} ${r.id} ${c.name}: ${c.error.slice(0, 160).replace(/\n/g, ' ')}`);
+}
