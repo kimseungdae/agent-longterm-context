@@ -12,6 +12,11 @@
 //   1. 시점을 묻는 말(currently, 현재)은 주제를 가리키지 않는다. 주제 낱말이 함께 있는 단위에서만 지지도에 넣는다.
 //   2. 뱅크에 있는 주제 낱말의 가중치를 다 더해도 minSupport 에 못 미치는 질문("How many bikes ...")은 그 합을 기준으로 쓴다.
 //   3. 남는 단위와 내용 낱말을 공유하면서 그 낱말을 담은 남는 단위들보다 더 최근인 단위는, 가장 최근 것 하나를(항목·세션 각각) 남긴다.
+// 원문 세션은 기준을 넘는 세션이 하나라도 있으면 가장 강한 세션과 견주어 다시 거른다(relativeSessions. 측정: bench/perf/results/gate-precision/README.md):
+//   세션 점수 = 한 발화(패시지)에 함께 맞은 주제 낱말 가중치의 최댓값 × (1 + 0.3 ln(맞은 발화 수)). 세션 여기저기 흩어진 낱말은 더하지 않는다.
+//   가장 강한 발화 점수의 0.6배(개수·목록을 묻는 질문은 0.3배)에 못 미치는 세션을 뺀다. 요구하는 점수는 minSupport 의 2배를 넘지 않는다.
+//   주제 낱말이 있는 검색 1~3위 발화의 세션은 남긴다. 뱅크에 있는 내용 낱말이 하나뿐인 질문은 낱말로 견줄 근거가 적어 검색 1·2위를 그대로 믿는다.
+//   위 3번(최신)도 그대로 따른다.
 // 기본 기준은 뱅크 크기에 맞춘다: 최대 가중치 ln(1 + 패시지 수) 의 0.24배(낱말), 0.48배(지지도). 3만 패시지에서 약 2.5와 5.0.
 
 import { hasHangul, passageTerms } from './search.mjs';
@@ -150,6 +155,22 @@ export function gateThresholds(passages, over = {}) {
   };
 }
 
+/** 가장 강한 발화 대비 남기는 비율 */
+export const GATE_RELATIVE = 0.6;
+/** 개수·목록·비교를 묻는 질문의 비율: 여러 세션이 함께 근거일 수 있다 */
+export const GATE_RELATIVE_LIST = 0.3;
+/** 상대 기준의 상한(minSupport 의 배수) */
+const GATE_RELATIVE_CAP = 2;
+/** 맞은 발화 수의 반영 정도 */
+const GATE_DENSITY = 0.3;
+
+const LIST_EN = /\b(how many|how much|how often|all|list|every|each|total|both|times|order|compare|common|(which|what)( \w+)? \w+[^s\W]s (has|have|had|do|does|did|are|were|is))\b/i;
+const LIST_KO = /몇|얼마나|모두|모든|전부|전체|각각|목록|리스트|총 |합계|개수|횟수|순서|비교|차이|공통|종류|[가-힣]들(은|이|을|의|에|도|과|만)?(?![가-힣])/;
+/** 개수·목록·비교를 묻는 질문인가 @param {string} query */
+export function isListQuestion(query) {
+  return LIST_EN.test(query) || LIST_KO.test(query);
+}
+
 /** 한국어 활용형인가 @param {string} term */
 export function isFunctionForm(term) {
   return hasHangul(term) && KO_FUNCTION_FORM.test(term);
@@ -186,8 +207,27 @@ export function support(text, terms) {
 }
 
 /**
+ * 가장 강한 세션과 견주어 남길 세션. 기준을 넘는 세션이 있을 때만 부른다(모두 약하면 하나도 남기지 않는다).
+ * @param {any[]} sessions @param {[string, number][]} topicTerms 주제 낱말과 가중치 @param {number} minSupport @param {{list: boolean, single: boolean}} q list: 개수·목록을 묻는 질문인가. single: 원문에 있는 내용 낱말이 하나 이하인가
+ * @returns {Set<any>}
+ */
+function relativeSessions(sessions, topicTerms, minSupport, { list, single }) {
+  const scored = sessions.map((g) => {
+    const weights = g.hits.map((/** @type {any} */ h) => support(h.text, topicTerms).weight);
+    const best = Math.max(0, ...weights);
+    const hits = weights.filter((/** @type {number} */ w) => w > 0).length;
+    // 검색 순위(0 부터). 순위가 없는 결과에는 순위 예외를 쓰지 않는다
+    const rank = Math.min(...g.hits.map((/** @type {any} */ h) => h.rank ?? Infinity));
+    return { g, best, score: best * (1 + GATE_DENSITY * Math.log(Math.max(1, hits))), rank };
+  });
+  const top = Math.max(0, ...scored.map((s) => s.best));
+  const need = Math.min((list ? GATE_RELATIVE_LIST : GATE_RELATIVE) * top, GATE_RELATIVE_CAP * minSupport);
+  return new Set(scored.filter((s) => (s.best > 0 && s.score >= need - 1e-9) || (s.rank < 3 && s.best > 0) || (single && s.rank < 2)).map((s) => s.g));
+}
+
+/**
  * 회상 결과의 단위마다 강약을 매긴다.
- * @param {{items: any[], sessions: any[], events: any[], artifacts?: any[], termWeights?: Map<string, number>}} r
+ * @param {{items: any[], sessions: any[], events: any[], artifacts?: any[], termWeights?: Map<string, number>, query?: string}} r
  * @param {{minSupport: number, minTermWeight: number, maxWeight?: number, fixedSupport?: boolean}} th
  * @param {string[]} [queryTerms] 검색이 실제로 살펴본 질의 낱말(recall 의 searchTerms). 그중 원문에 없던 낱말(df 0)만 가장 드문 낱말로 친다
  * @param {{aliasCap?: Map<string, number>, keepItems?: Set<number>}} [opts] aliasCap: 별칭 낱말의 가중치 상한. keepItems: 강약과 관계없이 남길 항목(확정 제약·결정)
@@ -207,7 +247,10 @@ export function classifyUnits(r, th, queryTerms = [], opts = {}) {
   const minSupport = attainable > 0 && !th.fixedSupport ? Math.min(th.minSupport, attainable) : th.minSupport;
   const isStrong = (/** @type {{weight: number, matched: string[]}} */ s) => s.weight >= minSupport - 1e-9 && (s.matched.length === 0 || s.matched.some((t) => topic.has(t)));
   const weakItems = new Set(r.items.filter((it, i) => !keep.has(it.id) && !isStrong(itemSup[i])).map((it) => it.id));
-  const strongSession = new Set(r.sessions.filter((g, i) => isStrong(sessionSup[i])));
+  const passing = r.sessions.filter((g, i) => isStrong(sessionSup[i]));
+  const strongSession = passing.length ? relativeSessions(r.sessions, terms.filter(([t]) => topic.has(t)), th.minSupport, { list: isListQuestion(r.query ?? ''), single: terms.filter(([t]) => r.termWeights?.has(t)).length <= 1 }) : new Set();
+  // 설정으로 고정한 minSupport 에 못 미치는 세션은 상대 기준으로도 남기지 않는다
+  if (th.fixedSupport) for (const g of strongSession) if (!passing.includes(g)) strongSession.delete(g);
   // 같은 주제의 최신 단위: 옛 값만 남고 바뀐 값이 빠지지 않게 한다
   const units = [
     ...r.items.map((it, i) => ({ kind: 'item', ref: /** @type {any} */ (it), ts: it.created_at, topics: itemSup[i].matched.filter((t) => topic.has(t)), kept: !weakItems.has(it.id) })),
