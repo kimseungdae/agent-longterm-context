@@ -11,12 +11,18 @@
 //     node bench/perf/gate-check.mjs locomo --data locomo10.json --out locomo.jsonl [--jobs 4]
 //   Summary:
 //     node bench/perf/gate-check.mjs summary --lme lme.jsonl --locomo locomo.jsonl
+//   Two checkouts (current gate vs a changed gate; also checks that the gate-off output is byte-identical):
+//     add --baseline <other checkout> to lme / locomo, then
+//     node bench/perf/gate-check.mjs compare --lme lme.jsonl --locomo locomo.jsonl
+//   With --baseline, removed units are counted from the output (sessions shown off - on; these banks hold no state items),
+//   because parallel calls on one LoCoMo bank share the telemetry file.
 //
 // LongMemEval evidence = turns with has_answer (stage classification as in bench/longmemeval/evidence-loss.mjs: a printed
 // evidence line is "shown"; gold shown = the gold answer, found verbatim in the full turn, is in the printed line).
 // LoCoMo evidence = dia_id turns, present when a 40-character piece is in the output (as bench/locomo/evidence_recall.mjs).
 
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -33,21 +39,21 @@ const { values: opt } = parseArgs({
   args: rest,
   options: {
     data: { type: 'string' }, out: { type: 'string' }, cache: { type: 'string' }, jobs: { type: 'string', default: '4' },
-    limit: { type: 'string' }, lme: { type: 'string' }, locomo: { type: 'string' },
+    limit: { type: 'string' }, lme: { type: 'string' }, locomo: { type: 'string' }, baseline: { type: 'string' },
   },
 });
 
 const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /** one hook call; gate: true (default settings) or false (ALC_RECALL_GATE=off) */
-function hook(home, bank, prompt, now, gate) {
+function hook(home, bank, prompt, now, gate, root = ROOT) {
   const env = { ...process.env, ALC_HOME: home, ALC_NOW: now, ALC_TZ: 'UTC', ALC_TELEMETRY: 'on' };
   delete env.ALC_AUTO_RECALL;
   if (gate) delete env.ALC_RECALL_GATE;
   else env.ALC_RECALL_GATE = 'off';
   const logFile = path.join(home, 'logs', 'auto-recall.jsonl');
   return new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [path.join(ROOT, 'bin/alc.mjs'), 'auto-recall', '--bank', bank, '--prompt', prompt, '--budget', '8000'], { cwd: os.tmpdir(), env, windowsHide: true });
+    const p = spawn(process.execPath, [path.join(root, 'bin/alc.mjs'), 'auto-recall', '--bank', bank, '--prompt', prompt, '--budget', '8000'], { cwd: os.tmpdir(), env, windowsHide: true });
     let out = '';
     let err = '';
     p.stdout.on('data', (d) => { out += d; });
@@ -72,6 +78,10 @@ function printed(text) {
   return m;
 }
 const shape = (h) => ({ chars: h.text.length, pointerOnly: /^<memory pointer/.test(h.text.trim()), possible: /Possible matches/.test(h.text), gateRemoved: h.gateRemoved, sessions: (h.text.match(/^### /gm) ?? []).length });
+
+/** runs: [arm, gate on?, checkout] */
+const ARMS = [['on', true, ROOT], ['off', false, ROOT], ...(opt.baseline ? [['baseOn', true, path.resolve(opt.baseline)], ['baseOff', false, path.resolve(opt.baseline)]] : [])];
+const sha = (t) => (opt.baseline ? { sha: crypto.createHash('sha1').update(t).digest('hex').slice(0, 12) } : {});
 
 async function pool(items, jobs, fn) {
   let i = 0;
@@ -104,11 +114,12 @@ async function lme() {
     }
     const g = norm(q.answer);
     const row = { question_id: q.question_id, question_type: q.question_type, abs: q.question_id.endsWith('_abs'), evidence: evidence.length };
-    for (const [name, gate] of [['on', true], ['off', false]]) {
-      const h = await hook(home, 'lme', q.question, now, gate);
+    for (const [name, gate, root] of ARMS) {
+      const h = await hook(home, 'lme', q.question, now, gate, root);
       const sh = printed(h.text);
       row[name] = {
         ...shape(h),
+        ...sha(h.text),
         shown: evidence.filter((e) => sh.has(e.id)).map((e) => e.id),
         goldShown: g.length >= 4 && evidence.some((e) => sh.has(e.id) && norm(sh.get(e.id)).includes(g)),
         goldInFull: g.length >= 4 && evidence.some((e) => norm(e.text).includes(g)),
@@ -171,10 +182,10 @@ async function locomo() {
   let done = 0;
   await pool(tasks, Number(opt.jobs), async (t, k) => {
     const row = { sample: t.sample, category: t.q.category, question: t.q.question, n: t.ev.length };
-    for (const [name, gate] of [['on', true], ['off', false]]) {
-      const h = await hook(t.home, 'locomo', t.q.question, t.now, gate);
+    for (const [name, gate, root] of ARMS) {
+      const h = await hook(t.home, 'locomo', t.q.question, t.now, gate, root);
       const hay = nz(h.text);
-      row[name] = { ...shape(h), present: t.ev.filter((e) => present(hay, e)).length };
+      row[name] = { ...shape(h), ...sha(h.text), present: t.ev.filter((e) => present(hay, e)).length };
     }
     out[k] = row;
     if (++done % 200 === 0) process.stderr.write(`${done}/${tasks.length}\n`);
@@ -234,7 +245,37 @@ function summary() {
   }
 }
 
+function compare() {
+  const rd = (f) => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const sets = [];
+  if (opt.lme) sets.push(['LongMemEval-S', rd(opt.lme).map((r) => ({ r, scored: !r.abs && r.evidence > 0, total: r.evidence, name: `${r.question_id} (${r.question_type})`, got: (a) => r[a].shown.length, key: (a) => r[a].shown.join() }))]);
+  if (opt.locomo) sets.push(['LoCoMo', rd(opt.locomo).map((r) => ({ r, scored: r.category !== 5, total: r.n, name: `${r.sample} cat ${r.category} "${r.question}"`, got: (a) => r[a].present, key: (a) => String(r[a].present) }))]);
+  const sum = { baseRm: 0, onRm: 0, baseSaved: 0, onSaved: 0, changed: 0 };
+  console.log('| set | arm | every evidence turn printed | lost vs gate off | fewer evidence turns than gate off | removed units | characters saved | questions with a removed unit | pointer-only |');
+  console.log('|---|---|---:|---:|---:|---:|---:|---:|---:|');
+  const notes = [];
+  for (const [label, rows] of sets) {
+    const scored = rows.filter((x) => x.scored);
+    for (const [arm, title] of [['off', 'gate off'], ['baseOn', 'current gate'], ['on', 'changed gate']]) {
+      const full = (x, a) => x.got(a) === x.total;
+      const rm = rows.reduce((n, x) => n + x.r.off.sessions - x.r[arm].sessions, 0);
+      const saved = rows.reduce((n, x) => n + x.r.off.chars - x.r[arm].chars, 0);
+      if (arm !== 'off') { sum[arm === 'on' ? 'onRm' : 'baseRm'] += rm; sum[arm === 'on' ? 'onSaved' : 'baseSaved'] += saved; }
+      console.log(`| ${label} | ${title} | ${scored.filter((x) => full(x, arm)).length} / ${scored.length} | ${scored.filter((x) => full(x, 'off') && !full(x, arm)).length} | ${scored.filter((x) => x.got(arm) < x.got('off')).length} | ${rm} | ${saved} | ${rows.filter((x) => x.r.off.sessions > x.r[arm].sessions).length} | ${rows.filter((x) => x.r[arm].pointerOnly).length} |`);
+    }
+    const changed = scored.filter((x) => x.key('on') !== x.key('baseOn'));
+    sum.changed += changed.length;
+    notes.push(`\n${label}: evidence differs between the gates on ${changed.length} questions`, ...changed.map((x) => `- ${x.name}: ${x.got('baseOn')} -> ${x.got('on')} of ${x.total} (gate off ${x.got('off')})`));
+    notes.push(`${label}: still fewer than gate off`, ...scored.filter((x) => x.got('on') < x.got('off')).map((x) => `- ${x.name}: ${x.got('off')} -> ${x.got('on')} of ${x.total}`));
+    notes.push(`${label}: gate-off output differs between checkouts: ${rows.filter((x) => x.r.off.sha !== x.r.baseOff.sha).length} of ${rows.length}; same sessions as gate off but another output: ${rows.filter((x) => x.r.on.sessions === x.r.off.sessions && x.r.on.sha !== x.r.off.sha).length}`);
+  }
+  const pc = (a, b) => `${((100 * a) / b).toFixed(1)}%`;
+  console.log(`\nkept of the current gate: removed units ${sum.onRm} / ${sum.baseRm} = ${pc(sum.onRm, sum.baseRm)}, characters saved ${sum.onSaved} / ${sum.baseSaved} = ${pc(sum.onSaved, sum.baseSaved)}; questions with changed evidence ${sum.changed}`);
+  console.log(notes.join('\n'));
+}
+
 if (cmd === 'lme') await lme();
 else if (cmd === 'locomo') await locomo();
 else if (cmd === 'summary') summary();
-else throw new Error('usage: gate-check.mjs lme|locomo|summary ...');
+else if (cmd === 'compare') compare();
+else throw new Error('usage: gate-check.mjs lme|locomo|summary|compare ...');
