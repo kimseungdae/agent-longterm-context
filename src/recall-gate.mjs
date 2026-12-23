@@ -174,7 +174,7 @@ export function contentTerms(termWeights, minTermWeight, queryTerms = [], maxWei
 
 /**
  * 글에 들어 있는 내용 낱말과 그 가중치 합.
- * 영어·숫자 낱말은 낱말 단위로(원문 검색처럼 Porter 어간으로: "falcons" = "falcon"), 한국어와 기호가 든 낱말(a20-1664, cskwork/skills 조각)은 부분 문자열로 맞춘다.
+ * 영어·숫자 낱말은 낱말 단위로(원문 검색처럼 Porter 어간으로: "falcons" = "falcon"), 한국어와 기호가 든 낱말(proj-1664, cskwork/skills 조각)은 부분 문자열로 맞춘다.
  * @param {string} text @param {[string, number][]} terms
  */
 export function support(text, terms) {

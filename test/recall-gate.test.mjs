@@ -45,7 +45,7 @@ function seedBank(home, bank = 'g') {
 
 test('한국어 활용형은 내용 낱말이 아니다', () => {
   for (const t of ['진행해서', '않나', '작성해줘', '검증해서', '있나', '하는']) assert.ok(isFunctionForm(t), t);
-  for (const t of ['싱크', '하네스', '보고서', '상황판', '개선점', 'harness', 'a20-1664']) assert.ok(!isFunctionForm(t), t);
+  for (const t of ['싱크', '하네스', '보고서', '상황판', '개선점', 'harness', 'proj-1664']) assert.ok(!isFunctionForm(t), t);
 });
 
 test('contentTerms: 가중치 기준 미만·활용형은 빼고, 원문에 없는 질의 낱말은 가장 드문 낱말로 본다', () => {
@@ -54,9 +54,9 @@ test('contentTerms: 가중치 기준 미만·활용형은 빼고, 원문에 없�
 });
 
 test('support: 영어는 낱말 단위, 한국어·기호 낱말은 부분 문자열로 맞춘다', () => {
-  const terms = [['harness', 5], ['싱크', 4], ['a20-1664', 6], ['art', 3]];
-  const s = support('Harness 싱크를 마쳤다. ticket A20-1664 smart', terms);
-  assert.deepEqual(s.matched.sort(), ['a20-1664', 'harness', '싱크']);
+  const terms = [['harness', 5], ['싱크', 4], ['proj-1664', 6], ['art', 3]];
+  const s = support('Harness 싱크를 마쳤다. ticket PROJ-1664 smart', terms);
+  assert.deepEqual(s.matched.sort(), ['harness', 'proj-1664', '싱크']);
   assert.equal(s.weight, 15);
 });
 
