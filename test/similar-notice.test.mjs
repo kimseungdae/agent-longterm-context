@@ -14,7 +14,7 @@ test('분기에 같은 주제의 항목을 더하면 물려받은 main 항목과
   const s = memStore(t);
   tool(s, [add('static files', 'Static files are served by nginx.'), branch('cdn')]);
   const out = tool(s, [add('static files (cdn branch)', 'On the cdn branch, static files are served by Cloudflare. Main is unchanged.', { branch: 'cdn' })]);
-  assert.match(out, /Note: #1 "Static files are served by nginx\." also still holds in this branch\. If #2 replaces it \(main keeps it\), call context_apply with ops \[/);
+  assert.match(out, /Note: this branch now holds #2 and #1 "Static files are served by n…"\. To replace #1 in this branch only \(main does not change\), call context_apply with ops \[/);
   const ops = JSON.parse(/** @type {RegExpExecArray} */ (/ops (\[.*?\])\./.exec(out))[1]);
   assert.deepEqual(ops, [replaces(2, 1)]);
   assert.match(tool(s, ops), /LINK #2 -replaces-> #1 \(분기 안에서만 대체\)/);
@@ -29,7 +29,7 @@ test('main 에서도 알리고, 대신하면 UPDATE 와 같은 이력이 남는�
   const s = memStore(t, clock);
   s.apply({ ops: [{ ...add('지도 서비스', '지도는 구글 지도를 쓴다.'), project: 'p' }] });
   clock.tick(60);
-  assert.match(tool(s, [add('지도 서비스 변경', '지도는 네이버 지도를 쓴다.')]), /Note: #1 .* also still holds here\. If #2 replaces it, call/);
+  assert.match(tool(s, [add('지도 서비스 변경', '지도는 네이버 지도를 쓴다.')]), /Note: #1 .* also still holds\. If #2 replaces it, call/);
   clock.tick(60);
   assert.match(tool(s, [{ ...replaces(2, 1), note: '사용자가 바꿈' }]), /#1 superseded/);
   assert.equal(s.item(1).status, 'superseded');
@@ -48,7 +48,8 @@ test('알리지 않는 경우: 다른 주제, 같은 호출의 항목, 이미 �
   const other = add('session store', 'Sessions are kept in Redis.');
   assert.match(tool(memSeed(t), [other]), NOTE);
   assert.doesNotMatch(tool(memSeed(t), [{ ...other, ref: 'n' }, { ...replaces(0, 1), from: '$n' }]), NOTE);
-  assert.doesNotMatch(tool(memSeed(t), [{ ...other, ref: 'n' }, { op: 'LINK', from: '$n', to: 1, rel: 'related' }]), NOTE);
+  assert.doesNotMatch(tool(memSeed(t), [{ ...other, ref: 'n' }, { op: 'LINK', from: '$n', to: 1, rel: 'supports' }]), NOTE);
+  assert.match(tool(memSeed(t), [{ ...other, ref: 'n' }, { op: 'LINK', from: '$n', to: 1, rel: 'related' }]), NOTE);
   assert.match(tool(memSeed(t), [{ ...other, ref: 'n' }, { op: 'LINK', from: '$n', to: 1, rel: 'contradicts' }]), NOTE);
   assert.doesNotMatch(tool(memSeed(t), [{ ...other, certainty: 'inferred' }]), NOTE);
   assert.doesNotMatch(tool(memSeed(t), [{ ...other, kind: 'question' }]), NOTE);

@@ -555,10 +555,14 @@ export const NOTICE_TOKENS = 60;
  * @param {{item: number, old: number, body: string, branch: string}} s
  */
 export function similarNotice({ item, old, body: oldBody, branch: place }) {
-  const line = (/** @type {string} */ quote) => `Note: #${old} "${quote}" also still holds ${place === MAIN ? 'here' : 'in this branch'}. If #${item} replaces it${place === MAIN ? '' : ' (main keeps it)'}, call context_apply with ops [{"op":"LINK","from":${item},"to":${old},"rel":"replaces"}]. If both hold, do nothing.`;
+  const call = `call context_apply with ops [{"op":"LINK","from":${item},"to":${old},"rel":"replaces"}]`;
+  // 분기에서는 main 이 그대로라는 말을 호출보다 앞에 둔다. 그 말이 약하면 모델이 main 까지 바뀔까 봐 부르지 않는다(시험 실행에서 확인)
+  const line = (/** @type {string} */ quote) => (place === MAIN
+    ? `Note: #${old} "${quote}" also still holds. If #${item} replaces it, ${call}. If both apply, do nothing.`
+    : `Note: this branch now holds #${item} and #${old} "${quote}". To replace #${old} in this branch only (main does not change), ${call}. If both apply, do nothing.`);
   const whole = flat(oldBody);
   const room = NOTICE_TOKENS - estimateTokens(line('…')) - 1;
-  const cut = tokenPrefix(whole, room);
+  const cut = tokenPrefix(whole, Math.max(0, room));
   return line(cut === whole ? whole : `${cut}…`);
 }
 

@@ -1045,7 +1045,7 @@ export class Store {
 
   /**
    * 이 호출이 더한 항목과 같은 주제인데 그대로 활성인 항목. 가장 앞의 하나만.
-   * 뺀 것: 이 호출이 만든 항목, 이 호출에서 새 항목과 관계를 맺은 항목(모델이 둘을 함께 두기로 했다. contradicts 는 예외),
+   * 뺀 것: 이 호출이 만든 항목, 이 호출에서 새 항목과 관계를 맺은 항목(모델이 둘을 함께 두기로 했다. related 와 contradicts 는 어긋남을 풀지 않으므로 예외),
    * 다른 프로젝트의 항목, 에이전트 추론을 새로 더할 때의 확정 항목(추론이 확정을 대신하면 안 된다), 질문을 새로 더할 때의 질문 아닌 항목.
    * @param {any[]} results @returns {{item: number, old: number, body: string, branch: string}|null}
    */
@@ -1053,7 +1053,7 @@ export class Store {
     const adds = results.filter((r) => r.op === 'ADD');
     if (adds.length === 0) return null;
     const made = new Set(results.flatMap((r) => (r.op === 'ADD' || r.op === 'UPDATE' ? [r.item] : r.op === 'MERGE' ? r.items.map((/** @type {any} */ m) => m.to) : [])));
-    const linked = (/** @type {number} */ a, /** @type {number} */ b) => results.some((r) => r.op === 'LINK' && r.rel !== 'contradicts' && ((r.from === a && r.to === b) || (r.from === b && r.to === a)));
+    const linked = (/** @type {number} */ a, /** @type {number} */ b) => results.some((r) => r.op === 'LINK' && !['related', 'contradicts'].includes(r.rel) && ((r.from === a && r.to === b) || (r.from === b && r.to === a)));
     const project = (/** @type {number} */ id) => /** @type {any} */ (this.db.prepare('SELECT project FROM item_meta WHERE item_id = ?').get(id))?.project ?? null;
     const active = this.db.prepare("SELECT * FROM items WHERE status = 'active'").all().map(plain);
     for (const r of adds) {
