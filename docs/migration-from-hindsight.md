@@ -63,9 +63,9 @@
 
 Hindsight 의 Claude Code 훅(`claude-hook.js`)도 프롬프트마다 실행되지만, 기억 내용은 세션마다 한 번만 붙였다. 다시 붙이는 설정 `autoInjectEveryTurns` 의 기본값은 `0`(다시 붙이지 않음)이었다. ALC 는 1·3 번을 같은 방식으로 하고, 2 번에서 강하게 맞는 새 기억만 작게 더 붙인다. 근거는 아래 실측이다.
 
-1. **첫 프롬프트:** 프롬프트로 뱅크를 검색해 결과를 붙인다. 붙인 뒤 `<ALC_HOME>/recalled/<bank>/<sha1(session)>` 에 표식 파일을 만든다. 걸린 것이 없으면 표식을 만들지 않으므로 다음 프롬프트에서 다시 검색한다.
+1. **첫 프롬프트:** 프롬프트로 뱅크를 검색해 결과를 붙인다. 붙인 뒤 `<ALC_HOME>/recalled/<bank>/<sha1(session)>` 에 표식 파일을 만든다. 0.9.12 부터 맨 끝에는 걸린 것이 있든 없든 기록 안내 한 줄이 붙는다. 걸린 것이 없으면 표식에 안내만 붙였다고 적으므로, 다음 프롬프트에서 처음처럼 다시 검색한다.
 2. **그다음 프롬프트:** 다시 검색한다. 이 세션의 원문(이미 대화 안에 있음)과 표식에 적힌 원문(이미 붙임)은 뺀다. 남은 원문 중 가장 잘 맞은 것의 가중치가 `laterMinWeight`(기본 10) 이상이면 예산 `laterBudget`(기본 8000, 0.5.0 은 2000)으로 붙이고, 붙인 원문 id 를 표식에 더한다. 가중치 = 그 원문 조각이 담은 프롬프트 낱말의 드묾 점수 `ln(1 + 조각 수 / 그 낱말이 든 조각 수)` 의 합이다. 드문 낱말 2~3개가 함께 맞으면 10 을 넘는다.
-3. **붙일 것이 없을 때:** 한 줄 안내 `<memory reminder>` 만 붙인다. 안내는 이 대화에 없는 지난 결정·이유·작업이 필요하면 `context_recall` 다음 `context_read` 를 쓰라고 말한다(Hermes 는 `alc_recall`, `alc_read`). Hindsight 가 매 턴 붙이던 한 줄(`N Hindsight pages cover this project: search them ...`)과 같은 역할이다.
+3. **붙일 것이 없을 때:** 한 줄 안내 `<memory reminder>` 만 붙인다. 안내는 이 대화에 없는 지난 결정·이유·작업이 필요하면 `context_recall` 다음 `context_read` 를 쓰라고 말하고, 0.9.12 부터는 오래갈 결정·제약을 `context_apply` 로 기록하라는 문장도 담는다(Hermes 는 `alc_recall`, `alc_read`, `alc_remember`). Hindsight 가 매 턴 붙이던 한 줄(`N Hindsight pages cover this project: search them ...`)과 같은 역할이다.
 
 세션 안의 기억은 세 가지로 쓰인다.
 

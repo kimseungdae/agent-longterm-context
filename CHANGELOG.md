@@ -2,24 +2,72 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
-## [Unreleased]
+## [0.9.12] — 2026-12-24
 
 ### Recording under Claude Code's default settings
 
 Claude Code shows the model only the names of MCP tools and loads a definition when the model asks for it. In v0.9.11 the model then often recorded nothing or only wrote its own file memory ([measured](bench/perf/results/state-tools-default/results.md)).
 
-- **Server instructions** say to load the definitions first, which of `context_apply`, `context_log` and `context_probe` is for what, to record here even when the content is also saved elsewhere, and that a branch of the store is not a git branch (+94 tokens).
-- **First prompt of a session:** the hook output ends with one line asking to record lasting decisions, constraints, corrections, preferences and goals (at most 60 tokens). It is there when no memory was attached too, stands outside the past-record tags, and stays when the 9,500-character cap cuts the ledger. A session that has received only this line still gets the full recall at its next prompt.
-- **Later prompts:** the one-line reminder has one more sentence saying the same (at most 30 tokens). A later prompt that attaches memory does not get it, as before with the reminder.
-- `recall.reminder: false` and `--no-reminder` turn off both hook texts. No new settings.
-- Token counts above are this project's estimate. Haiku 5.5 and Sonnet 5.5 count 106, 75 and about 41.
+- **Server instructions** (+106 tokens) say to load the definitions first, which of `context_apply`, `context_log` and `context_probe` is for what, to record here even when the content is also saved elsewhere, and that a branch of the store is not a git branch.
+- **First prompt of a session** (+75 tokens): the hook output ends with one line asking to record lasting decisions, constraints, corrections, preferences and goals. It is there when no memory was attached too, stands outside the past-record tags, and stays when the 9,500-character cap cuts the ledger. A session that has received only this line still gets the full recall at its next prompt.
+- **Later prompts** (about +41 tokens): the one-line reminder has one more sentence saying the same. A later prompt that attaches memory does not get it, as before with the reminder.
+- `recall.reminder: false` and `--no-reminder` turn off both hook texts. No new settings. **If you use only the hook and have not connected the MCP server, set `"reminder": false`**: the line names a tool the model does not have.
+- The token counts are those of Haiku 5.5 and Sonnet 5.5. This project's own estimate is lower: 94, at most 60 and at most 30.
 
-On the 58 situations used to choose the wording, correct recordings went from 58 to 71 of 80 ([report](bench/perf/results/state-tools-default/stage2/report.md)). That is not a confirmation; new situations are still to be run.
+### Measured (2026-12-23 to 24)
+
+Criteria were registered before the first run ([plan](bench/perf/results/state-tools-default/plan-3.md), [results](bench/perf/results/state-tools-default/results-3.md)). Tests are exact McNemar on the same situation or question and run.
+
+**Recording: passed.** 60 new situations, written by a separate AI agent that had seen neither the wording nor any result, each run once as a first and once as a later message on Haiku 5.5 and Sonnet 5.5 with Claude Code's default settings (480 runs).
+
+| | v0.9.11 | v0.9.12 |
+|---|---:|---:|
+| Recorded correctly what had to be recorded (144) | 43 (29.9%) | **120 (83.3%)**, p < 0.001 |
+| First / later message (72 each) | 19 / 24 | 68 / 52 |
+| Later message, Haiku / Sonnet (36 each) | 9 / 15 | 21 / 31 |
+| Recorded something where nothing should be (96) | 0 | 0 |
+| Input tokens per run (with cache), something / nothing to record | 58,092 / 28,434 | 81,623 / 30,441 |
+
+**Accuracy: the token limit was missed.** LongMemEval-S, all 500 questions, the shipped hook command with its defaults, definitions loaded on demand, all eight memory tools allowed, Haiku 5.5 answering, Sonnet 5.5 judging, two runs per version; the 30 questions with no answer four more times.
+
+| | v0.9.11 | v0.9.12 |
+|---|---:|---:|
+| Accuracy, run 1 / run 2 | 83.6 / 86.4% | 84.4 / 84.2%, pooled p 0.56 |
+| Input tokens per answer | 19,537 | 20,190 (**+3.3%, over the limit of 3%**; 95% interval −1.6 to +8.5%) |
+| Reached, of 940 | 881 | 878 |
+| No answer in the data, correct of 180 | 156 | 159 |
+| Preference questions, correct of 60 | 34 | 38 |
+| Answers with a new search, of 1,000 | 142 | 166 (p 0.035, not a registered comparison) |
+
+The other three criteria (accuracy, evidence reached, questions with no answer) passed. v0.9.11 scored 85.8 / 87.4% at its release; the runs here were at another time and allowed more tools, so compare within this table only.
+
+Unfavourable results:
+
+- **An answer reads 3.3% more input tokens, more than the 3% registered as the limit.** The texts are released as they were measured. Their length explains about 209 of the 653 extra tokens; the rest comes from answers that took several turns.
+- **Later messages are still weaker than first ones**, above all on Haiku 5.5: 21 of 36.
+- When there is something to record, a run reads about 40% more tokens, because recording takes more turns. With nothing to record it reads 7% more.
+- More answers searched again (142 → 166). The comparison was not registered, but the texts may cause some extra searching.
+- The recording test ran on a candidate that also held the branch notice described below. No notice appeared in that test, but it was not run again on the released code.
+- Most of the situations do not ask for a record, so **these are not rates of real conversations**.
+- Models were run only in Claude Code 2.1.356, not in Codex, Hermes or Pi.
+
+### Tried and left out
+
+- **A notice about conflicting decisions in a branch.** When the model added an item on a topic that already had one, the answer of `context_apply` pointed it out. In 20 new situations both decisions were left in 12 of 80 runs, against 25 with the texts alone (p 0.007) and 26 in v0.9.11. It missed a registered criterion: in situations where both decisions hold, 2 runs got worse and 1 was allowed. No notice had appeared in either run, but the criterion was fixed beforehand, so the code was taken out ([results](bench/perf/results/state-tools-default/results-3.md)).
+
+### Fixed
+
+- `docs/overview/render.sh` said it had made the PDF on Windows (Git Bash) when it had not. It now finds Chrome and Edge there, checks that a PDF was made before replacing the old one, and otherwise ends with an error and keeps the old file.
 
 ### Corrected
 
 - **The numbers on 120 real Korean prompts in 0.9.11 were measured under a wrong condition.** The replay let the rule that drops repeated template lines see messages written after the prompt, which a real hook cannot. Measured again with only earlier messages and judged anew: 23.0% of attached units relevant with the gate off (published: 24.4%), 23.5% in v0.9.10 (26.1%), 23.6% in v0.9.11 (26.3%). Of 149 relevant units v0.9.10 lost 16 and v0.9.11 12 (published: 16 and 11 of 156), all 12 still named in the hint line (published: 10 of 11). On later prompts v0.9.11 loses 2 of 32 relevant units (published: 4 of 24).
 - Both decisions stand under the same criteria: the gate stays on by default and keeps the newest value. But the gate's gain in precision is now 0.6 points (95% interval -0.4 to 1.7), so it is not shown to raise precision on these prompts; it attaches 5.3% fewer characters. The code does not change ([results](bench/perf/results/gate-default/README.md)).
+
+### Bench
+
+- `bench/state-tools/run.mjs`: `--setups` runs the situations with Claude Code's own system prompt and tool search, also with the skill installed or as a later message; `--sets` picks the new sets 3 to 5 (112 situations); `--no-branch` and `--now`. Reports: `loading-report.mjs`, `confirm-report.mjs`, `conflict-report.mjs`, `holdout-report.mjs`.
+- `bench/longmemeval/run.mjs --all-tools` allows all eight memory tools while answering. `bench/perf/tool-def-tokens.mjs --always` counts tokens when named tools are always loaded.
 
 ## [0.9.11] — 2026-12-23
 

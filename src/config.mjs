@@ -7,8 +7,8 @@
 //   firstPromptOnly: 자동 회상 전용. 기본 true. 세션(훅 JSON 의 session_id)마다 회상 결과를 처음 붙인 한 번만 붙인다. false 면 매 프롬프트 회상.
 //   laterMinWeight, laterBudget: 자동 회상 전용. 기본 10, 8000. firstPromptOnly 일 때 이후 프롬프트도 다시 검색해, 이 대화에 없고
 //     아직 붙이지 않은 기억의 가중치가 laterMinWeight 이상이면 laterBudget 으로 붙인다. laterBudget 0 이면 다시 검색하지 않는다.
-//   reminder: 자동 회상 전용. 기본 true. 이후 프롬프트에 붙일 기억이 없으면 기억 도구를 쓰라는 한 줄 안내를 붙인다.
-//   minWeight: 자동 회상 전용. 가장 잘 맞은 원문의 드문 낱말 가중치 합(signal.bestWeight)이 이보다 낮으면 아무것도 붙이지 않는다.
+//   reminder: 자동 회상 전용. 기본 true. 이후 프롬프트에 붙일 기억이 없으면 기억 도구를 쓰라는 한 줄 안내를, 첫 프롬프트에는 기억이 있든 없든 기록 안내 한 줄을 붙인다.
+//   minWeight: 자동 회상 전용. 가장 잘 맞은 원문의 드문 낱말 가중치 합(signal.bestWeight)이 이보다 낮으면 기억을 붙이지 않는다(reminder 의 안내는 붙는다).
 //   maxChars: 자동 회상 전용. 기본 9500, 0 이면 없음. 붙일 글 전체의 글자 상한. Claude Code 는 훅 출력이 10,000자를 넘으면
 //     파일로 빼고 앞 2KB 미리보기만 대화에 넣는다(2026-12-09 실측). 넘으면 예산을 줄여 다시 조립한다.
 //   gate: 자동 회상 전용. 기본 true. 정밀도 게이트: 질의의 드문 내용 낱말(희귀도 가중치 minTermWeight 이상, 한국어 활용형 제외)을

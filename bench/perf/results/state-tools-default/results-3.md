@@ -76,11 +76,11 @@
 
 **CHANGELOG.** 지금의 `[Unreleased]` 절에서 마지막 문단("On the 58 situations…")을 다음으로 바꿉니다.
 
-> On 60 new situations, written by someone else and run once as a first and once as a later message on Haiku 5.5 and Sonnet 5.5 (480 runs), what had to be recorded was recorded correctly in **120 of 144 runs, against 43 of 144** with v0.9.11 (83.3% and 29.9%, p < 0.001). Nothing was recorded in the 96 runs per version where nothing should be. Later messages are still weaker (52 of 72) than first ones (68 of 72). The situations mostly do not ask for a record, so these are not rates of real conversations.
+> On 60 new situations, written by a separate AI agent that had seen neither the wording nor any result, and run once as a first and once as a later message on Haiku 5.5 and Sonnet 5.5 (480 runs), what had to be recorded was recorded correctly in **120 of 144 runs, against 43 of 144** with v0.9.11 (83.3% and 29.9%, p < 0.001). Nothing was recorded in the 96 runs per version where nothing should be. Later messages are still weaker (52 of 72) than first ones (68 of 72). The situations mostly do not ask for a record, so these are not rates of real conversations.
 >
 > Cost: Haiku 5.5 and Sonnet 5.5 count 106 more tokens for the server instructions, 75 for the first prompt and about 41 for a later reminder. On LongMemEval-S an answer reads 3.3% more input tokens (95% interval −1.6 to +8.5%), **which missed the registered limit of 3%**; accuracy (85.0% and 84.3%, p 0.56), evidence reached and questions with no answer stayed within their limits. [Results](bench/perf/results/state-tools-default/results-3.md).
 
-> 다른 사람이 새로 쓴 상황 60개를 Haiku 5.5와 Sonnet 5.5에서 첫 질문과 이후 질문으로 한 번씩 실행했습니다(480회). 기록해야 하는 내용을 제대로 기록한 실행은 v0.9.11이 **144회 중 43회, 이번 버전이 120회**입니다(29.9%와 83.3%, p < 0.001). 기록하면 안 되는 상황에서는 두 버전 모두 96회 중 한 번도 기록하지 않았습니다. 이후 질문(72회 중 52회)은 첫 질문(72회 중 68회)보다 아직 약합니다. 상황 대부분이 기록을 직접 부탁하지 않으므로, 실제 대화의 비율은 아닙니다.
+> 문구와 결과를 보지 않은 별도의 AI 에이전트가 새로 쓴 상황 60개를 Haiku 5.5와 Sonnet 5.5에서 첫 질문과 이후 질문으로 한 번씩 실행했습니다(480회). 기록해야 하는 내용을 제대로 기록한 실행은 v0.9.11이 **144회 중 43회, 이번 버전이 120회**입니다(29.9%와 83.3%, p < 0.001). 기록하면 안 되는 상황에서는 두 버전 모두 96회 중 한 번도 기록하지 않았습니다. 이후 질문(72회 중 52회)은 첫 질문(72회 중 68회)보다 아직 약합니다. 상황 대부분이 기록을 직접 부탁하지 않으므로, 실제 대화의 비율은 아닙니다.
 >
 > 비용: Haiku 5.5와 Sonnet 5.5가 센 값으로 서버 안내문 106토큰, 첫 질문 75토큰, 이후 질문의 안내 약 41토큰이 늘어납니다. LongMemEval-S에서 답변당 입력 토큰은 3.3% 늘어(95% 구간 −1.6~+8.5%) **미리 정한 한도 3%를 넘었습니다**. 정답률(85.0%와 84.3%, p 0.56), 근거를 모두 본 비율, 답이 없는 문항은 한도 안이었습니다. [결과](bench/perf/results/state-tools-default/results-3.md).
 
