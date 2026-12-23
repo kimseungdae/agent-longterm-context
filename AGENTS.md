@@ -113,7 +113,7 @@
 | `UPDATE` | `id` `certainty` + `subject`/`body`/`kind` 중 하나 이상 | 새 버전 생성, 같은 분기의 이전 버전은 `superseded`. main 항목에 `branch` 를 주면 그 분기 안에서만 대체 |
 | `CONFIRM` | `id` | `inferred` → `confirmed` |
 | `REJECT` | `reason` + (`id` 또는 `branch`) | 항목 기각, 또는 분기 폐기(분기 항목 모두 `rejected`) |
-| `LINK` | `from` `to` `rel` | 관계: `causes` `depends_on` `supports` `contradicts` `related`. `replaces` 는 관계가 아니라 이미 ADD 한 `from` 을 `to` 의 새 버전으로 만든다(UPDATE 와 같은 결과). 분기에 `ADD` 할 때 응답의 `Note:` 가 이 호출을 알려 준다 |
+| `LINK` | `from` `to` `rel` | 관계: `causes` `depends_on` `supports` `contradicts` `related` |
 | `BRANCH` | `branch` | main 에서 대안 분기(이 저장소 안의 분기이며 git 브랜치가 아니다) |
 | `MERGE` | `branch` | 분기 항목을 main 에 새 버전으로 합침. 대체되던 main 항목은 `superseded`, 분기 항목은 `merged`. 분기 이후 main 쪽이 바뀌었으면 충돌 오류 |
 
