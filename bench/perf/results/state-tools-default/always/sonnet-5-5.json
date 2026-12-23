@@ -1,0 +1,107 @@
+{
+ "model": "claude-sonnet-5-5",
+ "always": [
+  "context_apply",
+  "context_state"
+ ],
+ "rows": [
+  {
+   "condition": "default (names only)",
+   "kind": "quiet",
+   "input": 28240,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default (names only)",
+   "kind": "quiet",
+   "input": 28240,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default (names only)",
+   "kind": "use",
+   "input": 28260,
+   "used": [
+    "ToolSearch",
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default (names only)",
+   "kind": "use",
+   "input": 28260,
+   "used": [
+    "ToolSearch",
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "_meta on context_apply, context_state",
+   "kind": "quiet",
+   "input": 30518,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "_meta on context_apply, context_state",
+   "kind": "quiet",
+   "input": 30518,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "_meta on context_apply, context_state",
+   "kind": "use",
+   "input": 30538,
+   "used": [
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "_meta on context_apply, context_state",
+   "kind": "use",
+   "input": 30538,
+   "used": [
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "alwaysLoad on the server (all 8)",
+   "kind": "quiet",
+   "input": 33712,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "alwaysLoad on the server (all 8)",
+   "kind": "quiet",
+   "input": 33712,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "alwaysLoad on the server (all 8)",
+   "kind": "use",
+   "input": 33732,
+   "used": [
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "alwaysLoad on the server (all 8)",
+   "kind": "use",
+   "input": 33732,
+   "used": [
+    "context_state"
+   ],
+   "version": "2.1.356"
+  }
+ ]
+}

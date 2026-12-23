@@ -72,3 +72,6 @@ export function alcCli(home, args, input, extra = {}) {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'alc.mjs'), ...args], { env, input, encoding: 'utf8' });
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
+
+/** 붙인 기억이 없는 첫 프롬프트의 훅 출력: 기록 안내 한 줄뿐 */
+export const RECORD_NOTE_ONLY = /^[^<\n]*context_apply[^<\n]*\n$/;

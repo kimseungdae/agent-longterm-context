@@ -4,6 +4,18 @@ All notable changes to this project. Every benchmark number below comes from a r
 
 ## [Unreleased]
 
+### Recording under Claude Code's default settings
+
+Claude Code shows the model only the names of MCP tools and loads a definition when the model asks for it. In v0.9.11 the model then often recorded nothing or only wrote its own file memory ([measured](bench/perf/results/state-tools-default/results.md)).
+
+- **Server instructions** say to load the definitions first, which of `context_apply`, `context_log` and `context_probe` is for what, to record here even when the content is also saved elsewhere, and that a branch of the store is not a git branch (+94 tokens).
+- **First prompt of a session:** the hook output ends with one line asking to record lasting decisions, constraints, corrections, preferences and goals (at most 60 tokens). It is there when no memory was attached too, stands outside the past-record tags, and stays when the 9,500-character cap cuts the ledger. A session that has received only this line still gets the full recall at its next prompt.
+- **Later prompts:** the one-line reminder has one more sentence saying the same (at most 30 tokens). A later prompt that attaches memory does not get it, as before with the reminder.
+- `recall.reminder: false` and `--no-reminder` turn off both hook texts. No new settings.
+- Token counts above are this project's estimate. Haiku 5.5 and Sonnet 5.5 count 106, 75 and about 41.
+
+On the 58 situations used to choose the wording, correct recordings went from 58 to 71 of 80 ([report](bench/perf/results/state-tools-default/stage2/report.md)). That is not a confirmation; new situations are still to be run.
+
 ### Corrected
 
 - **The numbers on 120 real Korean prompts in 0.9.11 were measured under a wrong condition.** The replay let the rule that drops repeated template lines see messages written after the prompt, which a real hook cannot. Measured again with only earlier messages and judged anew: 23.0% of attached units relevant with the gate off (published: 24.4%), 23.5% in v0.9.10 (26.1%), 23.6% in v0.9.11 (26.3%). Of 149 relevant units v0.9.10 lost 16 and v0.9.11 12 (published: 16 and 11 of 156), all 12 still named in the hint line (published: 10 of 11). On later prompts v0.9.11 loses 2 of 32 relevant units (published: 4 of 24).

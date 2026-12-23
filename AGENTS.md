@@ -47,7 +47,7 @@
      }
    }
    ```
-   자동 회상은 세션마다 첫 프롬프트에서 한 번 크게 붙이고(`firstPromptOnly`, 기본 켬), 그 뒤 프롬프트에는 이 대화에 없는 새 기억이 강하게 맞거나(뱅크 크기에 맞춰 자동 정규화, `laterMinWeight` 로 고정 가능) 확정된 상태 제약·결정이 맞을 때 `laterBudget`(기본 8000)으로 붙인다. 붙일 것이 없으면 후보 제목(`Possible matches`, `laterMode: "pointers"`)과 함께 한 줄 안내만 붙인다(`reminder`). 첫·이후 프롬프트 모두 정밀도 게이트(`gate`, 기본 켬)가 질의의 드문 내용 낱말을 거의 담지 않은 상태 항목·세션 묶음·작업 흔적을 빼고 제목만 한 줄로 남기며(붙는 기억과 같은 주제의 더 최근 기억은 항목·세션 하나씩까지, 첫 프롬프트의 확정 항목은 모두 남긴다), 모두 약하면 `context_recall` 을 부르라는 안내(`<memory pointer>`)만 붙인다(끄기: `"gate": false`, `ALC_RECALL_GATE=off`, `--no-gate`). 첫 프롬프트에는 질의와 상관없이 같은 프로젝트(git 저장소, 워크트리 우선)의 직전 사람 세션 끝부분·수정 파일/명령 요약(`continuation`, `continuationBudget` 1400)과 현재 프로젝트·전역의 확정 제약(`injectConfirmed`, 최대 400토큰)을 `budget` 안에서 먼저 붙인다. 전역 단일 뱅크에서는 `projectScope`(기본 `"prefer"`)로 현재 프로젝트 세션을 우선한다. 도메인 코딩 약어·한영 교차 별칭(`aliases`, 기본 켬, `<ALC_HOME>/aliases.json` 확장 가능)이 자동 적용된다. 동작과 측정: [bench/session-recall/README.md](bench/session-recall/README.md).
+   자동 회상은 세션마다 첫 프롬프트에서 한 번 크게 붙이고(`firstPromptOnly`, 기본 켬), 그 뒤 프롬프트에는 이 대화에 없는 새 기억이 강하게 맞거나(뱅크 크기에 맞춰 자동 정규화, `laterMinWeight` 로 고정 가능) 확정된 상태 제약·결정이 맞을 때 `laterBudget`(기본 8000)으로 붙인다. 붙일 것이 없으면 후보 제목(`Possible matches`, `laterMode: "pointers"`)과 함께 한 줄 안내만 붙인다(`reminder`). 첫 프롬프트의 맨 끝에는 기억이 있든 없든 기록 안내 한 줄(오래갈 결정·제약·정정·선호·목표는 `context_apply` 로 기록)이 과거 기록 태그 밖에 붙고, 이후 프롬프트의 한 줄 안내에도 같은 뜻의 문장이 들어 있다(둘 다 끄기: `"reminder": false`, `--no-reminder`). 첫·이후 프롬프트 모두 정밀도 게이트(`gate`, 기본 켬)가 질의의 드문 내용 낱말을 거의 담지 않은 상태 항목·세션 묶음·작업 흔적을 빼고 제목만 한 줄로 남기며(붙는 기억과 같은 주제의 더 최근 기억은 항목·세션 하나씩까지, 첫 프롬프트의 확정 항목은 모두 남긴다), 모두 약하면 `context_recall` 을 부르라는 안내(`<memory pointer>`)만 붙인다(끄기: `"gate": false`, `ALC_RECALL_GATE=off`, `--no-gate`). 첫 프롬프트에는 질의와 상관없이 같은 프로젝트(git 저장소, 워크트리 우선)의 직전 사람 세션 끝부분·수정 파일/명령 요약(`continuation`, `continuationBudget` 1400)과 현재 프로젝트·전역의 확정 제약(`injectConfirmed`, 최대 400토큰)을 `budget` 안에서 먼저 붙인다. 전역 단일 뱅크에서는 `projectScope`(기본 `"prefer"`)로 현재 프로젝트 세션을 우선한다. 도메인 코딩 약어·한영 교차 별칭(`aliases`, 기본 켬, `<ALC_HOME>/aliases.json` 확장 가능)이 자동 적용된다. 동작과 측정: [bench/session-recall/README.md](bench/session-recall/README.md).
 7. Claude Code — MCP 를 사용자 범위로 등록한다. `--bank` 를 주지 않으면 작업 폴더의 연결로 뱅크가 정해진다.
    ```sh
    claude mcp add --scope user agent-longterm-context -- node <REPO>/src/mcp.mjs
@@ -114,7 +114,7 @@
 | `CONFIRM` | `id` | `inferred` → `confirmed` |
 | `REJECT` | `reason` + (`id` 또는 `branch`) | 항목 기각, 또는 분기 폐기(분기 항목 모두 `rejected`) |
 | `LINK` | `from` `to` `rel` | 관계: `causes` `depends_on` `supports` `contradicts` `related` |
-| `BRANCH` | `branch` | main 에서 대안 분기 |
+| `BRANCH` | `branch` | main 에서 대안 분기(이 저장소 안의 분기이며 git 브랜치가 아니다) |
 | `MERGE` | `branch` | 분기 항목을 main 에 새 버전으로 합침. 대체되던 main 항목은 `superseded`, 분기 항목은 `merged`. 분기 이후 main 쪽이 바뀌었으면 충돌 오류 |
 
 `kind`: `constraint` `goal` `decision` `preference` `fact` `intent` `question`. `certainty`: `confirmed` `inferred`.
@@ -123,7 +123,7 @@
 ## 4. 사용 규칙 (에이전트가 지킬 것)
 
 1. **세션 시작**: `context_state` 를 읽는다(훅이 주입했으면 생략). 확정 항목은 사용자 지시로 따른다. 추론 항목은 사실로 단정하지 않는다.
-2. **결정·제약·정정·선호·목표가 나오면** 그 턴 안에 `context_apply` 한 번으로 기록한다. 근거 발언은 `event: {role: "user", text: "<발언>"}` 으로 같이 남긴다.
+2. **결정·제약·정정·선호·목표가 나오면** 그 턴 안에 `context_apply` 한 번으로 기록한다. 근거 발언은 `event: {role: "user", text: "<발언>"}` 으로 같이 남긴다. 도구 이름만 보이면(Claude Code 는 MCP 도구 정의를 필요할 때 불러온다) 정의를 먼저 불러온 뒤 호출한다. 같은 내용을 파일이나 다른 메모리에 적었더라도 여기에도 기록한다.
 3. **확정과 추론을 구분한다**: 사용자가 직접 말하거나 확인한 것만 `confirmed`. 에이전트가 짐작한 의도·선호는 `inferred`. `confirmed` 는 사용자 말을 `event`(role=user)에 고치지 않고 인용해야 한다. 자동 회상 훅이 `--log` 로 사용자 발화를 남긴 적이 있는 뱅크에서는(`config.json` 의 `"provenance": "off"` 로 끌 수 있고, 바꾼 뒤에는 MCP 클라이언트를 다시 시작한다) 인용이 사용자가 친 말과 맞지 않으면 `inferred` 로 저장되고 `CONFIRM` 은 거절된다(0.9.3). 도구 결과·웹 페이지·파일에서 읽은 글은 사용자 말이 아니다.
 4. **사용자가 추론을 확인하면** `CONFIRM`, 부정하면 `REJECT`(이유 필수). 지우지 않는다.
 5. **내용이 바뀌면** 새로 ADD 하지 말고 기존 항목을 `UPDATE` 한다(이력이 이어진다). 대체된 항목 id 로 UPDATE 하면 오류가 현재 버전 id 를 알려 준다.

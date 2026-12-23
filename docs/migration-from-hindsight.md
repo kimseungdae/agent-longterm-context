@@ -78,7 +78,7 @@ Hindsight 의 Claude Code 훅(`claude-hook.js`)도 프롬프트마다 실행되�
 | 설정 (`<ALC_HOME>/config.json` 의 `recall`) | 기본 | 뜻 |
 |---|---|---|
 | `firstPromptOnly` | `true` | `false` 면 매 프롬프트 회상한다(0.3.0 의 동작). CLI `--every-prompt` 도 같다 |
-| `reminder` | `true` | `false` 면 이후 프롬프트에 붙일 기억이 없을 때 아무것도 붙이지 않는다. CLI `--no-reminder` 도 같다 |
+| `reminder` | `true` | `false` 면 첫 프롬프트의 기록 안내 한 줄을 붙이지 않고, 이후 프롬프트에 붙일 기억이 없을 때 아무것도 붙이지 않는다. CLI `--no-reminder` 도 같다 |
 | `laterMinWeight` | `10` | 이후 프롬프트에 새 기억을 붙이는 가중치 기준. CLI `--later-min-weight` |
 | `laterBudget` | `8000` | 이후 프롬프트에 붙이는 예산. `0` 이면 이후 프롬프트는 다시 검색하지 않는다(안내만). CLI `--later-budget` |
 

@@ -76,6 +76,9 @@ const { values: opt } = parseArgs({
     // --tool-search: the answering call gets the ToolSearch tool instead of no built-in tool, so Claude Code sends the names of the
     // memory tools only and loads a definition when the model asks for it (its default behaviour). Off: every definition on every turn.
     'tool-search': { type: 'boolean', default: false },
+    // --all-tools: the answering call may use all eight memory tools, as in real use. Off: only context_recall and context_read, and a call
+    // that wants to record is refused. The bank belongs to one question of one run and is deleted after it, so a record reaches no other answer.
+    'all-tools': { type: 'boolean', default: false },
   },
 });
 const ALC_CONFIG = opt['alc-config'] === undefined ? null : JSON.parse(opt['alc-config']);
@@ -135,6 +138,15 @@ function hookContext(q, home) {
   if (r.status !== 0) throw new Error(`auto-recall failed: ${r.stderr.slice(0, 500)}`);
   return r.stdout;
 }
+/**
+ * The hook output without its last line about recording (candidates after v0.9.11), and that line. In Claude Code the line stands after the closing
+ * tag of the past records, so it must not get inside the <memory ledger> tag this runner puts around the output. Older versions have no such line.
+ */
+function splitNote(/** @type {string} */ out) {
+  const m = /(?:^|\n)([^<\n]*\bcontext_apply\b[^<\n]*)\n$/.exec(out);
+  return m ? { ledger: out.slice(0, out.length - m[1].length - 1), note: m[1] } : { ledger: out, note: '' };
+}
+const MEMORY_TOOLS = ['context_recall', 'context_read', ...(opt['all-tools'] ? ['context_state', 'context_apply', 'context_log', 'context_history', 'context_probe', 'context_diff'] : [])];
 const REMINDER = `Past context for this session was attached at its first prompt (bank=${BANK}). For earlier decisions, reasons, or work that is not in this conversation, call context_recall, then context_read on the hits.`;
 
 /** --reader codex: run the same system text and user message through `codex exec`; shaped like the claude -p result. */
@@ -174,18 +186,18 @@ function reachOf(answerIds, hookText, lines) {
       if (b.type !== 'tool_result') continue;
       const u = uses.get(b.tool_use_id);
       const name = String(u?.name ?? '').replace(/^mcp__alc__/, '');
-      const src = name === 'ToolSearch' ? 'toolsearch' : name === 'context_read' ? 'read' : u?.input?.resume !== undefined ? 'resume' : 'recall';
+      const src = name === 'ToolSearch' ? 'toolsearch' : name === 'context_read' ? 'read' : name !== 'context_recall' ? 'other' : u?.input?.resume !== undefined ? 'resume' : 'recall';
       const text = typeof b.content === 'string' ? b.content : (b.content ?? []).map((/** @type {any} */ x) => x.text ?? '').join('');
       if (src === 'toolsearch') {
         const loaded = (Array.isArray(b.content) ? b.content : []).filter((/** @type {any} */ x) => x.type === 'tool_reference').map((/** @type {any} */ x) => String(x.tool_name).replace(/^mcp__alc__/, ''));
         seq.push({ tool: src, loaded, error: b.is_error === true || undefined });
         continue;
       }
-      seq.push({ tool: src, chars: text.length, error: b.is_error === true || undefined, new_evidence: mark(text, src) });
+      seq.push({ tool: src, name: src === 'other' ? name : undefined, chars: text.length, error: b.is_error === true || undefined, new_evidence: mark(text, src) });
     }
   }
   const complete = answerIds.length === 0 ? null : answerIds.every((id) => seen.has(id));
-  const sources = { hook: 0, resume: 0, recall: 0, read: 0 };
+  const sources = { hook: 0, resume: 0, recall: 0, read: 0, ...(opt['all-tools'] ? { other: 0 } : {}) };
   for (const s of seen.values()) sources[/** @type {'hook'} */ (s)]++;
   return { evidence_n: answerIds.length, reach_n: seen.size, reach_complete: complete, reach_by: complete ? [...seen.values()].at(-1) ?? 'hook' : null, reach_sources: sources, tool_seq: seq, tool_errors: seq.filter((x) => x.error).length };
 }
@@ -272,7 +284,7 @@ async function answer(q, home, answerIds) {
   if (opt.mode === 'alc' || opt.mode === 'auto' || opt.mode === 'later') {
     const mcp = { mcpServers: { alc: { type: 'stdio', command: process.execPath, args: [path.join(ROOT, 'src/mcp.mjs'), '--bank', BANK], env: { ALC_HOME: home, ALC_NOW: lmeDate(date), ALC_TZ: 'UTC', ALC_TELEMETRY: 'on' } } } };
     const ask = (a, input) => (opt.reader === 'codex' ? codexAnswer(a, input, { home, now: lmeDate(date), bank: BANK }) : claude(a, input, opt.trace));
-    const args = [...ANSWER_ARGS, '--model', opt.model, '--max-turns', opt['max-turns'], '--max-budget-usd', opt['max-usd'], '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__alc__context_recall', 'mcp__alc__context_read', ...(opt['tool-search'] ? ['ToolSearch'] : [])];
+    const args = [...ANSWER_ARGS, '--model', opt.model, '--max-turns', opt['max-turns'], '--max-budget-usd', opt['max-usd'], '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', ...MEMORY_TOOLS.map((t) => `mcp__alc__${t}`), ...(opt['tool-search'] ? ['ToolSearch'] : [])];
     if (opt.mode === 'alc') return { ...(await ask([...args, '--system-prompt', ALC_SYSTEM(date)], `Question: ${q.question}`)), auto_tokens: 0 };
     if (opt.mode === 'later') {
       const { weight, hits: lh } = laterContext(q, home);
@@ -280,18 +292,18 @@ async function answer(q, home, answerIds) {
       if (lh) return { ...(await ask([...args, '--system-prompt', AUTO_SYSTEM(date)], `Question: ${q.question}\n\n<memory ledger>\n${lh}\n</memory ledger>`)), ...extra };
       return { ...(await ask([...args, '--system-prompt', REMINDER_SYSTEM(date)], `Question: ${q.question}\n\n<memory reminder>${REMINDER}</memory reminder>`)), ...extra };
     }
-    const hits = opt.hook ? hookContext(q, home) : autoContext(q, home);
+    const { ledger: hits, note } = opt.hook ? splitNote(hookContext(q, home)) : { ledger: autoContext(q, home), note: '' };
     // Same test as retrieval.mjs "evidence complete": every has_answer turn is printed in the attached ledger.
     const shown = new Set([...hits.matchAll(/^[▶-] ev#(\d+) /gm)].map((m) => Number(m[1])));
     const complete = answerIds.length === 0 ? null : answerIds.every((id) => shown.has(id));
-    const res = await ask([...args, '--system-prompt', AUTO_SYSTEM(date)], `Question: ${q.question}\n\n<memory ledger>\n${hits}\n</memory ledger>`);
+    const res = await ask([...args, '--system-prompt', AUTO_SYSTEM(date)], `Question: ${q.question}\n\n<memory ledger>\n${hits}\n</memory ledger>${note && `\n${note}`}`);
     const reach = opt.trace ? reachOf(answerIds, hits, res.trace ?? []) : undefined;
     if (reach && opt['tool-search']) {
       const u = (res.trace ?? []).find((/** @type {any} */ l) => l.type === 'assistant' && l.message?.usage)?.message.usage;
       Object.assign(reach, { first_turn_input: u ? u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) : null });
     }
     delete res.trace;
-    return { ...res, reach, auto_tokens: estimateTokens(hits), auto_chars: hits.length, auto_complete: complete, hook_resume_key: opt.hook ? /resume="[0-9a-f]{10}"/.test(hits) : undefined };
+    return { ...res, reach, auto_tokens: estimateTokens(hits), auto_chars: hits.length, record_note: note !== '' || undefined, auto_complete: complete, hook_resume_key: opt.hook ? /resume="[0-9a-f]{10}"/.test(hits) : undefined };
   }
   const transcript = q.haystack_sessions
     .map((s, i) => `### Session ${i + 1} (${q.haystack_dates[i]})\n${s.map((t) => `${t.role}: ${t.content}`).join('\n')}`)
@@ -327,6 +339,8 @@ function toolCalls(home) {
     recallResume: recall.filter((r) => r.resume === true).length,
     firstRecallQueries: recall.length ? recall[0].queries : null,
     read: rows.filter((r) => r.tool === 'context_read').length,
+    write: Object.fromEntries(['context_apply', 'context_log', 'context_probe'].map((t) => [t, rows.filter((r) => r.tool === t).length])),
+    writeOk: rows.filter((r) => r.ok && ['context_apply', 'context_log', 'context_probe'].includes(r.tool)).length,
   };
 }
 
@@ -383,6 +397,7 @@ async function runOne(q) {
     hook_resume_key: a.hook_resume_key,
     alc_config: opt['alc-config'],
     tool_search: opt['tool-search'] || undefined,
+    ...(opt['all-tools'] ? { all_tools: true, record_note: a.record_note ?? false, write_calls: calls.write, write_calls_ok: calls.writeOk } : {}),
     ...(a.reach ?? {}),
     first_recall_queries: calls.firstRecallQueries,
     read_calls: calls.read,

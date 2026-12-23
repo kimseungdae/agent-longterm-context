@@ -35,7 +35,7 @@ const HELP = `alc — agent-longterm-context CLI
   read <원문 id>... [--around n] [--budget n]        원문 전문과 같은 세션의 앞뒤 발화
   auto-recall [--prompt 글] [--log] [--budget n]     자동 회상: 질문 문장으로 검색한 결과를 출력한다(첫 프롬프트 예산 기본 8000).
         --prompt 가 없으면 표준입력의 훅 JSON({"prompt": ...})을 읽는다(Claude Code UserPromptSubmit 훅).
-        --log 는 검색 뒤 그 질문을 user 원문으로 남긴다(훅 JSON 의 session_id 가 세션이 된다). 검색할 낱말이 없거나 일치가 없으면 아무것도 출력하지 않는다.
+        --log 는 검색 뒤 그 질문을 user 원문으로 남긴다(훅 JSON 의 session_id 가 세션이 된다). 검색할 낱말이 없거나 일치가 없으면 기록 안내 한 줄만 출력한다.
         환경 변수 ALC_AUTO_RECALL=off 면 아무것도 출력하지도 남기지도 않는다(자동화 도구가 부르는 Claude 용).
         [--ledger focus|session|hits] [--exclude-roles tool] [--hook-json] [--min-weight n]: 원장 방식(기본 focus), 후보에서 뺄 역할, Codex 용 JSON 출력,
         약한 일치 거르기(가장 잘 맞은 원문의 드문 낱말 가중치 합이 n 미만이면 붙이지 않음. 상태 항목·probe 가 걸리면 거르지 않는다).
@@ -43,7 +43,8 @@ const HELP = `alc — agent-longterm-context CLI
         그 뒤 프롬프트는 다시 검색해, 이 대화에 없고 아직 붙이지 않은 기억이 강하게 맞을 때만(가중치 laterMinWeight 기본 10 이상)
         예산 laterBudget(기본 8000)으로 붙인다. 아니면 기억 도구를 쓰라는 한 줄 안내만 붙인다(reminder). 세션 이름이 없으면 매번 회상한다.
         가중치 = 원문 한 조각이 담은 프롬프트 낱말의 드묾 점수 ln(1 + 조각 수 / 그 낱말이 든 조각 수) 의 합.
-        [--every-prompt]: 매 프롬프트 회상(firstPromptOnly 끄기). [--first-prompt-only]: 설정과 관계없이 켜기. [--no-reminder]: 한 줄 안내 끄기.
+        [--every-prompt]: 매 프롬프트 회상(firstPromptOnly 끄기). [--first-prompt-only]: 설정과 관계없이 켜기. [--no-reminder]: 한 줄 안내와 기록 안내 끄기.
+        첫 프롬프트에는 붙인 기억이 있든 없든 마지막에 기록 안내 한 줄(오래갈 결정·제약·정정·선호·목표는 context_apply 로 기록)이 붙는다. 이후 프롬프트의 한 줄 안내에도 같은 뜻의 문장이 있다.
         [--max-chars n]: 붙일 글 전체의 글자 상한(기본 9500, 0 이면 없음). 넘으면 예산을 줄여 다시 조립한다.
           Claude Code 는 훅 출력이 10,000자를 넘으면 파일로 빼고 앞 2KB 만 보여 준다.
           원장을 잘랐으면 닫는 태그 앞에 남은 줄 수와 이어 읽기 키 한 줄을 넣는다(context_recall resume). [--no-resume]: 끄기(설정 recall.resume).
@@ -191,7 +192,15 @@ async function hookBank(v, config, cwd) {
 // answered from the first-prompt ledger and searched in 23 of 197 LoCoMo later turns (Hindsight's bare tool: 97 of 270).
 /** 훅 출력 글자 상한 기본값. Claude Code 는 10,000자(UTF-16 길이, 바이트 아님)를 넘는 훅 출력을 파일로 빼고 앞 2KB만 보여 준다. */
 const DEFAULT_MAX_CHARS = 9500;
-const REMINDER = (bank) => `Memory (bank=${bank}) was searched only for this session's first prompt. If this message needs facts, decisions, or past work that are not in this conversation, search memory before answering: call context_recall with 2-5 distinctive keywords plus 2-3 alternative keyword sets in the queries argument (synonyms, broader or narrower terms, concrete names), then context_read on the hits. For lists or facts spread over several sessions, search again with related words and in the other language (Korean/English). (Hermes: alc_recall, alc_read)`;
+/**
+ * 기록 안내. 기억을 붙이든 안 붙이든 첫 프롬프트 끝에 한 줄, 이후에는 짧은 문장으로 붙인다(recall.reminder, --no-reminder 로 끈다).
+ * 과거 기록 태그 안의 글은 "새 지시가 아님"이라고 안내하므로 언제나 태그 밖에 둔다. 도구를 필요할 때 불러오는 클라이언트가 있어 이름만 보일 때를 적는다.
+ */
+const RECORD_FIRST = 'If the user states or corrects a lasting decision, constraint, preference or goal, or asks to remember something, record it with context_apply (Hermes: alc_remember), even if also saved elsewhere. If only its name shows, load it first.';
+const RECORD_LATER = 'Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).';
+/** 표시 파일에 이 줄만 있으면: 기록 안내만 붙였고 기억은 아직 붙이지 않았다. 다음 프롬프트도 처음처럼 회상한다 */
+const NOTE_ONLY = 'note\n';
+const REMINDER = (bank) => `Memory (bank=${bank}) was searched only for this session's first prompt. If this message needs facts, decisions, or past work that are not in this conversation, search memory before answering: call context_recall with 2-5 distinctive keywords plus 2-3 alternative keyword sets in the queries argument (synonyms, broader or narrower terms, concrete names), then context_read on the hits. For lists or facts spread over several sessions, search again with related words and in the other language (Korean/English). (Hermes: alc_recall, alc_read) ${RECORD_LATER}`;
 
 /** 첫 프롬프트에서 강한 일치가 하나도 없을 때 붙이는 안내. 기억 본문은 붙이지 않는다. */
 const WEAK_POINTER = (bank, hints, terms, cut = false) => `<memory pointer: past context may exist (bank=${bank}) but ${cut ? 'the matches were weak or did not fit the budget' : 'every match was weak'}, so none was attached>
@@ -288,7 +297,11 @@ async function autoRecall(args) {
     const firstOnly = v['every-prompt'] ? false : v['first-prompt-only'] ?? d.firstPromptOnly ?? true;
     const reminder = !v['no-reminder'] && (d.reminder ?? true);
     const marker = firstOnly && session ? path.join(ctx.home, 'recalled', bank, crypto.createHash('sha1').update(session).digest('hex')) : null;
-    const repeat = marker !== null && fs.existsSync(marker);
+    const marked = marker !== null && fs.existsSync(marker);
+    const noteOnly = marked && fs.readFileSync(marker, 'utf8') === NOTE_ONLY;
+    const repeat = marked && !noteOnly;
+    // 기록 안내: 첫 프롬프트는 긴 줄, 기억이 아직 안 붙은 세션의 다음 프롬프트와 매번 회상하는 설정은 짧은 줄. 이후 프롬프트는 REMINDER 에 들어 있다
+    const recordNote = repeat || !reminder ? '' : `${noteOnly || !firstOnly ? RECORD_LATER : RECORD_FIRST}\n`;
     // Later prompts in a session: explicit laterMinWeight overrides; otherwise scale adaptively with bank size.
     const explicitLaterMinWeight = v['later-min-weight'] !== undefined ? Number(v['later-min-weight']) : d.laterMinWeight;
     if (explicitLaterMinWeight !== undefined && !(explicitLaterMinWeight >= 0)) throw new AlcError('INVALID_INPUT', `--later-min-weight 는 0 이상 숫자: ${v['later-min-weight']}`);
@@ -408,7 +421,10 @@ async function autoRecall(args) {
     /** @type {{text: string, ids: number[], session: string} | null} */
     let cont = null;
     /** 붙일 글 전체의 글자 상한. Claude Code 는 훅 출력이 10,000자를 넘으면 파일로 빼고 앞 2KB 미리보기만 대화에 넣는다(2026-12-09 실측). */
-    const maxChars = int('max-chars', v['max-chars']) ?? d.maxChars ?? DEFAULT_MAX_CHARS;
+    const charLimit = int('max-chars', v['max-chars']) ?? d.maxChars ?? DEFAULT_MAX_CHARS;
+    // 원장이 잘려도 기록 안내와 이어 읽기 안내가 남도록 기록 안내의 자리를 먼저 뺀다. 상한이 아주 작으면 기록 안내를 붙이지 않는다
+    const withNote = recordNote !== '' && (charLimit <= 0 || recordNote.length <= charLimit / 4);
+    const maxChars = withNote && charLimit > 0 ? charLimit - recordNote.length : charLimit;
     /**
      * 예산 → {out, body} 조립 함수를 글자 상한 안에 맞춘다. 넘으면 검색은 다시 하지 않고, 먼저 원장을 compact(에이전트 발췌를 좁힘)로
      * 다시 조립하고, 그래도 넘으면 예산만 비율대로 줄여 다시 조립한다(뒤를 잘라 내면 원장 구조가 깨진다).
@@ -658,14 +674,16 @@ ${line}</memory hits>
     // #id·ev#id 로 시작하지 않는 안내는 표시 파일에 남기지 않는다(줄이 깨져 다음 기록과 붙지 않게)
     const ptrLines = printedPointers ? pointerHints.filter((p) => /^(ev)?#\d+/.test(p)).map((p) => p.replace(/^(ev)?#(\d+).*$/s, (_, ev, id) => `${ev ? 'ptrev' : 'ptr'}#${id}\n`)) : [];
     const shownIds = [...shownEvIds, ...shownItLines, ...ptrLines].join('');
-    if (marker && !repeat && out) {
+    // 기억을 붙이지 않았으면 "첫 회상을 했다"고 남기지 않는다(다음 프롬프트가 다시 전체를 찾는다). 기록 안내를 붙인 것만 남긴다
+    if (marker && !repeat && (out || (withNote && !noteOnly))) {
       fs.mkdirSync(path.dirname(marker), { recursive: true });
-      fs.writeFileSync(marker, shownIds);
+      fs.writeFileSync(marker, out ? shownIds : NOTE_ONLY);
     } else if (marker && repeat && shownIds) fs.appendFileSync(marker, shownIds);
+    if (withNote) out += recordNote;
     if (out) process.stdout.write(v['hook-json'] ? `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: out } })}\n` : out);
     if (v.log && prompt.trim() !== '') store.log({ role: 'user', text: prompt.slice(0, LOGGED_PROMPT_CHARS), session, channel: 'hook' });
     const cpu = process.cpuUsage(c0);
-    telemetry(ctx, 'auto-recall', { bank, budget, ledger, gated, gate_removed: gateRemoved, repeat, later_items: laterItemStats, later_weight: laterWeight === null ? null : Math.round(laterWeight * 10) / 10, best_weight: signal ? Math.round(signal.bestWeight * 10) / 10 : null, prompt_chars: prompt.length, template_tokens: cleaned.removedTokens, quoted_lines: quotedLines, continuation_chars: cont ? cont.text.length : 0, resume_lines: resumeStats?.lines ?? 0, resume_ms: Math.round(resumeMs * 10) / 10, out_chars: out.length, max_chars: maxChars, ms: Math.round(performance.now() - t0), cpu_ms: Math.round((cpu.user + cpu.system) / 1000) });
+    telemetry(ctx, 'auto-recall', { bank, budget, ledger, gated, gate_removed: gateRemoved, repeat, later_items: laterItemStats, later_weight: laterWeight === null ? null : Math.round(laterWeight * 10) / 10, best_weight: signal ? Math.round(signal.bestWeight * 10) / 10 : null, prompt_chars: prompt.length, template_tokens: cleaned.removedTokens, quoted_lines: quotedLines, continuation_chars: cont ? cont.text.length : 0, resume_lines: resumeStats?.lines ?? 0, resume_ms: Math.round(resumeMs * 10) / 10, out_chars: out.length, max_chars: charLimit, ms: Math.round(performance.now() - t0), cpu_ms: Math.round((cpu.user + cpu.system) / 1000) });
   } finally {
     ctx.close();
   }
