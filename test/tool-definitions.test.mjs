@@ -10,6 +10,8 @@ const LIMITS = new Set(['minLength', 'maxLength', 'minItems', 'maxItems', 'minim
 const FULL = ['context_recall', 'context_read'];
 /** v0.9.10 의 tools/list 결과 @type {any[]} */
 const before = JSON.parse(fs.readFileSync(new URL('./fixtures/tool-definitions-v0.9.10.json', import.meta.url), 'utf8'));
+// 그 뒤에 더한 입력은 하나: LINK 의 rel 값 replaces. 받던 값은 그대로다
+before.find((t) => t.name === 'context_apply').inputSchema.properties.ops.items.oneOf.find((/** @type {any} */ o) => o.properties.op.const === 'LINK').properties.rel.enum.push('replaces');
 
 /** 설명(글)을 빼고, limits 면 제한값도 뺀 사본. properties 의 이름은 그대로 둔다. @param {any} s @param {boolean} limits @returns {any} */
 function shape(s, limits, names = false) {

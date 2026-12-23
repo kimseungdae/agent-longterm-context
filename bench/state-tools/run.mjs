@@ -15,6 +15,7 @@
 //        +later  the situation is the second message of the session: the first asks about something else that is in the bank, and
 //                the session is resumed. Calls, tokens and turns are those of the second message
 //        With an arm written this way the project settings source is on; use a --work folder outside the home folder, or its CLAUDE.md is read too
+//   ... --sets 4                                                                          other situations than the 76 (sets 1 and 2): scenarios-4.mjs
 //   ... --no-branch                                                                       without the 18 situations that speak of a branch
 //   ... --now 2026-12-23T09:00:00.000Z                                                    the time in the bank and the prompt (real shows the model the date of the computer)
 //   node bench/state-tools/run.mjs --score <dir>                                          free: tables from <dir>/runs.jsonl
@@ -34,7 +35,7 @@ const { values: opt } = parseArgs({
   options: {
     arms: { type: 'string' }, models: { type: 'string', default: 'claude-haiku-5-5,claude-sonnet-5-5' }, rounds: { type: 'string', default: '2' },
     out: { type: 'string' }, work: { type: 'string', default: os.tmpdir() }, concurrency: { type: 'string', default: '8' }, ids: { type: 'string' },
-    reference: { type: 'boolean', default: false }, score: { type: 'string' }, setups: { type: 'string' }, 'no-branch': { type: 'boolean', default: false }, now: { type: 'string', default: '2026-12-10T09:00:00.000Z' },
+    reference: { type: 'boolean', default: false }, score: { type: 'string' }, setups: { type: 'string' }, sets: { type: 'string', default: '1,2' }, 'no-branch': { type: 'boolean', default: false }, now: { type: 'string', default: '2026-12-10T09:00:00.000Z' },
   },
 });
 const NOW = opt.now;
@@ -206,7 +207,7 @@ async function paid() {
   const have = new Set(read(file).map(key));
   const ids = opt.ids?.split(',');
   const jobs = [];
-  for (let round = 1; round <= Number(opt.rounds); round++) for (const model of opt.models.split(',')) for (const s of SCENARIOS) for (const arm of arms) if ((!ids || ids.includes(s.id)) && !(opt['no-branch'] && /branch|merge/.test(s.id)) && !have.has(key({ round, model, id: s.id, arm: arm.name }))) jobs.push({ round, model, s, arm });
+  for (let round = 1; round <= Number(opt.rounds); round++) for (const model of opt.models.split(',')) for (const s of SCENARIOS) for (const arm of arms) if ((!ids || ids.includes(s.id)) && opt.sets.split(',').includes(String(s.set ?? 1)) && !(opt['no-branch'] && /branch|merge/.test(s.id)) && !have.has(key({ round, model, id: s.id, arm: arm.name }))) jobs.push({ round, model, s, arm });
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => (!k.startsWith('CLAUDE') && k !== 'AI_AGENT' && !k.startsWith('ALC_')) || k === 'CLAUDE_CONFIG_DIR'));
   const cwd = fs.mkdtempSync(path.join(opt.work, 'alc-state-cwd-'));
   let done = 0;
@@ -258,6 +259,7 @@ async function paid() {
         const c = b.type === 'tool_result' ? tools.find((x) => x.tid === b.tool_use_id) : undefined;
         if (!c) continue;
         if (b.is_error) c.error = typeof b.content === 'string' ? b.content : b.content.map((/** @type {any} */ x) => x.text).join('');
+        else if (c.name === 'context_apply') c.result = typeof b.content === 'string' ? b.content : b.content.map((/** @type {any} */ x) => x.text).join('');
         if (c.name === 'ToolSearch') c.loaded = (Array.isArray(b.content) ? b.content : []).filter((/** @type {any} */ x) => x.type === 'tool_reference').map((/** @type {any} */ x) => x.tool_name.replace(`mcp__${server}__`, ''));
       }
     }
