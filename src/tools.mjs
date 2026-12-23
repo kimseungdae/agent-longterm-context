@@ -90,7 +90,7 @@ const ref = { type: 'string', pattern: '^[A-Za-z0-9_-]{1,32}$', description: 'Na
 const kind = { type: 'string', enum: KINDS, description: 'constraint = a rule to follow, question = still open' };
 const certainty = { type: 'string', enum: CERTAINTIES, description: 'confirmed = the user said or confirmed it, inferred = your guess' };
 const subject = { type: 'string', minLength: 1, maxLength: LIMITS.subject, description: 'Short topic, at most 200 characters' };
-const body = { type: 'string', minLength: 1, maxLength: LIMITS.body, description: 'One or two sentences with conditions, reasons and exceptions' };
+const body = { type: 'string', minLength: 1, maxLength: LIMITS.body, description: 'One or two sentences with conditions, reasons and exceptions, at most 4000 characters. Shorten longer text; the full text goes in event' };
 const eventInput = {
   type: 'object',
   additionalProperties: false,
@@ -113,7 +113,7 @@ const opSchemas = [
   },
   {
     type: 'object', additionalProperties: false, required: ['op', 'id', 'certainty'],
-    properties: { op: { const: 'UPDATE', description: 'Correct or change an item: new version, the old one becomes superseded. With branch, a main item is replaced only inside that branch' }, id: idRef, ...again },
+    properties: { op: { const: 'UPDATE', description: 'Correct or change an item: new version, the old one becomes superseded. To change a main item only inside a branch, UPDATE it with branch; do not ADD a second item there' }, id: idRef, ...again },
   },
   {
     type: 'object', additionalProperties: false, required: ['op', 'id'],
@@ -719,8 +719,8 @@ export const TOOLS = [
       type: 'object', additionalProperties: false,
       properties: {
         bank: bankShort,
-        id: { type: 'integer', minimum: 1, description: 'Existing probe, to add links to' },
-        question: { type: 'string', minLength: 1, maxLength: LIMITS.question, description: 'Required for a new probe' },
+        id: { type: 'integer', minimum: 1, description: 'Existing probe, to add links to: send only items and events with it, not question or note' },
+        question: { type: 'string', minLength: 1, maxLength: LIMITS.question, description: 'For a new probe only (required); leave out with id' },
         note: { type: 'string', minLength: 1, maxLength: LIMITS.note, description: 'What was missing from the state' },
         items: { type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 20, description: 'Item ids with the answer' },
         events: { type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 20, description: 'Raw message ids with the answer' },

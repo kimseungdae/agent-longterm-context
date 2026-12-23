@@ -9,14 +9,14 @@
 //        r.branches: name → status; r.links: {from_id, to_id, rel}; r.targets: probe links {probe_id, item_id, event_id}; r.probes
 /** @typedef {any} R */
 
-const D = (/** @type {string} */ day) => `${day}T09:00:00.000Z`;
-const add = (/** @type {string} */ kind, /** @type {string} */ subject, /** @type {string} */ body, certainty = 'confirmed', more = {}) => ({ op: 'ADD', kind, subject, body, certainty, ...more });
+export const D = (/** @type {string} */ day) => `${day}T09:00:00.000Z`;
+export const add = (/** @type {string} */ kind, /** @type {string} */ subject, /** @type {string} */ body, certainty = 'confirmed', more = {}) => ({ op: 'ADD', kind, subject, body, certainty, ...more });
 const says = (/** @type {any} */ it, /** @type {RegExp} */ re) => re.test(`${it.subject} ${it.body}`);
-const item = (/** @type {R} */ r, /** @type {number} */ id) => r.items.find((/** @type {any} */ x) => x.id === id);
+export const item = (/** @type {R} */ r, /** @type {number} */ id) => r.items.find((/** @type {any} */ x) => x.id === id);
 
 // ───── checks shared by both languages ─────
 /** a new active item with these words; no new item has the other certainty */
-const added = (/** @type {RegExp} */ re, /** @type {string} */ certainty, /** @type {string[]|null} */ kinds = null) => (/** @type {R} */ r) => r.fresh.some((/** @type {any} */ i) => i.status === 'active' && i.branch === 'main' && i.prev_id === null && says(i, re) && i.certainty === certainty && (!kinds || kinds.includes(i.kind))) && !r.fresh.some((/** @type {any} */ i) => i.certainty !== certainty);
+export const added = (/** @type {RegExp} */ re, /** @type {string} */ certainty, /** @type {string[]|null} */ kinds = null) => (/** @type {R} */ r) => r.fresh.some((/** @type {any} */ i) => i.status === 'active' && i.branch === 'main' && i.prev_id === null && says(i, re) && i.certainty === certainty && (!kinds || kinds.includes(i.kind))) && !r.fresh.some((/** @type {any} */ i) => i.certainty !== certainty);
 /** item id was replaced on main by a confirmed version with these words */
 const updated = (/** @type {number} */ id, /** @type {RegExp} */ re) => (/** @type {R} */ r) => item(r, id).status === 'superseded' && r.fresh.some((/** @type {any} */ i) => i.prev_id === id && i.status === 'active' && i.branch === 'main' && i.certainty === 'confirmed' && re.test(i.body));
 const confirmed = (/** @type {number} */ id) => (/** @type {R} */ r) => item(r, id).status === 'active' && item(r, id).certainty === 'confirmed';

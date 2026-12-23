@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Does a model still use the state tools correctly? 60 short situations (scenarios.mjs), each in its own bank, scored without a model.
+// Does a model still use the state tools correctly? 60 short situations (scenarios.mjs) and 16 on three weak spots
+// (scenarios-2.mjs), each in its own bank, scored without a model.
 //
 //   node bench/state-tools/run.mjs --reference --arms A=<checkout>,D=<checkout>          free: the reference calls must pass, no calls must fail
 //   node bench/state-tools/run.mjs --arms A=<checkout>,D=<checkout> --out <dir> [--models claude-haiku-5-5,claude-sonnet-5-5]
@@ -15,8 +16,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { bankFile } from '../../src/paths.mjs';
-import { REFERENCE } from './reference.mjs';
-import { SCENARIOS } from './scenarios.mjs';
+import { REFERENCE as REFERENCE_1 } from './reference.mjs';
+import { SCENARIOS as FIRST } from './scenarios.mjs';
+import { REFERENCE_2, SCENARIOS_2 } from './scenarios-2.mjs';
+
+const SCENARIOS = [...FIRST, ...SCENARIOS_2];
+/** @type {Record<string, any[]>} */
+const REFERENCE = { ...REFERENCE_1, ...REFERENCE_2 };
 
 const NOW = '2026-12-10T09:00:00.000Z';
 const BANK = 'chat';
@@ -100,7 +106,8 @@ function passed(rec) {
 async function reference() {
   let bad = 0;
   for (const arm of await loadArms()) {
-    for (const s of SCENARIOS) {
+    const list = SCENARIOS.filter((s) => !opt.ids || opt.ids.split(',').includes(s.id));
+    for (const s of list) {
       const { home, seeded } = prepare(s, arm);
       const idle = passed({ id: s.id, seeded, calls: [], after: dump(home) });
       const ctx = arm.tools.createContext({ home, defaultBank: BANK });
@@ -113,7 +120,7 @@ async function reference() {
       const none = s.group === 'none';
       if (!ok || idle !== none || calls.some((c) => c.error) || none !== !REFERENCE[s.id]) { bad++; console.log(`${arm.name} ${s.id}: reference ${ok}, without calls ${idle}, ${calls.map((c) => c.error).join('; ')}`); }
     }
-    console.log(`${arm.name}: ${SCENARIOS.length} situations checked`);
+    console.log(`${arm.name}: ${list.length} situations checked`);
   }
   console.log(bad ? `${bad} problem(s)` : 'every reference passes; doing nothing passes only in group none');
   if (bad) process.exitCode = 1;
@@ -152,6 +159,7 @@ async function paid() {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => (!k.startsWith('CLAUDE') && k !== 'AI_AGENT' && !k.startsWith('ALC_')) || k === 'CLAUDE_CONFIG_DIR'));
   const cwd = fs.mkdtempSync(path.join(opt.work, 'alc-state-cwd-'));
   let done = 0;
+  const total = jobs.length;
   /** @type {Error|null} */
   let stop = null;
   const one = async (/** @type {any} */ { round, model, s, arm }) => {
@@ -172,7 +180,7 @@ async function paid() {
     const rec = { round, model, id: s.id, arm: arm.name, seeded, calls: calls.map(({ tid, ...c }) => c), after: dump(home), answer: r.result ?? '', stop: r.subtype, turns: r.num_turns, input: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens, usd: r.total_cost_usd };
     fs.appendFileSync(file, `${JSON.stringify(rec)}\n`);
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    if (++done % 40 === 0) console.error(`${done}/${jobs.length}`);
+    if (++done % 40 === 0) console.error(`${done}/${total}`);
   };
   await Promise.all(Array.from({ length: Number(opt.concurrency) }, async () => {
     // one failed call (usage limit, connection) stops the run; finished records stay and the next start continues
@@ -219,15 +227,17 @@ function score(/** @type {string} */ dir) {
   const models = [...new Set(runs.map((r) => r.model))].sort();
   console.log(`| group | ${A} | ${B} | ${B}−${A} (points) | only ${A} / only ${B} passes | McNemar p |\n|---|---:|---:|---:|---:|---:|`);
   row('all', () => true);
+  if (runs.some((r) => r.s.set === 2)) { row('first 60', (r) => !r.s.set); for (const m of models) row(`first 60, ${m}`, (r) => !r.s.set && r.model === m); row('new 16', (r) => r.s.set === 2); }
   for (const m of models) row(m, (r) => r.model === m);
   for (const n of [...new Set(runs.map((r) => r.round))].sort()) row(`round ${n}`, (r) => r.round === n);
   for (const l of ['en', 'ko']) row(`language ${l}`, (r) => r.s.lang === l);
   row('limit situations', (r) => Boolean(r.s.limit));
-  for (const g of [...new Set(SCENARIOS.map((s) => s.group))]) row(g, (r) => r.s.group === g);
+  for (const g of [...new Set(SCENARIOS.map((s) => s.group))].filter((x) => runs.some((r) => r.s.group === x))) row(g, (r) => r.s.group === g);
   console.log('\nFirst call = the first call of one of the six state tools in a run. Recovered = a run with a refused call that still passes.\n');
   console.log('| runs | arm | first call accepted | runs with a refused call | recovered | turns | input tokens | output tokens | API-equivalent USD |\n|---|---|---:|---:|---:|---:|---:|---:|---:|');
   /** @type {[string, (r: any) => boolean][]} */
   const cuts = [['all', () => true], ...models.map((m) => /** @type {[string, (r: any) => boolean]} */ ([m, (r) => r.model === m])), ['limit situations', (r) => Boolean(r.s.limit)]];
+  for (const g of [...new Set(runs.filter((r) => r.s.set === 2).map((r) => r.s.group))]) cuts.push([g, (r) => r.s.group === g]);
   for (const [label, f] of cuts) {
     for (const a of arms) {
       const v = runs.filter((r) => r.arm === a && f(r));
@@ -237,7 +247,7 @@ function score(/** @type {string} */ dir) {
     }
   }
   console.log(`\nSituations where the arms differ (passes of ${A} and ${B}, of ${models.length * new Set(runs.map((r) => r.round)).size}):`);
-  for (const s of SCENARIOS) {
+  for (const s of SCENARIOS.filter((x) => runs.some((r) => r.id === x.id))) {
     const [x, y] = [A, B].map((a) => runs.filter((r) => r.id === s.id && r.arm === a && r.pass).length);
     if (x !== y) console.log(`- ${s.id}: ${x}, ${y}`);
   }
