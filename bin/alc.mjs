@@ -295,7 +295,7 @@ async function autoRecall(args) {
     const laterMinWeight = explicitLaterMinWeight ?? store.adaptiveLaterMinWeight();
     const laterBudget = int('later-budget', v['later-budget']) ?? d.laterBudget ?? 8000;
     if (laterBudget !== 0) checkBudget(laterBudget);
-    // 정밀도 게이트: 약하게 맞은 세션 묶음·작업 흔적을 조립한 글에서 빼고 제목만 남긴다. 상태 항목은 빼지 않는다. 강한 단위와 게이트를 끈 출력은 전과 같다.
+    // 정밀도 게이트: 약하게 맞은 단위(상태 항목·세션 묶음·작업 흔적)를 조립한 글에서 빼고 제목만 남긴다. 강한 단위와 게이트를 끈 출력은 전과 같다.
     const { readSwitch } = await import('../src/config.mjs');
     const gateEnv = process.env.ALC_RECALL_GATE;
     /** @type {boolean|undefined} */
@@ -308,6 +308,8 @@ async function autoRecall(args) {
     const gateTh = gateOn ? gateThresholds(store.passageCount(), typeof d.gate === 'object' ? d.gate : {}) : null;
     /** 게이트가 뺀 단위 수(계측) */
     let gateRemoved = 0;
+    /** @type {number[]} 게이트가 뺀 항목 id(본문으로 붙인 항목 표시에서 뺀다) */
+    let gateRemovedItems = [];
     /** 게이트가 모두 뺐을 때, 예산 때문에 글에 못 들어간 항목·세션이 있었는가 */
     let gateCut = false;
     /** @type {string[]} 게이트가 뺀 단위의 제목(안내 줄) */
@@ -324,30 +326,34 @@ async function autoRecall(args) {
      * 조립한 원장 글에서 약한 단위를 뺀다. 남은 단위가 없으면 null.
      * @param {any} r @param {string} text
      */
-    const gateText = (r, text) => {
+    const gateText = (r, text, keepItems = new Set()) => {
       if (!gateTh) return text;
+      gateRemovedItems = [];
       // 가장 드문 낱말로 칠 수 있는 것은 검색이 실제로 살펴본 낱말(searchTerms)뿐이다. 상한(32개) 뒤 낱말과 통째로 다룬 시각 값의 조각은 넣지 않는다
       gateCut = false;
-      const units = classifyUnits(r, gateTh, r.searchTerms ?? [], { aliasCap: aliasCaps(r) });
+      const units = classifyUnits(r, gateTh, r.searchTerms ?? [], { aliasCap: aliasCaps(r), keepItems });
       // 안내에 적을 검색어는 원문에 실제로 있는 낱말만(어디에도 없는 낱말은 다시 찾아도 소용없다)
       gateTerms = units.terms.filter(([t]) => r.termWeights?.has(t)).slice(0, 6).map(([t]) => t);
       const pruned = pruneRendered(text, units);
+      const removedItems = r.items.filter((it) => pruned.removed.items.includes(it.id));
       const removedEvents = units.weakSessionEvents.filter((e) => pruned.removed.sessions.includes(e.session ?? `ev:${e.id}`));
-      gateRemoved = pruned.removed.sessions.length + pruned.removed.artifacts.length;
+      gateRemovedItems = pruned.removed.items;
+      gateRemoved = pruned.removed.items.length + pruned.removed.sessions.length + pruned.removed.artifacts.length;
+      const hintItems = removedItems.filter((it) => !gateSkip.items.has(it.id));
       const hintEvents = removedEvents.filter((e) => !gateSkip.events.has(e.id));
-      gateRepeated = removedEvents.length - hintEvents.length;
+      gateRepeated = removedItems.length - hintItems.length + removedEvents.length - hintEvents.length;
       // gateHints 는 #id·ev#id 제목만(표시 파일에 남길 수 있는 것). 작업 흔적은 gateTraces 로 따로 둔다
-      gateHints = gateRemoved ? store.pointers({ freshEvents: hintEvents, max: 5 }) : [];
+      gateHints = gateRemoved ? store.pointers({ freshItems: hintItems, freshEvents: hintEvents, max: 5 }) : [];
       gateTraces = gateRemoved ? pruned.removed.artifacts : [];
       // 뺀 것이 없으면 받은 글 그대로 붙인다(예산 때문에 내용 줄이 없는 글도 게이트를 끈 것과 같게)
       if (!pruned.touched) return text;
       if (/^(- |▶ |### )/m.test(pruned.text)) return pruned.text;
-      // 남은 단위가 없다. 예산 때문에 글에 들어가지 못한 항목·세션이 있으면 "모두 약함"이라 하지 않고, 잘린 항목 제목을 먼저 적는다
+      // 남은 강한 단위가 없다. 예산 때문에 글에 들어가지 못한 항목·세션이 있으면 "모두 약함"이라 하지 않고, 강한 항목 제목을 먼저 적는다
       const shownItems = new Set([...text.matchAll(/^- #(\d+) \[/gm)].map((m) => Number(m[1])));
       const shownSessions = new Set([...text.matchAll(/· 세션 (\S+) ·/g)].map((m) => m[1]));
-      const cutItems = r.items.filter((it) => !shownItems.has(it.id));
-      gateCut = cutItems.length > 0 || r.sessions.some((g) => g.session && !shownSessions.has(g.session));
-      const cutHint = cutItems.filter((it) => !gateSkip.items.has(it.id));
+      const cutStrong = r.items.filter((it) => !shownItems.has(it.id) && !units.weakItems.has(it.id));
+      gateCut = cutStrong.length > 0 || r.items.some((it) => !shownItems.has(it.id)) || r.sessions.some((g) => g.session && !shownSessions.has(g.session));
+      const cutHint = cutStrong.filter((it) => !gateSkip.items.has(it.id));
       if (cutHint.length) gateHints = [...new Set([...store.pointers({ freshItems: cutHint, max: 5 }), ...gateHints])].slice(0, 5);
       return null;
     };
@@ -519,7 +525,8 @@ ${t}
 `;
             if (gateTh) rawLen = wrap(raw).length;
             rawBd = raw;
-            const gatedText = gateText(hits, raw);
+            // 확정 제약·결정은 검색에 걸리면 확정 블록에서 빠지므로 게이트도 빼지 않는다
+            const gatedText = gateText(hits, raw, new Set(confirmedItems.map((it) => it.id)));
             if (gatedText !== null) {
               bd = gatedText;
               for (const m of bd.matchAll(/^- #(\d+) \[/gm)) shownItemIds.push(Number(m[1]));
@@ -614,6 +621,7 @@ ${line}</memory hits>
             const ex = [...new Set([...r.events, ...r.sessions.flatMap((g) => g.hits)].filter((e) => attached.has(e.id)).map((e) => e.id))];
             out = withResume(out, fitted.full, { mode: 'later', search: laterSearch, items: freshItems.map((it) => it.id), raw: rawTriggered, own: [...own], ex });
           }
+          if (gateRemovedItems.length) shownItemIds = shownItemIds.filter((id) => !gateRemovedItems.includes(id));
           if (gateRepeated && laterItemStats) laterItemStats.pointer_repeat_skipped += gateRepeated;
           if (out && mergedPtr) pointerHints = mergedPtr;
           if (!out) {
@@ -623,7 +631,7 @@ ${line}</memory hits>
               const all = [...new Set([...gateHints, ...store.pointers({ freshItems: plan.pointers, freshEvents: freshEvents.filter((e) => !pointedEvents.has(e.id)), max: 5 })])];
               pointerHints = all.slice(0, 5);
               weakItemCount = all.length - pointerHints.length + Math.max(0, plan.pointers.length - 5);
-            } else weakItemCount = plan.pointers.length;
+            } else weakItemCount = plan.pointers.length + gateRemovedItems.length;
           }
         } else if (laterMode === 'pointers') {
           pointerHints = store.pointers({ freshItems: plan.pointers, freshEvents: freshEvents.filter((e) => !pointedEvents.has(e.id)), max: 5 });
