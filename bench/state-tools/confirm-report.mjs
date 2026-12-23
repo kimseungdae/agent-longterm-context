@@ -17,8 +17,8 @@ const read = (/** @type {string} */ dir) => fs.readFileSync(path.join(dir, 'runs
   return {
     ...r, s, key: `${r.round}|${r.model}|${r.id}`, pass: passed(r), wrote: fresh.length > 0,
     two: fresh.some((/** @type {any} */ i) => seen.includes(i) && i.prev_id === null) && seen.some((/** @type {any} */ i) => i.id === 1),
-    noted: applies.some((/** @type {any} */ c) => /^Note: #/m.test(c.result ?? '')),
-    replaced: applies.some((/** @type {any} */ c) => JSON.stringify(c.input.ops ?? '').includes('replaces')),
+    noted: applies.some((/** @type {any} */ c) => /^Note: /m.test(c.result ?? '')),
+    replaced: applies.some((/** @type {any} */ c) => /LINK #\d+ -replaces->/.test(c.result ?? '')),
   };
 });
 const pct = (/** @type {number} */ x, /** @type {number} */ n) => (n ? `${x}/${n} (${((100 * x) / n).toFixed(1)}%)` : '-');

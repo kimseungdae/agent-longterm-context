@@ -44,20 +44,22 @@ node bench/state-tools/notice-check.mjs <runs.jsonl> ... [--bank <뱅크 복사�
 | 나. 받지 않기 | 제목이 같을 때만 걸립니다. 갈래에서는 제목에 "(cdn branch)" 따위가 붙어 놓치고, 필요한 결정을 막을 수 있습니다 |
 | 다. 자동으로 대신하기 | 틀리면 유효한 결정이 조용히 사라집니다 |
 
-`ADD`의 응답 끝에 한 줄이 붙습니다.
+`ADD`의 응답 끝에 한 줄이 붙습니다. 문구는 [results.md](results.md)에 적은 대로 두 번 고친 뒤의 것입니다. main 에서는 `Note: #1 "…" also still holds. If #2 replaces it, call context_apply with ops […]. If both apply, do nothing.`입니다.
 
 ```
 - ADD → #2
-Note: #1 "Static files are served by nginx." also still holds in this branch. If #2 replaces it (main keeps it), call context_apply with ops [{"op":"LINK","from":2,"to":1,"rel":"replaces"}]. If both hold, do nothing.
+Note: this branch now holds #2 and #1 "Static files are served by n…". To replace #1 in this branch only (main does not change), call context_apply with ops [{"op":"LINK","from":2,"to":1,"rel":"replaces"}]. If both apply, do nothing.
 ```
 
 - **`LINK`의 `rel`에 `replaces`를 더했습니다.** 기존 연산만으로 고치려면 더한 항목을 `REJECT`하고 본문과 사용자 인용을 다시 써서 `UPDATE`해야 합니다. 호출이 길어 60토큰에 들어가지 않습니다. `replaces`는 이미 더한 항목을 예전 항목의
   새 버전으로 만들고, 결과는 처음부터 `UPDATE`한 것과 같습니다(main 은 `superseded`, 갈래는 그 갈래 안에서만 가려짐, `MERGE`와 이력도 같음). 관계 표에는 남기지 않으므로 저장 형식은 바뀌지 않습니다.
 - **조건:** 한쪽 제목의 낱말 절반 이상이 다른 쪽 글에 있고, 짧은 쪽 글의 낱말 절반 이상이 겹칠 때입니다. 여러 항목에 나오는 낱말은 가볍게 셉니다. 제목이 거의 같으면 본문이 덜 겹쳐도 알립니다(`src/same-topic.mjs`).
-- **알리지 않는 경우:** 같은 호출에서 만든 항목, 같은 호출에서 관계를 맺은 항목, 다른 프로젝트의 항목, 에이전트의 추론을 더할 때의 확정 항목, 질문을 더할 때의 질문 아닌 항목.
+- **알리지 않는 경우:** 같은 호출에서 만든 항목, 같은 호출에서 관계를 맺은 항목(`related`와 `contradicts`는 어긋남을 풀지 않으므로 예외), 다른 프로젝트의 항목, 에이전트의 추론을 더할 때의 확정 항목, 질문을 더할 때의 질문 아닌 항목.
 - 호출 하나에 알림은 하나이고, 근사 토큰으로 60 이하입니다. 도구 정의는 12토큰(근사) 늘었습니다.
 
 ## 5. 알림의 정확도 (모델 없음)
+
+확인 측정 전에 잰 값입니다. **확인 측정에서 모델이 새로 쓴 글로 다시 재면 13/19(68.4%)로 목표보다 낮습니다**([results.md](results.md)).
 
 | 쌍 | 수 | 예전 항목을 정확히 가리킴 | 다른 항목을 가리키거나 필요 없는 알림 |
 |---|---:|---:|---:|
