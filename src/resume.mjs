@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AlcError } from './errors.mjs';
+import { bestWindow } from './ledger.mjs';
 import { estimateTokens } from './tokens.mjs';
 
 export const RESUME_VERSION = 1;
@@ -71,6 +72,37 @@ export function restOf(full, shownText) {
 /** 키: 뱅크·검색 인자·지문에서 만든다(같은 질의, 같은 뱅크 상태면 같은 키). @param {object} parts */
 export function makeKey(parts) {
   return crypto.createHash('sha1').update(JSON.stringify(parts)).digest('hex').slice(0, 10);
+}
+
+/** 이어 읽기 쪽에서 사용자 외 발화 한 건의 글자 수(더 필요하면 context_read) */
+export const RESUME_AGENT_WIDTH = 200;
+
+const EV_LINE = /^[▶-] ev#(\d+) (\w+)/;
+
+/** 줄 첫머리에 원문이 실린 id 들(제목만 보인 포인터는 뺀다) @param {string} text */
+export function shownEvents(text) {
+  return [...new Set([...text.matchAll(/^[▶-] ev#(\d+) /gm)].map((m) => Number(m[1])))];
+}
+
+/**
+ * 이어 읽을 필요가 있는 줄인가. 1쪽에 좁은 발췌로 이미 실린 사용자 외 발화는 다시 싣지 않는다(넓게 보려면 context_read).
+ * 사용자 발화는 글자가 다르면 다시 싣는다. LongMemEval-S 에서 이어 읽기 한 쪽 글자의 40.5% 가 이런 중복이었고,
+ * 이어 읽기가 더한 근거는 모두 사용자 발화였다(bench/perf/results/hook-token-diet).
+ * @param {string} line @param {Set<number>} shownEv
+ */
+export function wanted(line, shownEv) {
+  const m = EV_LINE.exec(line);
+  return !m || m[2] === 'user' || !shownEv.has(Number(m[1]));
+}
+
+/** 사용자 외 발화 줄을 검색어가 모인 대목으로 줄인다 @param {string} line @param {string[]} terms */
+export function slimLine(line, terms) {
+  const m = EV_LINE.exec(line);
+  const at = line.indexOf(': ');
+  if (!m || m[2] === 'user' || at < 0 || line.length - at - 2 <= RESUME_AGENT_WIDTH) return line;
+  const head = line.slice(0, at);
+  const body = line.slice(at + 2);
+  return `${head}${/자 중 일부\]/.test(head) ? '' : ` [${body.length}자 중 일부]`}: ${bestWindow(body, terms, RESUME_AGENT_WIDTH)}`;
 }
 
 /** 이어 읽기 안내 줄(영어: 다른 훅 안내와 같다) @param {number} lines @param {number} sessions @param {string} key */
@@ -143,7 +175,8 @@ export function resumeCandidates(full, rec) {
   const drop = new Set(rec.drop ?? []);
   const dropEv = new Set(rec.dropEv ?? []);
   const every = evidenceLines(full);
-  const all = every.filter((c) => !drop.has(c.hash) && !dropEv.has(firstEv(c.text)));
+  const shownEv = new Set(rec.shownEv ?? []);
+  const all = every.filter((c) => !drop.has(c.hash) && !dropEv.has(firstEv(c.text)) && wanted(c.text, shownEv));
   const restIdx = new Map(rec.rest.map((h, i) => [h, i]));
   const shown = new Set(rec.shown);
   const seen = new Set();

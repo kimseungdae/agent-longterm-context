@@ -1,0 +1,78 @@
+{
+ "source": "public Glama page, read 2026-12-23; scored 2026-12-21 05:45",
+ "changed": [
+  "context_recall"
+ ],
+ "tools": {
+  "context_state": {
+   "purpose_clarity": 4,
+   "usage_guidelines": 4,
+   "behavioral_transparency": 4,
+   "parameter_semantics": 3,
+   "conciseness_structure": 5,
+   "contextual_completeness": 5
+  },
+  "context_apply": {
+   "purpose_clarity": 4,
+   "usage_guidelines": 5,
+   "behavioral_transparency": 5,
+   "parameter_semantics": 4,
+   "conciseness_structure": 4,
+   "contextual_completeness": 4
+  },
+  "context_log": {
+   "purpose_clarity": 5,
+   "usage_guidelines": 5,
+   "behavioral_transparency": 4,
+   "parameter_semantics": 3,
+   "conciseness_structure": 5,
+   "contextual_completeness": 4
+  },
+  "context_recall": {
+   "purpose_clarity": 5,
+   "usage_guidelines": 5,
+   "behavioral_transparency": 5,
+   "parameter_semantics": 4,
+   "conciseness_structure": 4,
+   "contextual_completeness": 5
+  },
+  "context_read": {
+   "purpose_clarity": 5,
+   "usage_guidelines": 5,
+   "behavioral_transparency": 4,
+   "parameter_semantics": 3,
+   "conciseness_structure": 5,
+   "contextual_completeness": 5
+  },
+  "context_history": {
+   "purpose_clarity": 5,
+   "usage_guidelines": 4,
+   "behavioral_transparency": 3,
+   "parameter_semantics": 3,
+   "conciseness_structure": 5,
+   "contextual_completeness": 4
+  },
+  "context_probe": {
+   "purpose_clarity": 5,
+   "usage_guidelines": 5,
+   "behavioral_transparency": 4,
+   "parameter_semantics": 3,
+   "conciseness_structure": 5,
+   "contextual_completeness": 4
+  },
+  "context_diff": {
+   "purpose_clarity": 4,
+   "usage_guidelines": 3,
+   "behavioral_transparency": 4,
+   "parameter_semantics": 3,
+   "conciseness_structure": 5,
+   "contextual_completeness": 4
+  }
+ },
+ "server": {
+  "disambiguation": 4,
+  "naming_consistency": 4,
+  "tool_count_appropriateness": 5,
+  "completeness": 4
+ }
+}

@@ -1,0 +1,46 @@
+single-session-user correct A 65 B 67 / A 66 B 68 B only 5 A only 1 p 0.219
+single-session-user reach_complete A 62 B 63 / A 64 B 63 B only 1 A only 1 p 1.000
+multi-session correct A 103 B 107 / A 103 B 103 B only 15 A only 11 p 0.557
+multi-session reach_complete A 105 B 107 / A 107 B 106 B only 10 A only 9 p 1.000
+single-session-preference correct A 22 B 17 / A 22 B 16 B only 5 A only 16 p 0.027
+single-session-preference reach_complete A 26 B 26 / A 25 B 26 B only 1 A only 0 p 1.000
+temporal-reasoning correct A 118 B 121 / A 114 B 118 B only 16 A only 9 p 0.230
+temporal-reasoning reach_complete A 122 B 124 / A 120 B 120 B only 8 A only 6 p 0.791
+knowledge-update correct A 72 B 76 / A 75 B 74 B only 8 A only 5 p 0.581
+knowledge-update reach_complete A 68 B 70 / A 67 B 70 B only 6 A only 1 p 0.125
+single-session-assistant correct A 55 B 56 / A 53 B 56 B only 4 A only 0 p 0.125
+single-session-assistant reach_complete A 56 B 56 / A 56 B 56 B only 0 A only 0 p 1.000
+abs B only 8 A only 2
+1 32260d93 A ok | p1 true true | A resume true | B read true key false declined false
+1 195a1a1b A ok | p1 true true | A - true | B - true key true declined false
+1 caf03d32 B ok | p1 true true | A resume true | B - true key false declined null
+1 06f04340 A ok | p1 false false | A recall true | B recall true key true declined false
+1 a89d7624 A ok | p1 true true | A read true | B read true key false declined false
+1 b6025781 B ok | p1 true true | A - true | B - true key true declined null
+1 b0479f84 A ok | p1 true true | A - true | B - true key true declined false
+1 07b6f563 A ok | p1 true true | A - true | B - true key true declined false
+1 1d4e3b97 A ok | p1 true true | A recall true | B recall true key false declined false
+2 06878be2 A ok | p1 false false | A read false | B read false key true declined false
+2 32260d93 A ok | p1 true true | A - true | B read true key false declined false
+2 195a1a1b A ok | p1 true true | A - true | B - true key true declined false
+2 afdc33df A ok | p1 true true | A - true | B - true key false declined false
+2 54026fce A ok | p1 true true | A - true | B - true key true declined false
+2 1a1907b4 A ok | p1 false false | A read true | B read true key true declined false
+2 09d032c9 A ok | p1 false false | A recall true | B recall true key true declined false
+2 1da05512 A ok | p1 true true | A resume true | B read true key false declined false
+2 fca70973 B ok | p1 true true | A - true | B - true key true declined null
+2 a89d7624 B ok | p1 true true | A read true | B read true key false declined null
+2 b0479f84 A ok | p1 true true | A - true | B - true key true declined false
+2 1d4e3b97 B ok | p1 true true | A resume+recall true | B recall+recall true key false declined null
+A no tools 23/31 tools 21/29 declined 2
+B no tools 19/31 tools 14/29 declined 2
+A answers with tools 396 read 42 calls 5508 chars, recall 191 calls 18740 chars, resume 285 calls 22921 chars
+  one-turn mean input 13842
+  top50 share of mean 3986
+  no key 18 with recall 2
+B answers with tools 376 read 53 calls 5993 chars, recall 237 calls 14261 chars, resume 222 calls 10593 chars
+  one-turn mean input 13589
+  top50 share of mean 3982
+  no key 418 with recall 75
+key removed 400 A resumed 87 B recalled 73 tokens A 21629 B 19566
+key kept 582 tokens A 27628 B 26052

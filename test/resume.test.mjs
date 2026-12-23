@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { bankFile } from '../src/paths.mjs';
-import { evidenceLines, fingerprint, lineHash, loadRecord, parseResumeKey, renderResume, restOf, resumeCandidates, saveRecord } from '../src/resume.mjs';
+import { evidenceLines, fingerprint, lineHash, loadRecord, parseResumeKey, renderResume, restOf, resumeCandidates, RESUME_AGENT_WIDTH, saveRecord, shownEvents, slimLine, wanted } from '../src/resume.mjs';
 import { Store } from '../src/store.mjs';
 import { createContext, runTool } from '../src/tools.mjs';
 import { ROOT, tmpHome } from './helpers.mjs';
@@ -176,14 +176,19 @@ test('순수 함수: 줄 풀기, 남은 줄, 쪽 나누기, 키 읽기, 바뀐 �
   const { rest, shownHashes } = restOf(full, shownText);
   assert.deepEqual(rest.map((c) => c.text), ['- ev#2 agent: two', '▶ ev#3 user: three']);
   assert.deepEqual(shownHashes, [lineHash('▶ ev#1 user: one')]);
-  const rec = { rest: rest.map((c) => c.hash), shown: shownHashes, fp: fingerprint(evidenceLines(full).map((c) => c.text).join('\n')), restEv: [2, 3], shownEv: [1, 2] };
+  const all = { rest: rest.map((c) => c.hash), shown: shownHashes, fp: fingerprint(evidenceLines(full).map((c) => c.text).join('\n')), restEv: [2, 3], shownEv: [1, 2] };
+  // 훅이 남기는 기록: 이미 실린 에이전트 발화(ev#2)는 남은 줄에 넣지 않는다
+  const rec = { ...all, rest: all.rest.slice(1), restEv: [3] };
   const c = resumeCandidates(full, rec);
   assert.equal(c.same, true);
-  assert.deepEqual(c.cands.map((x) => x.pos), [0, 1]);
-  const p = renderResume({ key: 'abcdef0123', offset: 0, budget: 120, ...c, shownLines: 1 });
+  // 1쪽에 이미 실린(좁은 발췌라도) 사용자 외 발화는 다시 싣지 않는다
+  assert.deepEqual(c.cands.map((x) => x.text), ['▶ ev#3 user: three']);
+  const c0 = resumeCandidates(full, { ...all, shownEv: [1] });
+  assert.deepEqual(c0.cands.map((x) => x.pos), [0, 1]);
+  const p = renderResume({ key: 'abcdef0123', offset: 0, budget: 120, ...c0, shownLines: 1 });
   assert.match(p.text, /### 세션 a\n- ev#2 agent: two/);
   // 오프셋으로 다음 쪽
-  const p2 = renderResume({ key: 'abcdef0123', offset: 1, budget: 8000, ...c, shownLines: 1 });
+  const p2 = renderResume({ key: 'abcdef0123', offset: 1, budget: 8000, ...c0, shownLines: 1 });
   assert.doesNotMatch(p2.text, /ev#2/);
   assert.match(p2.text, /ev#3/);
   assert.equal(p2.next, null);
@@ -192,11 +197,11 @@ test('순수 함수: 줄 풀기, 남은 줄, 쪽 나누기, 키 읽기, 바뀐 �
   const d = resumeCandidates(changed, rec);
   assert.equal(d.same, false);
   assert.equal(d.missing, 1);
-  assert.deepEqual(d.cands.map((x) => x.text), ['- ev#2 agent: two', '▶ ev#3 user: three!', '- ev#9 user: nine']);
+  assert.deepEqual(d.cands.map((x) => x.text), ['▶ ev#3 user: three!', '- ev#9 user: nine']);
   assert.deepEqual(d.lost, []);
   // 원문 ev#3 이 지금 원장에서 아예 빠지면 id 와 훅 때 순서 자리를 돌려준다
   const dropped = full.replace('▶ ev#3 user: three\n', '');
-  assert.deepEqual(resumeCandidates(dropped, rec).lost, [{ id: 3, pos: 1 }]);
+  assert.deepEqual(resumeCandidates(dropped, rec).lost, [{ id: 3, pos: 0 }]);
   assert.deepEqual(parseResumeKey('abcdef0123+17'), { key: 'abcdef0123', offset: 17 });
   assert.deepEqual(parseResumeKey(' "abcdef0123" '), { key: 'abcdef0123', offset: 0 });
   assert.throws(() => parseResumeKey('ABC'), /resume must be the key/);
@@ -298,4 +303,19 @@ test('CLI recall: --also 만 주어도 찾고, 질의·--also·--resume 이 모�
   const bad = alc(home, ['recall', '--bank', 'h']);
   assert.equal(bad.code, 1);
   assert.match(bad.err, /INVALID_INPUT/);
+});
+
+test('이어 읽기 줄이기: 이미 실린 에이전트 발화는 빼고, 다른 에이전트 발췌는 줄이며, 사용자 발화는 그대로 둔다', () => {
+  const shown = new Set(shownEvents('▶ ev#1 user: a\n▶ ev#2 agent [900자 중 일부]: b\nPossible matches: ev#3 title'));
+  assert.deepEqual([...shown], [1, 2]);
+  assert.equal(wanted('▶ ev#2 agent: longer b', shown), false);
+  assert.equal(wanted('▶ ev#1 user: longer a', shown), true);
+  assert.equal(wanted('▶ ev#3 agent: c', shown), true);
+  assert.equal(wanted('- #7 [decision·확정] x: y', shown), true);
+  const long = `▶ ev#4 agent: ${'filler '.repeat(100)}kestrel ${'filler '.repeat(100)}`;
+  const slim = slimLine(long, ['kestrel']);
+  assert.match(slim, /^▶ ev#4 agent \[\d+자 중 일부\]: ….*kestrel.*…$/);
+  assert.ok(slim.length < RESUME_AGENT_WIDTH + 40, String(slim.length));
+  const user = long.replace('agent', 'user');
+  assert.equal(slimLine(user, ['kestrel']), user);
 });
