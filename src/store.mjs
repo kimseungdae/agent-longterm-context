@@ -874,7 +874,7 @@ export class Store {
    * verify(도구 경로): 뱅크에 훅(--log)이 남긴 신뢰 사용자 발화가 있으면 confirmed 는 출처가 사용자가 실제로 친 말일 때만 인정한다.
    * ADD·UPDATE 는 확인되지 않으면 inferred 로 낮춰 저장하고(결과에 downgraded), CONFIRM 은 거절한다.
    * 에이전트가 도구 결과·웹 페이지에서 읽은 글이 확정 제약으로 매 세션 주입되는 것을 막는다.
-   * notice(도구 경로): 새로 더한 항목과 같은 주제의 활성 항목이 그대로 남아 있으면 결과에 similar 로 알린다(호출 하나에 많아야 하나).
+   * notice(도구 경로): 분기에 새로 더한 항목과 같은 주제의 활성 항목이 그대로 남아 있으면 결과에 similar 로 알린다(호출 하나에 많아야 하나).
    * @param {{ops: object[], event?: {role: string, text: string, session?: string}, verify?: boolean, notice?: boolean}} input
    */
   apply({ ops, event, verify = false, notice = false }) {
@@ -1044,13 +1044,14 @@ export class Store {
   }
 
   /**
-   * 이 호출이 더한 항목과 같은 주제인데 그대로 활성인 항목. 가장 앞의 하나만.
+   * 이 호출이 분기에 더한 항목과 같은 주제인데 그 분기에서 그대로 활성인 항목. 가장 앞의 하나만. main 에 더한 항목은 비교하지 않는다.
    * 뺀 것: 이 호출이 만든 항목, 이 호출에서 새 항목과 관계를 맺은 항목(모델이 둘을 함께 두기로 했다. related 와 contradicts 는 어긋남을 풀지 않으므로 예외),
    * 다른 프로젝트의 항목, 에이전트 추론을 새로 더할 때의 확정 항목(추론이 확정을 대신하면 안 된다), 질문을 새로 더할 때의 질문 아닌 항목.
-   * @param {any[]} results @returns {{item: number, old: number, body: string, branch: string}|null}
+   * @param {any[]} results @returns {{item: number, old: number, body: string}|null}
    */
   #similarLeft(results) {
-    const adds = results.filter((r) => r.op === 'ADD');
+    const onBranch = this.db.prepare('SELECT 1 FROM items WHERE id = ? AND branch <> ?');
+    const adds = results.filter((r) => r.op === 'ADD' && onBranch.get(r.item, MAIN));
     if (adds.length === 0) return null;
     const made = new Set(results.flatMap((r) => (r.op === 'ADD' || r.op === 'UPDATE' ? [r.item] : r.op === 'MERGE' ? r.items.map((/** @type {any} */ m) => m.to) : [])));
     const linked = (/** @type {number} */ a, /** @type {number} */ b) => results.some((r) => r.op === 'LINK' && !['related', 'contradicts'].includes(r.rel) && ((r.from === a && r.to === b) || (r.from === b && r.to === a)));
@@ -1062,8 +1063,8 @@ export class Store {
       const mine = project(it.id);
       const candidates = this.#view(active, it.branch).filter((x) => !made.has(x.id) && !linked(it.id, x.id)
         && !(it.certainty === 'inferred' && !r.downgraded && x.certainty === 'confirmed') && !(it.kind === 'question' && x.kind !== 'question'));
-      const old = sameTopic(it, candidates, it.branch === MAIN ? [] : [it.branch]).find((x) => { const p = project(x.id); return mine === null || p === null || p === mine; });
-      if (old) return { item: it.id, old: old.id, body: old.body, branch: it.branch };
+      const old = sameTopic(it, candidates, [it.branch]).find((x) => { const p = project(x.id); return mine === null || p === null || p === mine; });
+      if (old) return { item: it.id, old: old.id, body: old.body };
     }
     return null;
   }

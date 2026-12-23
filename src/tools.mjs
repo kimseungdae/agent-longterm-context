@@ -551,15 +551,13 @@ export function renderDiff(d, limit) {
 export const NOTICE_TOKENS = 60;
 
 /**
- * 같은 주제의 활성 항목이 남아 있다는 알림. 새 항목이 그것을 대신할 때 바로 쓸 호출을 함께 준다. 모델이 읽는 글이라 영어로 쓴다.
- * @param {{item: number, old: number, body: string, branch: string}} s
+ * 분기에 같은 주제의 활성 항목이 남아 있다는 알림. 새 항목이 그것을 대신할 때 바로 쓸 호출을 함께 준다. 모델이 읽는 글이라 영어로 쓴다.
+ * @param {{item: number, old: number, body: string}} s
  */
-export function similarNotice({ item, old, body: oldBody, branch: place }) {
+export function similarNotice({ item, old, body: oldBody }) {
   const call = `call context_apply with ops [{"op":"LINK","from":${item},"to":${old},"rel":"replaces"}]`;
-  // 분기에서는 main 이 그대로라는 말을 호출보다 앞에 둔다. 그 말이 약하면 모델이 main 까지 바뀔까 봐 부르지 않는다(시험 실행에서 확인)
-  const line = (/** @type {string} */ quote) => (place === MAIN
-    ? `Note: #${old} "${quote}" also still holds. If #${item} replaces it, ${call}. If both apply, do nothing.`
-    : `Note: this branch now holds #${item} and #${old} "${quote}". To replace #${old} in this branch only (main does not change), ${call}. If both apply, do nothing.`);
+  // main 이 그대로라는 말을 호출보다 앞에 둔다. 그 말이 약하면 모델이 main 까지 바뀔까 봐 부르지 않는다(시험 실행에서 확인)
+  const line = (/** @type {string} */ quote) => `Note: this branch now holds #${item} and #${old} "${quote}". To replace #${old} in this branch only (main does not change), ${call}. If both apply, do nothing.`;
   const whole = flat(oldBody);
   const room = NOTICE_TOKENS - estimateTokens(line('…')) - 1;
   const cut = tokenPrefix(whole, Math.max(0, room));
