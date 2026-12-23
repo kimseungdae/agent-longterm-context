@@ -31,8 +31,10 @@ const NOT_INITIALIZED = -32002;
 const INSTRUCTIONS = [
   'Long-term context store. At session start, read the current understanding state with context_state.',
   'When a decision, constraint, correction, preference, goal or open question comes up, record it with context_apply (said by the user = confirmed, inferred by the agent = inferred).',
+  'If only the names of these tools are visible, load their definitions first, then call them: context_apply for state, context_log for text kept as is without changing the state, context_probe to link an open probe to its answer. Record here even if you also save it elsewhere.',
   'When the user confirms an inference, CONFIRM it; when the user says it is wrong, REJECT it; when the content changes, UPDATE it.',
   'When the state cannot answer, use context_recall (a question sentence works as the query; always also pass 2-3 different keyword sets in queries), context_read when an excerpt is cut, and context_probe to record questions you finally could not answer or got wrong.',
+  'A branch here is an alternative state, not a git branch; open, merge or drop it with context_apply.',
 ].join(' ');
 
 /**

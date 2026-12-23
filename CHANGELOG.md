@@ -2,6 +2,19 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [Unreleased]
+
+### Recording under Claude Code's default settings
+
+Claude Code shows the model only the names of MCP tools and loads a definition when the model asks for it. In v0.9.11 the model then often recorded nothing or only wrote its own file memory ([measured](bench/perf/results/state-tools-default/results.md)).
+
+- **Server instructions** say to load the definitions first, which of `context_apply`, `context_log` and `context_probe` is for what, to record here even when the content is also saved elsewhere, and that a branch of the store is not a git branch (+94 tokens).
+- **First prompt of a session:** the hook output ends with one line asking to record lasting decisions, constraints, corrections, preferences and goals (at most 60 tokens). It is there when no memory was attached too, stands outside the past-record tags, and stays when the 9,500-character cap cuts the ledger. A session that has received only this line still gets the full recall at its next prompt.
+- **Later prompts:** the one-line reminder has one more sentence saying the same (at most 30 tokens). A later prompt that attaches memory does not get it, as before with the reminder.
+- `recall.reminder: false` and `--no-reminder` turn off both hook texts. No new settings.
+
+On the 58 situations used to choose the wording, correct recordings went from 58 to 71 of 80 ([report](bench/perf/results/state-tools-default/stage2/report.md)). That is not a confirmation; new situations are still to be run.
+
 ## [0.9.11] — 2026-12-23
 
 ### Fewer input tokens

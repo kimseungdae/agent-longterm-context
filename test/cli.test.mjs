@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { bankFile, resolveHome, validateName } from '../src/paths.mjs';
 import { validate } from '../src/schema.mjs';
-import { ROOT, tmpHome } from './helpers.mjs';
+import { RECORD_NOTE_ONLY, ROOT, tmpHome } from './helpers.mjs';
 import { Store } from '../src/store.mjs';
 
 function alc(home, args, input, extra = {}) {
@@ -152,7 +152,7 @@ test('auto-recall: 훅 JSON 의 질문으로 검색해 출력하고, --log 면 �
   assert.match(hit.out, /ev#1 .*smoker/);
   const none = alc(home, ['auto-recall', '--bank', 'h', '--prompt', 'what is the']);
   assert.equal(none.code, 0, none.err);
-  assert.equal(none.out, '', '검색할 낱말이 없으면 아무것도 붙이지 않는다');
+  assert.match(none.out, RECORD_NOTE_ONLY, '검색할 낱말이 없으면 기록 안내만 붙인다');
   const read = alc(home, ['read', '--bank', 'h', '1', '2']);
   assert.match(read.out, /When did I buy the smoker\?/, '--log 로 남긴 질문');
   // 훅이 알려 준 session_id 가 세션이 되어, 다음 회상에서 같은 세션의 사용자 발화가 함께 보인다

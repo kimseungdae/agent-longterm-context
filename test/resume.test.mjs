@@ -62,7 +62,7 @@ test('훅이 원장을 자르면 상한 안에 안내 한 줄과 키를 넣고, 
   const page1 = hook(['--max-chars', '3000']);
   assert.equal(page1.code, 0, page1.err);
   assert.ok(page1.out.length <= 3000, String(page1.out.length));
-  assert.match(page1.out, /\n\+\d+ more evidence lines \(\d+ sessions?\) did not fit: call context_recall with resume="[0-9a-f]{10}" to read them\n<\/memory hits>\n$/);
+  assert.match(page1.out, /\n\+\d+ more evidence lines \(\d+ sessions?\) did not fit: call context_recall with resume="[0-9a-f]{10}" to read them\n<\/memory hits>\n[^<\n]*context_apply[^<\n]*\n$/);
   // 작은 예산으로 여러 쪽에 나눠 이어 읽어도, 끝까지 읽으면 상한 없는 원장의 원문을 모두 덮는다
   const pages = follow(home, page1.out, 1500);
   assert.ok(pages.length >= 2, `pages ${pages.length}`);
@@ -109,7 +109,7 @@ test('같은 키는 같은 결과, 출력이 상한 안이면 예전과 같고 �
   const home2 = tmpHome();
   seed(home2, 2);
   const small = alc(home2, ['auto-recall', '--no-gate', '--bank', 'h', '--prompt', 'payment module deploy']).out;
-  assert.match(small, /<\/memory hits>\n$/);
+  assert.match(small, /<\/memory hits>\n[^<\n]*context_apply[^<\n]*\n$/);
   assert.doesNotMatch(small, /did not fit/);
   assert.equal(fs.existsSync(path.join(home2, 'resume')), false);
 });

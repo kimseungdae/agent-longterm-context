@@ -10,7 +10,7 @@ import { Store } from '../src/store.mjs';
 import { renderRecall } from '../src/tools.mjs';
 import { actionLine, cleanUserText, essentials, importTranscript, parseClaude, parseCodex } from '../src/transcript.mjs';
 import { isMachinePrompt, machinePromptKind } from '../src/machine-prompts.mjs';
-import { ROOT, tmpHome } from './helpers.mjs';
+import { RECORD_NOTE_ONLY, ROOT, tmpHome } from './helpers.mjs';
 
 const jsonl = (recs) => `${recs.map((r) => JSON.stringify(r)).join('\n')}\n`;
 
@@ -362,8 +362,8 @@ test('auto-recall firstPromptOnly: 세션마다 처음 붙인 한 번만 회상�
   fs.writeFileSync(file, jsonl(claudeLines));
   assert.equal(run(['import-transcript'], JSON.stringify({ transcript_path: file, cwd: proj, session_id: 's0' })).status, 0);
   const ask = (session) => run(['auto-recall'], JSON.stringify({ prompt: '심사계 배포 브랜치?', cwd: proj, session_id: session }));
-  // 일치 없는 첫 프롬프트는 표식을 남기지 않는다: 다음 프롬프트가 첫 회상이 된다
-  assert.equal(run(['auto-recall'], JSON.stringify({ prompt: '전혀없는낱말조합', cwd: proj, session_id: 's1' })).stdout, '');
+  // 일치 없는 첫 프롬프트에는 기록 안내만 붙는다: 다음 프롬프트가 첫 회상이 된다
+  assert.match(run(['auto-recall'], JSON.stringify({ prompt: '전혀없는낱말조합', cwd: proj, session_id: 's1' })).stdout, RECORD_NOTE_ONLY);
   assert.match(ask('s1').stdout, /shop-stg/);
   // 두 번째부터는 회상 대신 한 줄 안내만 붙는다
   const again = ask('s1').stdout;
@@ -451,7 +451,7 @@ test('auto-recall --min-weight: 흔한 낱말로만 걸리면 붙이지 않고 �
   store.importEvents(rows);
   store.close();
   const weak = run(['auto-recall', '--bank', 'g', '--min-weight', '3', '--prompt', '오늘 작업']);
-  assert.equal(weak.stdout, '');
+  assert.match(weak.stdout, RECORD_NOTE_ONLY);
   const strong = run(['auto-recall', '--bank', 'g', '--min-weight', '3', '--prompt', 'hostkeyalias 어떻게 해결했지']);
   assert.match(strong.stdout, /HostKeyAlias/);
   const logs = fs.readFileSync(path.join(home, 'logs', 'auto-recall.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
