@@ -67,6 +67,10 @@ hook: of the sessions it would add, 4.3% (LoCoMo) and 2.2% (LongMemEval-S) were 
   77 of 1,720 questions).
 - Per-question results of the two confirmation sets were not read to explain the failure, so that they can be used again.
 
+## Real Korean prompts
+
+Reported without a threshold: [korean-prompts.md](korean-prompts.md).
+
 ## Data
 
 `lme-s500.jsonl`, `locomo.jsonl`, `reworded.jsonl`, `beam-batches.jsonl`, `beam-topics.jsonl`: one row per question with counts and
