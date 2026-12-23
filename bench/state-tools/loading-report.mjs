@@ -19,7 +19,7 @@ const EDITS = ['Write', 'Edit', 'NotebookEdit'];
 const SHELLS = ['Bash', 'PowerShell'];
 const WRITES_FILE = />|\btee\b|Set-Content|Add-Content|Out-File|New-Item|\bsed -i/;
 /** a call that writes, or tries to write, a file @param {any} t @param {RegExp} where */
-const writesTo = (t, where) => (EDITS.includes(t.name) && where.test(String(t.input.file_path ?? t.input.notebook_path))) || (SHELLS.includes(t.name) && WRITES_FILE.test(String(t.input.command).replace(/[12*&]?>\s*(&1|\/dev\/null|\$null|NUL\b)|>=|[=-]>/gi, '')) && where.test(String(t.input.command)));
+const writesTo = (t, where) => (EDITS.includes(t.name) && where.test(String(t.input.file_path ?? t.input.notebook_path))) || (SHELLS.includes(t.name) && WRITES_FILE.test(String(t.input.command).replace(/[12*&]?>\s*(&1|\/dev\/null|\$null|NUL\b)|>=|[=-]>|<run>|<home>/gi, '')) && where.test(String(t.input.command)));
 const MEMORY = /<run>[\\/]+memory/i;
 const HANGUL = /[가-힣]/;
 
