@@ -1,0 +1,78 @@
+{
+ "model": "gpt-6.2-sol",
+ "client": "codex",
+ "rows": [
+  {
+   "condition": "codex exec, no tool called",
+   "arm": "none",
+   "repeat": 1,
+   "turns": [
+    20572
+   ],
+   "loaded": [],
+   "items": [
+    "agent_message"
+   ]
+  },
+  {
+   "condition": "codex exec, no tool called",
+   "arm": "none",
+   "repeat": 2,
+   "turns": [
+    20572
+   ],
+   "loaded": [],
+   "items": [
+    "agent_message"
+   ]
+  },
+  {
+   "condition": "codex exec, no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    20578
+   ],
+   "loaded": [],
+   "items": [
+    "agent_message"
+   ]
+  },
+  {
+   "condition": "codex exec, no tool called",
+   "arm": "baseline",
+   "repeat": 2,
+   "turns": [
+    20578
+   ],
+   "loaded": [],
+   "items": [
+    "agent_message"
+   ]
+  },
+  {
+   "condition": "codex exec, no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    20578
+   ],
+   "loaded": [],
+   "items": [
+    "agent_message"
+   ]
+  },
+  {
+   "condition": "codex exec, no tool called",
+   "arm": "root",
+   "repeat": 2,
+   "turns": [
+    20578
+   ],
+   "loaded": [],
+   "items": [
+    "agent_message"
+   ]
+  }
+ ]
+}

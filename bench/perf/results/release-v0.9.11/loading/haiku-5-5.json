@@ -1,0 +1,358 @@
+{
+ "model": "claude-haiku-5-5",
+ "client": "claude",
+ "rows": [
+  {
+   "condition": "default, no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    29055
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, no tool called",
+   "arm": "baseline",
+   "repeat": 2,
+   "turns": [
+    29055
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, no tool called",
+   "arm": "root",
+   "repeat": 2,
+   "turns": [
+    29055
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    29055
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_recall and context_read loaded",
+   "arm": "baseline",
+   "repeat": 2,
+   "turns": [
+    29097,
+    31449
+   ],
+   "loaded": [
+    "context_recall",
+    "context_read"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_recall and context_read loaded",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    29097,
+    31449
+   ],
+   "loaded": [
+    "context_recall",
+    "context_read"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_recall and context_read loaded",
+   "arm": "root",
+   "repeat": 2,
+   "turns": [
+    29097,
+    31449
+   ],
+   "loaded": [
+    "context_recall",
+    "context_read"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_recall and context_read loaded",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    29097,
+    31449
+   ],
+   "loaded": [
+    "context_recall",
+    "context_read"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_state and context_apply loaded",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    29097,
+    33706
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_state and context_apply loaded",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    29097,
+    31521
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_state and context_apply loaded",
+   "arm": "baseline",
+   "repeat": 2,
+   "turns": [
+    29097,
+    33706
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_state and context_apply loaded",
+   "arm": "root",
+   "repeat": 2,
+   "turns": [
+    29097,
+    31521
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, all 8 loaded",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    29166,
+    37743
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply",
+    "context_log",
+    "context_recall",
+    "context_read",
+    "context_history",
+    "context_probe",
+    "context_diff"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, all 8 loaded",
+   "arm": "baseline",
+   "repeat": 2,
+   "turns": [
+    29166,
+    37743
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply",
+    "context_log",
+    "context_recall",
+    "context_read",
+    "context_history",
+    "context_probe",
+    "context_diff"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, all 8 loaded",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    29166,
+    34922
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply",
+    "context_log",
+    "context_recall",
+    "context_read",
+    "context_history",
+    "context_probe",
+    "context_diff"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, all 8 loaded",
+   "arm": "root",
+   "repeat": 2,
+   "turns": [
+    29166,
+    34922
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply",
+    "context_log",
+    "context_recall",
+    "context_read",
+    "context_history",
+    "context_probe",
+    "context_diff"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "ENABLE_TOOL_SEARCH=false, no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    52872
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "ENABLE_TOOL_SEARCH=false, no tool called",
+   "arm": "baseline",
+   "repeat": 2,
+   "turns": [
+    52872
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "ENABLE_TOOL_SEARCH=false, no tool called",
+   "arm": "root",
+   "repeat": 2,
+   "turns": [
+    50051
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "ENABLE_TOOL_SEARCH=false, no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    50051
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark (--tools ''), no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    9420
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark (--tools ''), no tool called",
+   "arm": "baseline",
+   "repeat": 2,
+   "turns": [
+    9420
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark (--tools ''), no tool called",
+   "arm": "root",
+   "repeat": 2,
+   "turns": [
+    6599
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark (--tools ''), no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    6599
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark with --tools ToolSearch, no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    1737
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark with --tools ToolSearch, no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    1737
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark with --tools ToolSearch, no tool called",
+   "arm": "baseline",
+   "repeat": 2,
+   "turns": [
+    1737
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark with --tools ToolSearch, no tool called",
+   "arm": "root",
+   "repeat": 2,
+   "turns": [
+    1737
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  }
+ ]
+}

@@ -1,0 +1,182 @@
+{
+ "model": "claude-opus-5-6",
+ "client": "claude",
+ "rows": [
+  {
+   "condition": "default, no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    28509
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    28509
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_recall and context_read loaded",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    28551,
+    30880
+   ],
+   "loaded": [
+    "context_recall",
+    "context_read"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_recall and context_read loaded",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    28551,
+    30880
+   ],
+   "loaded": [
+    "context_recall",
+    "context_read"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_state and context_apply loaded",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    28551,
+    30952
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, context_state and context_apply loaded",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    28551,
+    33137
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, all 8 loaded",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    28620,
+    34353
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply",
+    "context_log",
+    "context_recall",
+    "context_read",
+    "context_history",
+    "context_probe",
+    "context_diff"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default, all 8 loaded",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    28620,
+    37174
+   ],
+   "loaded": [
+    "context_state",
+    "context_apply",
+    "context_log",
+    "context_recall",
+    "context_read",
+    "context_history",
+    "context_probe",
+    "context_diff"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "ENABLE_TOOL_SEARCH=false, no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    52326
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "ENABLE_TOOL_SEARCH=false, no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    49505
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark (--tools ''), no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    9394
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark (--tools ''), no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    6573
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark with --tools ToolSearch, no tool called",
+   "arm": "baseline",
+   "repeat": 1,
+   "turns": [
+    1711
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "benchmark with --tools ToolSearch, no tool called",
+   "arm": "root",
+   "repeat": 1,
+   "turns": [
+    1711
+   ],
+   "loaded": [],
+   "version": "2.1.356"
+  }
+ ]
+}
