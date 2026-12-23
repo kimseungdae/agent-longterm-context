@@ -15,7 +15,7 @@
 //        +later  the situation is the second message of the session: the first asks about something else that is in the bank, and
 //                the session is resumed. Calls, tokens and turns are those of the second message
 //        With an arm written this way the project settings source is on; use a --work folder outside the home folder, or its CLAUDE.md is read too
-//   ... --sets 4                                                                          other situations than the 76 (sets 1 and 2): scenarios-4.mjs
+//   ... --sets 3                                                                          other situations than the 76 (sets 1 and 2): scenarios-3.mjs, -4, -5
 //   ... --no-branch                                                                       without the 18 situations that speak of a branch
 //   ... --now 2026-12-23T09:00:00.000Z                                                    the time in the bank and the prompt (real shows the model the date of the computer)
 //   node bench/state-tools/run.mjs --score <dir>                                          free: tables from <dir>/runs.jsonl
