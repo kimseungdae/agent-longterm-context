@@ -1,0 +1,226 @@
+{
+ "counts": {
+  "A-r1": {
+   "accuracy": 418,
+   "n": 500,
+   "reach": 441,
+   "nReach": 470,
+   "abs": 27,
+   "nAbs": 30,
+   "page1": 381,
+   "page1Correct": 342
+  },
+  "A-r2": {
+   "accuracy": 432,
+   "n": 500,
+   "reach": 440,
+   "nReach": 470,
+   "abs": 25,
+   "nAbs": 30,
+   "page1": 381,
+   "page1Correct": 353
+  },
+  "B-r1": {
+   "accuracy": 422,
+   "n": 500,
+   "reach": 440,
+   "nReach": 470,
+   "abs": 26,
+   "nAbs": 30,
+   "page1": 380,
+   "page1Correct": 345
+  },
+  "B-r2": {
+   "accuracy": 421,
+   "n": 500,
+   "reach": 438,
+   "nReach": 470,
+   "abs": 27,
+   "nAbs": 30,
+   "page1": 380,
+   "page1Correct": 342
+  }
+ },
+ "pairs": {
+  "reach:B-A": {
+   "per": [
+    {
+     "run": "r1",
+     "x": 440,
+     "y": 441,
+     "diff": -0.2127659574468085,
+     "xOnly": 6,
+     "yOnly": 7,
+     "p": 1
+    },
+    {
+     "run": "r2",
+     "x": 438,
+     "y": 440,
+     "diff": -0.425531914893617,
+     "xOnly": 3,
+     "yOnly": 5,
+     "p": 0.7265625000000002
+    }
+   ],
+   "pooled": {
+    "x": 878,
+    "y": 881,
+    "n": 940,
+    "diff": -0.3191489361702128,
+    "xOnly": 9,
+    "yOnly": 12,
+    "p": 0.6636238098144527
+   }
+  },
+  "accuracy:B-A": {
+   "per": [
+    {
+     "run": "r1",
+     "x": 422,
+     "y": 418,
+     "diff": 0.8,
+     "xOnly": 29,
+     "yOnly": 25,
+     "p": 0.6834892282353391
+    },
+    {
+     "run": "r2",
+     "x": 421,
+     "y": 432,
+     "diff": -2.2,
+     "xOnly": 20,
+     "yOnly": 31,
+     "p": 0.16077960181198908
+    }
+   ],
+   "pooled": {
+    "x": 843,
+    "y": 850,
+    "n": 1000,
+    "diff": -0.7,
+    "xOnly": 49,
+    "yOnly": 56,
+    "p": 0.5583942911655975
+   }
+  }
+ },
+ "types": {
+  "knowledge-update": {
+   "A": {
+    "acc": "94.9",
+    "reach": "97.9"
+   },
+   "B": {
+    "acc": "94.9",
+    "reach": "97.2"
+   }
+  },
+  "multi-session": {
+   "A": {
+    "acc": "72.6",
+    "reach": "86.4"
+   },
+   "B": {
+    "acc": "70.3",
+    "reach": "86.0"
+   }
+  },
+  "single-session-assistant": {
+   "A": {
+    "acc": "96.4",
+    "reach": "100.0"
+   },
+   "B": {
+    "acc": "97.3",
+    "reach": "100.0"
+   }
+  },
+  "single-session-preference": {
+   "A": {
+    "acc": "56.7",
+    "reach": "86.7"
+   },
+   "B": {
+    "acc": "63.3",
+    "reach": "88.3"
+   }
+  },
+  "single-session-user": {
+   "A": {
+    "acc": "93.6",
+    "reach": "99.2"
+   },
+   "B": {
+    "acc": "92.1",
+    "reach": "98.4"
+   }
+  },
+  "temporal-reasoning": {
+   "A": {
+    "acc": "88.7",
+    "reach": "94.5"
+   },
+   "B": {
+    "acc": "87.2",
+    "reach": "94.1"
+   }
+  }
+ },
+ "extra": {
+  "A": {
+   "reachBy": {
+    "hook": 780,
+    "resume": 75,
+    "recall": 41,
+    "read": 3
+   },
+   "keyed": 960,
+   "resumeCalledKeyed": 371,
+   "resumeCalls": 0.383,
+   "recallCalls": 0.577,
+   "readCalls": 0.071,
+   "toolErrors": 9,
+   "turns": 2.108,
+   "input": 19537.151,
+   "output": 688.335,
+   "answerUsd": 0.002464031670000001,
+   "judgeUsd": 0.007411190900000009,
+   "answerSec": 24.813243,
+   "gaveUp": 0
+  },
+  "B": {
+   "reachBy": {
+    "hook": 778,
+    "resume": 70,
+    "recall": 43,
+    "read": 5
+   },
+   "keyed": 960,
+   "resumeCalledKeyed": 344,
+   "resumeCalls": 0.36,
+   "recallCalls": 0.587,
+   "readCalls": 0.063,
+   "toolErrors": 6,
+   "turns": 2.098,
+   "input": 20189.899,
+   "output": 704.37,
+   "answerUsd": 0.0025569231200000017,
+   "judgeUsd": 0.007593367199999994,
+   "answerSec": 24.592406,
+   "gaveUp": 0
+  },
+  "diff:B-A": {
+   "input": 652.748,
+   "usd": 0.00009289145000000044,
+   "moreTokens": 785
+  }
+ },
+ "tokens": {
+  "change": 3.341060321435818,
+  "ci95": [
+   -1.643042726053212,
+   8.458623679994437
+  ]
+ }
+}
