@@ -13,6 +13,7 @@ Claude Code shows the model only the names of MCP tools and loads a definition w
 - **Later prompts** (about +41 tokens): the one-line reminder has one more sentence saying the same. A later prompt that attaches memory does not get it, as before with the reminder.
 - `recall.reminder: false` and `--no-reminder` turn off both hook texts. No new settings. **If you use only the hook and have not connected the MCP server, set `"reminder": false`**: the line names a tool the model does not have.
 - The token counts are those of Haiku 5.5 and Sonnet 5.5. This project's own estimate is lower: 94, at most 60 and at most 30.
+- **Restart the client after updating.** The MCP server sends its instructions when it starts, so a running client keeps the old ones.
 
 ### Measured (2026-12-23 to 24)
 
@@ -53,7 +54,7 @@ Unfavourable results:
 
 ### Tried and left out
 
-- **A notice about conflicting decisions in a branch.** When the model added an item on a topic that already had one, the answer of `context_apply` pointed it out. In 20 new situations both decisions were left in 12 of 80 runs, against 25 with the texts alone (p 0.007) and 26 in v0.9.11. It missed a registered criterion: in situations where both decisions hold, 2 runs got worse and 1 was allowed. No notice had appeared in either run, but the criterion was fixed beforehand, so the code was taken out ([results](bench/perf/results/state-tools-default/results-3.md)).
+- **A notice about conflicting decisions in a branch.** When the model added an item on a topic that already had one, the answer of `context_apply` pointed it out. In 20 new situations both decisions were left in 12 of 80 runs, against 25 with the texts alone (p 0.007) and 26 in v0.9.11. It missed a registered criterion: in situations where both decisions hold, 2 runs got worse and 1 was allowed. No notice had appeared in either run, but the criterion was fixed beforehand, so the code was taken out ([results](bench/perf/results/state-tools-default/results-3.md)). An earlier version had also missed its criterion on 24 other situations: in the 16 that change a decision, the new decision alone was left in 51 of 64 runs, and 80% was needed ([results](bench/perf/results/state-conflict-notice/results.md)).
 
 ### Fixed
 
