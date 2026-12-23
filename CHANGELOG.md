@@ -12,6 +12,7 @@ Claude Code shows the model only the names of MCP tools and loads a definition w
 - **First prompt of a session:** the hook output ends with one line asking to record lasting decisions, constraints, corrections, preferences and goals (at most 60 tokens). It is there when no memory was attached too, stands outside the past-record tags, and stays when the 9,500-character cap cuts the ledger. A session that has received only this line still gets the full recall at its next prompt.
 - **Later prompts:** the one-line reminder has one more sentence saying the same (at most 30 tokens). A later prompt that attaches memory does not get it, as before with the reminder.
 - `recall.reminder: false` and `--no-reminder` turn off both hook texts. No new settings.
+- Token counts above are this project's estimate. Haiku 5.5 and Sonnet 5.5 count 106, 75 and about 41.
 
 On the 58 situations used to choose the wording, correct recordings went from 58 to 71 of 80 ([report](bench/perf/results/state-tools-default/stage2/report.md)). That is not a confirmation; new situations are still to be run.
 

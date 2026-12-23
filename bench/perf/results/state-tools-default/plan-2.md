@@ -42,7 +42,7 @@ Y changes only the server instructions of X: it says which of the three recordin
 
 ### After `Y`, before the last runs
 
-Y: 71/80 recorded correctly (88.8%; V 58/80, p = 0.011), nothing recorded in the 20 that must not. One run short of the aim. **No second revision**: seven of the nine failures are long texts, a length limit, a chosen `kind` or the text of a web page, which these sentences do not address, and changing the wording for one more run would fit it to noise. Y is the candidate.
+Y: 71/80 recorded correctly (88.8%; V 58/80, p = 0.011), nothing recorded in the 20 that must not. One run short of the aim. **No second revision**: six of the nine failures are long texts, length limits or the text of a file somebody else wrote, which these sentences do not address (corrected from "seven" after the commit that registered this), and changing the wording for one more run would fit it to noise. Y is the candidate.
 
 - `YL` = Y with `alwaysLoad` on `context_apply` and `context_state`, setup A2, 116 runs, because the aim was missed.
 - `X0` = the candidate Y in setup A0 (first message), 116 runs, registered above; compared with A0 of stage 1.
