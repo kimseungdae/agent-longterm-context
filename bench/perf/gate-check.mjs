@@ -11,12 +11,23 @@
 //     node bench/perf/gate-check.mjs locomo --data locomo10.json --out locomo.jsonl [--jobs 4]
 //   Summary:
 //     node bench/perf/gate-check.mjs summary --lme lme.jsonl --locomo locomo.jsonl
+//   Two checkouts (current gate vs a changed gate; also checks that the gate-off output is byte-identical):
+//     add --baseline <other checkout> to lme / locomo, then
+//     node bench/perf/gate-check.mjs compare --lme lme.jsonl --locomo locomo.jsonl
+//   Reworded questions on the same LongMemEval-S banks: lme --set bench/longmemeval/results/paraphrase-s.jsonl
+//   BEAM (Hugging Face Mohammadta/BEAM, one JSON conversation per line with probing_questions parsed):
+//     node bench/perf/gate-check.mjs beam --data 100K.jsonl,500K.jsonl,1M.jsonl --out beam.jsonl --baseline <other checkout> [--unit anchor|topic]
+//   Precision (every row written with the `m` block below):
+//     node bench/perf/gate-check.mjs precision --rows a.jsonl[,b.jsonl]
+//   With --baseline, removed units are counted from the output (sessions shown off - on; these banks hold no state items),
+//   because parallel calls on one LoCoMo bank share the telemetry file.
 //
 // LongMemEval evidence = turns with has_answer (stage classification as in bench/longmemeval/evidence-loss.mjs: a printed
 // evidence line is "shown"; gold shown = the gold answer, found verbatim in the full turn, is in the printed line).
 // LoCoMo evidence = dia_id turns, present when a 40-character piece is in the output (as bench/locomo/evidence_recall.mjs).
 
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -33,21 +44,22 @@ const { values: opt } = parseArgs({
   args: rest,
   options: {
     data: { type: 'string' }, out: { type: 'string' }, cache: { type: 'string' }, jobs: { type: 'string', default: '4' },
-    limit: { type: 'string' }, lme: { type: 'string' }, locomo: { type: 'string' },
+    limit: { type: 'string' }, lme: { type: 'string' }, locomo: { type: 'string' }, baseline: { type: 'string' }, set: { type: 'string' }, rows: { type: 'string' },
+    unit: { type: 'string', default: 'anchor' },
   },
 });
 
 const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /** one hook call; gate: true (default settings) or false (ALC_RECALL_GATE=off) */
-function hook(home, bank, prompt, now, gate) {
+function hook(home, bank, prompt, now, gate, root = ROOT) {
   const env = { ...process.env, ALC_HOME: home, ALC_NOW: now, ALC_TZ: 'UTC', ALC_TELEMETRY: 'on' };
   delete env.ALC_AUTO_RECALL;
   if (gate) delete env.ALC_RECALL_GATE;
   else env.ALC_RECALL_GATE = 'off';
   const logFile = path.join(home, 'logs', 'auto-recall.jsonl');
   return new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [path.join(ROOT, 'bin/alc.mjs'), 'auto-recall', '--bank', bank, '--prompt', prompt, '--budget', '8000'], { cwd: os.tmpdir(), env, windowsHide: true });
+    const p = spawn(process.execPath, [path.join(root, 'bin/alc.mjs'), 'auto-recall', '--bank', bank, '--prompt', prompt, '--budget', '8000'], { cwd: os.tmpdir(), env, windowsHide: true });
     let out = '';
     let err = '';
     p.stdout.on('data', (d) => { out += d; });
@@ -73,6 +85,33 @@ function printed(text) {
 }
 const shape = (h) => ({ chars: h.text.length, pointerOnly: /^<memory pointer/.test(h.text.trim()), possible: /Possible matches/.test(h.text), gateRemoved: h.gateRemoved, sessions: (h.text.match(/^### /gm) ?? []).length });
 
+/**
+ * Precision block of one output. ev: evidence turns { ids: event ids, session, latest?: the current value of an updated fact }.
+ * shown/evShown: session blocks printed / of those, blocks of an evidence session. turns: evidence turns printed (a ▶ or - line).
+ * evChars/chars: characters of printed evidence lines / of the whole output. latest: every turn of the current value printed (null: not an update question).
+ */
+function precisionOf(text, ev) {
+  const sessions = [...text.matchAll(/^### [^\n]*? · 세션 (\S+) · /gm)].map((m) => m[1]);
+  const evSessions = new Set(ev.map((e) => e.session));
+  const idOf = new Map(ev.flatMap((e, i) => e.ids.map((id) => [id, i])));
+  const seen = new Set();
+  let evChars = 0;
+  for (const l of text.split('\n')) {
+    const id = /^[▶-] ev#(\d+) /.exec(l)?.[1];
+    if (id === undefined || !idOf.has(Number(id))) continue;
+    seen.add(idOf.get(Number(id)));
+    evChars += l.length;
+  }
+  const latest = ev.map((e, i) => [e, i]).filter(([e]) => e.latest);
+  return { shown: sessions.length, evShown: sessions.filter((x) => evSessions.has(x)).length, turns: seen.size, evChars, latest: latest.length ? latest.every(([, i]) => seen.has(i)) : null };
+}
+
+/** runs: [arm, gate on?, checkout] */
+const ARMS = [['on', true, ROOT], ['off', false, ROOT], ...(opt.baseline ? [['baseOn', true, path.resolve(opt.baseline)], ['baseOff', false, path.resolve(opt.baseline)]] : [])];
+const digest = (t) => crypto.createHash('sha1').update(t).digest('hex').slice(0, 12);
+/** sha: whole output; shaBody: without the "did not fit" resume line (its count and key also leave out weak units that were never printed) */
+const sha = (t) => (opt.baseline ? { sha: digest(t), shaBody: digest(t.replace(/^\+\d+ more evidence lines? [^\n]*\n/m, '')) } : {});
+
 async function pool(items, jobs, fn) {
   let i = 0;
   const run = async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } };
@@ -82,9 +121,15 @@ async function pool(items, jobs, fn) {
 async function lme() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'alc-gate-'));
   const base = opt.cache ?? tmp;
+  const set = opt.set ? new Map(fs.readFileSync(opt.set, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter(usableParaphrase).map((r) => [r.question_id, r.paraphrase])) : null;
   const LIMIT = opt.limit === undefined ? Infinity : Number(opt.limit);
   const qs = [];
-  for (const q of elements(opt.data)) { if (qs.length >= LIMIT) break; qs.push(q); }
+  for (const q of elements(opt.data)) {
+    if (qs.length >= LIMIT) break;
+    if (set && !set.has(q.question_id)) continue;
+    if (set) q.question = set.get(q.question_id);
+    qs.push(q);
+  }
   const rows = new Array(qs.length);
   let done = 0;
   await pool(qs, Number(opt.jobs), async (q, k) => {
@@ -103,12 +148,19 @@ async function lme() {
       if (opt.cache) fs.writeFileSync(cachedFile, JSON.stringify(evidence));
     }
     const g = norm(q.answer);
-    const row = { question_id: q.question_id, question_type: q.question_type, abs: q.question_id.endsWith('_abs'), evidence: evidence.length };
-    for (const [name, gate] of [['on', true], ['off', false]]) {
-      const h = await hook(home, 'lme', q.question, now, gate);
+    const alias = new Map();
+    const { rows: hr, meta: hm } = haystackRows(q);
+    hr.forEach((r, i) => { if (hm[i].hasAnswer) alias.set(r.text, { session: r.session, ts: r.ts }); });
+    const last = evidence.map((e) => alias.get(e.text).ts).sort().at(-1);
+    const ev = evidence.map((e) => ({ ids: [e.id], session: alias.get(e.text).session, latest: q.question_type === 'knowledge-update' && alias.get(e.text).ts === last }));
+    const row = { set: opt.set ? 'paraphrase' : 'lme', type: q.question_type, one: q.question_type.startsWith('single-session'), scored: !q.question_id.endsWith('_abs') && ev.length > 0, evTurns: ev.length, question_id: q.question_id, question_type: q.question_type, abs: q.question_id.endsWith('_abs'), evidence: evidence.length };
+    for (const [name, gate, root] of ARMS) {
+      const h = await hook(home, 'lme', q.question, now, gate, root);
       const sh = printed(h.text);
       row[name] = {
         ...shape(h),
+        ...sha(h.text),
+        m: precisionOf(h.text, ev),
         shown: evidence.filter((e) => sh.has(e.id)).map((e) => e.id),
         goldShown: g.length >= 4 && evidence.some((e) => sh.has(e.id) && norm(sh.get(e.id)).includes(g)),
         goldInFull: g.length >= 4 && evidence.some((e) => norm(e.text).includes(g)),
@@ -138,6 +190,8 @@ async function locomo() {
     const home = path.join(base, s.sample_id);
     const file = bankFile(home, 'locomo');
     const byDia = new Map();
+    /** dia_id → event id (a fresh bank numbers events from 1 in import order) and session */
+    const evOf = new Map();
     const rows = [];
     let last = '';
     for (const k of Object.keys(c).filter((x) => /^session_\d+$/.test(x))) {
@@ -145,6 +199,7 @@ async function locomo() {
       if (ts > last) last = ts;
       for (const t of c[k]) {
         byDia.set(t.dia_id, t.text);
+        evOf.set(t.dia_id, { ids: [rows.length + 1], session: `locomo:${k}` });
         rows.push({ ts, role: 'user', session: `locomo:${k}`, text: `${t.speaker}: ${t.text}${t.blip_caption ? ` [shares a photo: ${t.blip_caption}]` : ''}` });
       }
     }
@@ -158,7 +213,7 @@ async function locomo() {
     for (const q of s.qa) {
       const ev = (q.evidence ?? []).flatMap((e) => String(e).split(/[;,]\s*/)).map((e) => e.trim()).filter((e) => byDia.has(e));
       if (q.category !== 5 && !ev.length) continue;
-      tasks.push({ sample: s.sample_id, home, now, q, ev: ev.map((d) => byDia.get(d)) });
+      tasks.push({ sample: s.sample_id, home, now, q, ev: ev.map((d) => byDia.get(d)), evs: ev.map((d) => evOf.get(d)) });
     }
   }
   const nz = (x) => x.replace(/\s+/g, ' ').trim();
@@ -170,16 +225,114 @@ async function locomo() {
   const out = new Array(tasks.length);
   let done = 0;
   await pool(tasks, Number(opt.jobs), async (t, k) => {
-    const row = { sample: t.sample, category: t.q.category, question: t.q.question, n: t.ev.length };
-    for (const [name, gate] of [['on', true], ['off', false]]) {
-      const h = await hook(t.home, 'locomo', t.q.question, t.now, gate);
+    const row = { set: 'locomo', type: `category ${t.q.category}`, one: t.ev.length === 1, scored: t.q.category !== 5, evTurns: t.ev.length, sample: t.sample, category: t.q.category, question: t.q.question, n: t.ev.length };
+    for (const [name, gate, root] of ARMS) {
+      const h = await hook(t.home, 'locomo', t.q.question, t.now, gate, root);
       const hay = nz(h.text);
-      row[name] = { ...shape(h), present: t.ev.filter((e) => present(hay, e)).length };
+      row[name] = { ...shape(h), ...sha(h.text), m: precisionOf(h.text, t.evs), present: t.ev.filter((e) => present(hay, e)).length };
     }
     out[k] = row;
     if (++done % 200 === 0) process.stderr.write(`${done}/${tasks.length}\n`);
   });
   fs.writeFileSync(opt.out, out.map((r) => JSON.stringify(r)).join('\n') + '\n');
+}
+
+/** rows of the paraphrase set used by paraphrase-retrieval.mjs: answerable, same-answer check passed */
+function usableParaphrase(r) { return Boolean(r.paraphrase) && r.same === true && !String(r.question_id).endsWith('_abs'); }
+
+/**
+ * BEAM: one bank per conversation. A session is one dated batch of the chat (--unit anchor: messages up to the next
+ * time_anchor) or one plan topic inside a batch (--unit topic: messages up to the next change of index).
+ * Evidence = source_chat_ids; knowledge_update keeps updated_info apart (latest). Conversations whose message ids repeat are left out.
+ */
+async function beam() {
+  const base = opt.cache ?? fs.mkdtempSync(path.join(os.tmpdir(), 'alc-gate-beam-'));
+  const flat = (x) => (Array.isArray(x) ? x.flatMap(flat) : x && typeof x === 'object' ? Object.values(x).flatMap(flat) : Number.isInteger(x) ? [x] : []);
+  const tasks = [];
+  let skipped = 0;
+  for (const file of opt.data.split(',')) {
+    const size = path.basename(file, '.jsonl');
+    const convs = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    for (const [ci, c] of convs.entries()) {
+      const all = c.chat.flat();
+      if (new Set(all.map((m) => m.id)).size !== all.length) { skipped++; continue; }
+      const rows = [];
+      const at = new Map();
+      let batch = 0;
+      let topic = 0;
+      let index = null;
+      let day = 0;
+      for (const m of all) {
+        if (m.time_anchor) { batch++; day = Date.parse(`${m.time_anchor.replace(/-/g, ' ')} 09:00 UTC`); index = null; }
+        if (m.index && m.index !== index) { topic++; index = m.index; }
+        const session = opt.unit === 'topic' ? `B${batch}T${topic}` : `B${batch}`;
+        const ids = [];
+        for (let i = 0; i < m.content.length; i += 20000) {
+          const text = m.content.slice(i, i + 20000);
+          if (text.trim() === '') continue;
+          rows.push({ ts: new Date(day + rows.length * 1000).toISOString(), role: m.role === 'user' ? 'user' : 'agent', session, text });
+          ids.push(rows.length);
+        }
+        at.set(m.id, { ids, session });
+      }
+      const home = path.join(base, `${opt.unit}-${size}-${ci}`);
+      const file2 = bankFile(home, 'beam');
+      if (!fs.existsSync(file2)) {
+        fs.mkdirSync(path.dirname(file2), { recursive: true });
+        const store = new Store({ file: file2, bank: 'beam' });
+        store.importEvents(rows);
+        store.close();
+      }
+      const now = new Date(day + 86400000).toISOString();
+      for (const [type, qs] of Object.entries(c.probing_questions)) for (const [qi, q] of qs.entries()) {
+        const latest = new Set(type === 'knowledge_update' ? flat(q.source_chat_ids?.updated_info) : []);
+        const ev = [...new Set(flat(q.source_chat_ids))].filter((id) => at.get(id)?.ids.length).map((id) => ({ ...at.get(id), latest: latest.has(id) }));
+        tasks.push({ id: `${size}-${ci}-${type}-${qi}`, type, home, now, question: q.question, ev });
+      }
+    }
+  }
+  if (skipped) process.stderr.write(`${skipped} conversations with repeated message ids left out\n`);
+  const picked = opt.limit === undefined ? tasks : tasks.slice(0, Number(opt.limit));
+  const out = new Array(picked.length);
+  let done = 0;
+  await pool(picked, Number(opt.jobs), async (t, k) => {
+    const row = { set: `beam-${opt.unit}`, type: t.type, one: new Set(t.ev.map((e) => e.session)).size === 1, scored: t.type !== 'abstention' && t.ev.length > 0, evTurns: t.ev.length, question_id: t.id };
+    for (const [name, gate, root] of ARMS.filter(([n]) => n !== 'baseOff')) {
+      const h = await hook(t.home, 'beam', t.question, t.now, gate, root);
+      row[name] = { ...shape(h), ...sha(h.text), m: precisionOf(h.text, t.ev) };
+    }
+    out[k] = row;
+    if (++done % 200 === 0) process.stderr.write(`${done}/${picked.length}\n`);
+  });
+  fs.writeFileSync(opt.out, out.map((r) => JSON.stringify(r)).join('\n') + '\n');
+}
+
+/** precision, evidence and latest-value tables per set and type (rows of lme / locomo / beam) */
+function precision() {
+  const rows = opt.rows.split(',').flatMap((f) => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l)));
+  const arms = [['off', 'gate off'], ['baseOn', 'current gate'], ['on', 'changed gate']].filter(([a]) => rows[0][a]);
+  const pc = (a, b) => (b ? `${a}/${b} = ${((100 * a) / b).toFixed(1)}%` : '–');
+  const add = (rs, f) => rs.reduce((n, r) => n + f(r), 0);
+  // LoCoMo counts an evidence turn by its text (as bench/locomo/evidence_recall.mjs); the other sets by the printed ev# line
+  const turns = (r, a) => (r.set === 'locomo' ? r[a].present : r[a].m.turns);
+  for (const set of [...new Set(rows.map((r) => r.set))]) {
+    const all = rows.filter((r) => r.set === set);
+    console.log(`\n## ${set}: ${all.length} questions, ${all.filter((r) => r.scored).length} with evidence\n`);
+    console.log('| type | n | arm | session precision, one-session questions | session precision, other questions | character precision | every evidence turn | lost / fewer vs gate off | latest value kept | characters | pointer-only |');
+    console.log('|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|');
+    for (const type of ['all', ...[...new Set(all.map((r) => r.type))].sort()]) {
+      const rs = all.filter((r) => type === 'all' || r.type === type);
+      const sc = rs.filter((r) => r.scored);
+      const one = sc.filter((r) => r.one);
+      const many = sc.filter((r) => !r.one);
+      const upd = sc.filter((r) => r.off.m.latest !== null);
+      for (const [a, title] of arms) {
+        const full = (r, x) => turns(r, x) === r.evTurns;
+        const hits = set === 'locomo' ? add(one, (r) => r[a].present) : add(one, (r) => (r[a].m.turns ? r[a].m.evShown : 0));
+        console.log(`| ${type} | ${sc.length} | ${title} | ${pc(hits, add(one, (r) => r[a].m.shown))} | ${pc(add(many, (r) => r[a].m.evShown), add(many, (r) => r[a].m.shown))} | ${pc(add(sc, (r) => r[a].m.evChars), add(sc, (r) => r[a].chars))} | ${sc.filter((r) => full(r, a)).length} | ${sc.filter((r) => full(r, 'off') && !full(r, a)).length} / ${sc.filter((r) => turns(r, a) < turns(r, 'off')).length} | ${upd.length ? `${upd.filter((r) => r[a].m.latest).length}/${upd.length}` : '–'} | ${add(rs, (r) => r[a].chars)} | ${rs.filter((r) => r[a].pointerOnly).length} |`);
+      }
+    }
+  }
 }
 
 function summary() {
@@ -234,7 +387,39 @@ function summary() {
   }
 }
 
+function compare() {
+  const rd = (f) => fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  const sets = [];
+  if (opt.lme) sets.push(['LongMemEval-S', rd(opt.lme).map((r) => ({ r, scored: !r.abs && r.evidence > 0, total: r.evidence, name: `${r.question_id} (${r.question_type})`, got: (a) => r[a].shown.length, key: (a) => r[a].shown.join() }))]);
+  if (opt.locomo) sets.push(['LoCoMo', rd(opt.locomo).map((r) => ({ r, scored: r.category !== 5, total: r.n, name: `${r.sample} cat ${r.category} "${r.question}"`, got: (a) => r[a].present, key: (a) => String(r[a].present) }))]);
+  const sum = { baseRm: 0, onRm: 0, baseSaved: 0, onSaved: 0, changed: 0 };
+  console.log('| set | arm | every evidence turn printed | lost vs gate off | fewer evidence turns than gate off | removed units | characters saved | questions with a removed unit | pointer-only |');
+  console.log('|---|---|---:|---:|---:|---:|---:|---:|---:|');
+  const notes = [];
+  for (const [label, rows] of sets) {
+    const scored = rows.filter((x) => x.scored);
+    for (const [arm, title] of [['off', 'gate off'], ['baseOn', 'current gate'], ['on', 'changed gate']]) {
+      const full = (x, a) => x.got(a) === x.total;
+      const rm = rows.reduce((n, x) => n + x.r.off.sessions - x.r[arm].sessions, 0);
+      const saved = rows.reduce((n, x) => n + x.r.off.chars - x.r[arm].chars, 0);
+      if (arm !== 'off') { sum[arm === 'on' ? 'onRm' : 'baseRm'] += rm; sum[arm === 'on' ? 'onSaved' : 'baseSaved'] += saved; }
+      console.log(`| ${label} | ${title} | ${scored.filter((x) => full(x, arm)).length} / ${scored.length} | ${scored.filter((x) => full(x, 'off') && !full(x, arm)).length} | ${scored.filter((x) => x.got(arm) < x.got('off')).length} | ${rm} | ${saved} | ${rows.filter((x) => x.r.off.sessions > x.r[arm].sessions).length} | ${rows.filter((x) => x.r[arm].pointerOnly).length} |`);
+    }
+    const changed = scored.filter((x) => x.key('on') !== x.key('baseOn'));
+    sum.changed += changed.length;
+    notes.push(`\n${label}: evidence differs between the gates on ${changed.length} questions`, ...changed.map((x) => `- ${x.name}: ${x.got('baseOn')} -> ${x.got('on')} of ${x.total} (gate off ${x.got('off')})`));
+    notes.push(`${label}: still fewer than gate off`, ...scored.filter((x) => x.got('on') < x.got('off')).map((x) => `- ${x.name}: ${x.got('off')} -> ${x.got('on')} of ${x.total}`));
+    notes.push(`${label}: gate-off output differs between checkouts: ${rows.filter((x) => x.r.off.sha !== x.r.baseOff.sha).length} of ${rows.length}; same sessions as gate off but another output (resume line aside): ${rows.filter((x) => x.r.on.sessions === x.r.off.sessions && x.r.on.shaBody !== x.r.off.shaBody).length}`);
+  }
+  const pc = (a, b) => `${((100 * a) / b).toFixed(1)}%`;
+  console.log(`\nkept of the current gate: removed units ${sum.onRm} / ${sum.baseRm} = ${pc(sum.onRm, sum.baseRm)}, characters saved ${sum.onSaved} / ${sum.baseSaved} = ${pc(sum.onSaved, sum.baseSaved)}; questions with changed evidence ${sum.changed}`);
+  console.log(notes.join('\n'));
+}
+
 if (cmd === 'lme') await lme();
 else if (cmd === 'locomo') await locomo();
 else if (cmd === 'summary') summary();
-else throw new Error('usage: gate-check.mjs lme|locomo|summary ...');
+else if (cmd === 'compare') compare();
+else if (cmd === 'beam') await beam();
+else if (cmd === 'precision') precision();
+else throw new Error('usage: gate-check.mjs lme|locomo|beam|summary|compare|precision ...');

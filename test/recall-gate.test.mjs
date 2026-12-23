@@ -513,3 +513,75 @@ test('이후 프롬프트: 게이트 안내도 이미 보여 준 포인터를 �
   assert.equal(r3.code, 0, r3.err);
   for (const p of shown) assert.ok(!new RegExp(`(?:^|[\\s:·])${p} `).test(r3.out), `${p} 를 다시 냄: ${r3.out}`);
 });
+
+// ── 같은 주제의 최신 값 지키기 ──
+const TH = { minSupport: 5, minTermWeight: 2, maxWeight: 7 };
+const sess = (session, ts, text, id) => ({ session, ts, hits: [{ id, session, ts, text }] });
+
+test('최신 값: 남는 단위와 내용 낱말을 공유하는 더 최근 단위는 가장 최근 하나를 남기고, 더 오래된 약한 단위는 뺀다', () => {
+  const r = {
+    items: [
+      { id: 1, subject: 'zircon quota', body: 'falcon limit is 3', created_at: '2026-02-01T00:00:00Z' },
+      { id: 2, subject: 'falcon limit', body: 'raised to 4', created_at: '2026-03-01T00:00:00Z' },
+      { id: 3, subject: 'falcon limit', body: 'raised to 5', created_at: '2026-04-01T00:00:00Z' },
+      { id: 4, subject: 'falcon limit', body: 'was 2', created_at: '2026-01-01T00:00:00Z' },
+    ],
+    sessions: [
+      sess('old-weak', '2026-01-01T00:00:00Z', 'falcon count is two', 10),
+      sess('strong', '2026-02-01T00:00:00Z', 'zircon falcon count is three', 11),
+      sess('mid', '2026-03-01T00:00:00Z', 'falcon count is four', 12),
+      sess('newest', '2026-04-01T00:00:00Z', 'falcon count is five', 13),
+      sess('unrelated', '2026-05-01T00:00:00Z', 'deploy only', 14),
+    ],
+    events: [],
+    termWeights: new Map([['zircon', 4], ['falcon', 3], ['deploy', 0.5]]),
+  };
+  const u = classifyUnits(r, TH);
+  assert.deepEqual([...u.weakItems], [2, 4], '가장 최근 항목(#3)은 남는다');
+  assert.deepEqual([...u.weakSessions], ['old-weak', 'mid', 'unrelated']);
+  // 남는 단위가 이미 가장 최근이면 더 남기지 않는다
+  const last = classifyUnits({ ...r, items: [], sessions: [...r.sessions.slice(0, 4), sess('strong2', '2026-04-02T00:00:00Z', 'zircon falcon', 15)] }, TH);
+  assert.deepEqual([...last.weakSessions], ['old-weak', 'mid', 'newest']);
+});
+
+test('최신 값: 주제 낱말이 하나뿐이라 기준에 닿을 수 없는 질문은 그 낱말을 담은 단위를 남긴다', () => {
+  const sessions = [sess('a', '2026-02-01T00:00:00Z', 'three bikes', 1), sess('b', '2026-10-01T00:00:00Z', 'four bikes', 2), sess('c', '2026-05-01T00:00:00Z', 'nothing here', 3)];
+  const r = { items: [], sessions, events: [], termWeights: new Map([['bikes', 3]]) };
+  // 뱅크에 없는 낱말(december)의 가중치는 얻을 수 없으므로 기준에 넣지 않는다
+  assert.deepEqual([...classifyUnits(r, TH, ['bikes', 'december']).weakSessions], ['c']);
+  // 낱말 기준에 못 미치는 흔한 낱말만 맞으면 여전히 모두 약하다
+  assert.equal(classifyUnits({ ...r, termWeights: new Map([['bikes', 1]]) }, TH).weakSessions.size, 3);
+  // 설정으로 고정한 기준은 낮추지 않는다
+  assert.equal(classifyUnits(r, { ...gateThresholds(1000, { minSupport: 5 }), minTermWeight: 2 }).weakSessions.size, 3);
+});
+
+test('최신 값: 시점 말은 주제 낱말과 함께 있을 때만 지지도에 넣는다(한국어 포함)', () => {
+  for (const [now, topic] of [['currently', 'bikes'], ['현재', '자전거']]) {
+    const sessions = [sess('both', '2026-02-01T00:00:00Z', `${now} three ${topic}`, 1), sess('time', '2026-03-01T00:00:00Z', `${now} busy`, 2), sess('topic', '2026-10-01T00:00:00Z', `four ${topic}`, 3)];
+    const r = { items: [], sessions, events: [], termWeights: new Map([[now, 6], [topic, 3]]) };
+    assert.deepEqual([...classifyUnits(r, TH).weakSessions], ['time'], now);
+    // 주제 낱말이 뱅크에 없으면 시점 말로라도 찾은 것을 전처럼 남긴다
+    assert.deepEqual([...classifyUnits({ ...r, termWeights: new Map([[now, 6]]) }, TH).weakSessions], ['topic'], now);
+  }
+});
+
+test('auto-recall: 바뀐 값(최신)과 옛 값이 함께 붙고, 시점 말만 맞은 세션은 빠진다', () => {
+  const home = tmpHome();
+  const store = new Store({ file: bankFile(home, 'b'), bank: 'b' });
+  const day = (i) => new Date(Date.UTC(2026, 0, 1 + i, 9)).toISOString();
+  const events = [];
+  for (let i = 0; i < 200; i++) events.push({ role: 'user', session: `f${i}`, ts: day(i), text: `note ${i} about gardening soup and letters` });
+  for (let i = 0; i < 4; i++) events.push({ role: 'user', session: `t${i}`, ts: day(20 + i), text: `I am currently reading novel ${i}` });
+  events.push({ role: 'user', session: 'old', ts: day(30), text: 'I currently keep three bikes in the garage' });
+  for (let i = 0; i < 12; i++) events.push({ role: 'user', session: `b${i}`, ts: day(40 + i), text: `cleaned the bikes again, round ${i}` });
+  events.push({ role: 'user', session: 'new', ts: day(190), text: 'I will have four bikes with me on the trip' });
+  store.importEvents(events);
+  store.close();
+  const ask = (...extra) => alc(home, ['auto-recall', '--bank', 'b', '--prompt', 'How many bikes do I currently own?', ...extra]);
+  const on = ask();
+  assert.equal(on.code, 0, on.err);
+  assert.match(on.out, /three bikes/);
+  assert.match(on.out, /four bikes/, '최신 값이 빠지면 옛 값으로 답한다');
+  assert.doesNotMatch(on.out, /^▶ .*reading novel/m);
+  assert.match(ask('--no-gate').out, /^▶ .*reading novel/m, '게이트가 없으면 붙는 세션이다');
+});
