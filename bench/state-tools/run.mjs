@@ -185,7 +185,7 @@ function samePath(/** @type {string|undefined} */ a, /** @type {string} */ b) {
   return a !== undefined && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 }
 
-/** Records are committed: the run folder becomes <run>, the home folder <home>, in every spelling a tool call may use. */
+/** Records are committed: the run folder becomes <run>, the home folder <home>, in every spelling a tool call may use, and the login name <user>. */
 function scrub(/** @type {string} */ json, /** @type {string} */ run) {
   for (const [dir, name] of [[run, '<run>'], [os.homedir(), '<home>']]) {
     const parts = dir.split(/[\\/]/);
@@ -193,7 +193,7 @@ function scrub(/** @type {string} */ json, /** @type {string} */ run) {
     const re = `(?:/${drive}|${drive}:)${parts.slice(1).map((p) => `[\\\\/]+${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).join('')}`;
     json = json.replace(new RegExp(re, 'gi'), name);
   }
-  return json;
+  return json.replaceAll(os.userInfo().username, '<user>');
 }
 
 async function paid() {

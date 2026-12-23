@@ -34,3 +34,8 @@ Stage 1 ([report](stage1/report.md)): recorded correctly A0 59/80, A1 57/80, A2 
 - Arms: `V` = v0.9.11 measured again at the same time, `X` = all three texts, `XN` = X with the hook of v0.9.11 (server instructions only).
 - In A2 the counted message is the second one, so the new line of the first message is only in the conversation, not in the counted message. The final candidate is therefore also run once in setup A0 (116 runs, arm `X0`) and compared with A0 of stage 1. This is not used to choose the wording.
 - The four runs per arm of `en-log` and `ko-log` failed in all arms of stage 1: the models store the line with `context_apply` instead of `context_log`. The check stays as it is.
+
+### First revision, `Y`, before its run
+
+X missed the aim: 62/80 recorded correctly (V 58/80, XN 60/80), nothing recorded in the 20 runs that must not. The failures without ToolSearch fell from 14 to 5, but runs that recorded something other than needed rose from 6 to 12, mostly `context_apply` where `context_log` or `context_probe` was needed: with only names visible, the model loads the one tool the text names.
+Y changes only the server instructions of X: it says which of the three recording tools is for what, and the branch sentence is shorter (+94 tokens over v0.9.11, X +74). 116 runs, setup A2, compared with the V runs above by pair.
