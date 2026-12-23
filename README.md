@@ -497,3 +497,5 @@ The design docs are in Korean.
 ## License
 
 MIT — [LICENSE](LICENSE). Copyright (c) 2026 kimseungdae
+
+The MIT license covers this project's code and documentation. Some benchmark records also contain text from the LoCoMo dataset, and that text is licensed under CC BY-NC 4.0: see [Data license](bench/locomo/README.md#data-license).

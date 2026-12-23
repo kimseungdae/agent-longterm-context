@@ -499,3 +499,5 @@ CLI 에는 훅용 `alc auto-recall` 이 더 있다. 입력 형식은 [AGENTS.md]
 ## 라이선스
 
 MIT — [LICENSE](LICENSE). Copyright (c) 2026 kimseungdae
+
+MIT 라이선스는 이 프로젝트의 코드와 문서에 적용된다. 일부 측정 기록에는 LoCoMo 데이터셋의 문장이 들어 있으며, 그 문장에는 CC BY-NC 4.0이 적용된다. 출처와 자세한 내용은 [자료 라이선스(영문)](bench/locomo/README.md#data-license)에 있다.

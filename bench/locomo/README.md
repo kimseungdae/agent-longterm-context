@@ -78,3 +78,15 @@ One run of `every` and `later8k` on 20 sessions × 10 questions (`--sessions-per
 | `later8k` | 70.0% | 69.5% / 71.5% | 9 vs 8 (p = 1.0) / 11 vs 14 (p = 0.69) |
 
 The attached text had the same length as in v0.9.7 on all 400 prompts: LoCoMo banks hold only `user` lines (both speakers), so the 0.9.9 agent-excerpt narrowing never applies, and the near-duplicate fold only looks at notes. The differences above are answer-model noise. File: [results/v0.9.9-r1-haiku-5-5.jsonl](results/v0.9.9-r1-haiku-5-5.jsonl).
+
+## Data license
+
+Some benchmark records in this repository contain text from the LoCoMo dataset. That text is not covered by this repository's MIT license. It is licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/).
+
+- **Creators:** Adyasha Maharana, Dong-Ho Lee, Sergey Tulyakov, Mohit Bansal, Francesco Barbieri and Yuwei Fang. "Evaluating very long-term conversational memory of llm agents", [arXiv:2402.17753](https://arxiv.org/abs/2402.17753), 2024.
+- **Source:** [snap-research/locomo](https://github.com/snap-research/locomo), file `data/locomo10.json`.
+- **License notice:** the dataset's [LICENSE.txt](https://github.com/snap-research/locomo/blob/main/LICENSE.txt) is the text of CC BY-NC 4.0 ([legal code](https://creativecommons.org/licenses/by-nc/4.0/legalcode.en)).
+- **Disclaimer of warranties:** see Section 5 of that license, "Disclaimer of Warranties and Limitation of Liability".
+- **Changes:** the records are not a copy of the dataset file. They hold a selection of its questions with the wording unchanged, and some also hold the dataset's gold answers or, for category 5, its adversarial answers. This repository added its own fields, such as model answers, judge results and retrieval measurements. Model answers can repeat wording from the conversations.
+
+**Where the text is:** the LoCoMo records under [results/](results/) and [../perf/results/](../perf/results/), including questions quoted in the notes there. In the JSON and JSONL records, a row with a LoCoMo conversation ID in `sample` (for example `conv-26`) carries dataset text in `question`, in `gold` (except the fixed category 5 label `(no answer: category 5)`) and in `adversarial_answer`, when those fields are present. `locomo10.json` itself is not included in this repository.
