@@ -10,6 +10,10 @@
 //   node bench/perf/tool-def-tokens.mjs --loading --baseline <checkout> [--root <checkout>] [--model ...] [--repeat 2] [--json out.json]
 //   node bench/perf/tool-def-tokens.mjs --codex --baseline <checkout> [--root <checkout>] --model <codex model> [--repeat 2] [--json out.json]
 //
+//   node bench/perf/tool-def-tokens.mjs --always context_apply,context_state [--root <checkout>] [--model ...] [--repeat 2] [--json out.json]
+//
+// --always: Claude Code's default, but the named tools are sent from the start: `_meta["anthropic/alwaysLoad"]: true` on their definitions, and
+// for comparison `alwaysLoad: true` on the whole server. Input tokens of a turn that calls nothing, and whether a named tool is called without ToolSearch.
 // --loading: when does Claude Code send the definitions? Input tokens of every turn, both checkouts, with Claude Code's own system prompt
 // and tools (its default loads MCP definitions through ToolSearch), with ENABLE_TOOL_SEARCH=false, and with the benchmark's options.
 // --codex: input tokens of one `codex exec` turn that calls nothing, without the server and with it, both checkouts.
@@ -22,10 +26,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const SELF = fileURLToPath(import.meta.url);
-const { values: opt } = parseArgs({ options: { root: { type: 'string', default: path.resolve(path.dirname(SELF), '../..') }, model: { type: 'string', default: 'claude-haiku-5-5' }, repeat: { type: 'string', default: '1' }, json: { type: 'string' }, serve: { type: 'string' }, loading: { type: 'boolean', default: false }, codex: { type: 'boolean', default: false }, baseline: { type: 'string' } } });
+const { values: opt } = parseArgs({ options: { root: { type: 'string', default: path.resolve(path.dirname(SELF), '../..') }, model: { type: 'string', default: 'claude-haiku-5-5' }, repeat: { type: 'string', default: '1' }, json: { type: 'string' }, serve: { type: 'string' }, loading: { type: 'boolean', default: false }, codex: { type: 'boolean', default: false }, baseline: { type: 'string' }, always: { type: 'string' } } });
 
 if (opt.serve !== undefined) serve(opt.serve);
 else if (opt.loading || opt.codex) await compare();
+else if (opt.always) await always(opt.always.split(','));
 else await main();
 
 /** @param {string} file JSON file with the tool list to return */
@@ -92,6 +97,56 @@ async function main() {
   console.log(`model ${opt.model}, ${opt.repeat} call(s) per row\n\n| tools sent | first-turn input tokens (each call) | definitions |\n|---|---:|---:|`);
   for (const r of out) console.log(`| ${r.label} | ${r.input.join(', ')} | ${r.label.startsWith('all but') ? `this tool: ${full - r.input[0]}` : r.input[0] - none} |`);
   if (opt.json) fs.writeFileSync(opt.json, `${JSON.stringify({ model: opt.model, rows: out }, null, 1)}\n`);
+}
+
+/** --always: deferred, the named tools always sent, the whole server always sent @param {string[]} names */
+async function always(names) {
+  if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) throw new Error('an API key is set: this script is for the subscription login');
+  const { toolList } = await import(pathToFileURL(path.join(path.resolve(opt.root), 'src/tools.mjs')).href);
+  /** @type {any[]} */
+  const tools = toolList();
+  for (const n of names) if (!tools.some((t) => t.name === n)) throw new Error(`no tool ${n}`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'alc-tooldef-'));
+  const cwd = path.join(dir, 'cwd');
+  fs.mkdirSync(cwd);
+  const file = (/** @type {string} */ name, /** @type {any[]} */ list) => { const f = path.join(dir, `${name}.json`); fs.writeFileSync(f, JSON.stringify(list)); return f; };
+  const plain = file('plain', tools);
+  const marked = file('marked', tools.map((t) => (names.includes(t.name) ? { ...t, _meta: { 'anthropic/alwaysLoad': true } } : t)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => (!k.startsWith('CLAUDE') || k === 'CLAUDE_CONFIG_DIR') && k !== 'ENABLE_TOOL_SEARCH' && k !== 'AI_AGENT'));
+  const rows = [
+    { label: 'default (names only)', file: plain, server: {} },
+    { label: `_meta on ${names.join(', ')}`, file: marked, server: {} },
+    { label: 'alwaysLoad on the server (all 8)', file: plain, server: { alwaysLoad: true } },
+  ];
+  /** @param {(typeof rows)[number]} row @param {string} prompt */
+  const call = (row, prompt) => new Promise((resolve, reject) => {
+    const mcp = { mcpServers: { alc: { type: 'stdio', command: process.execPath, args: [SELF, '--serve', row.file], ...row.server } } };
+    const c = spawn('claude', ['-p', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--model', opt.model, '--max-turns', '4', '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', ...names.map((n) => `mcp__alc__${n}`)], { cwd, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '';
+    c.stdout.on('data', (d) => (out += d));
+    c.on('error', reject);
+    c.on('close', () => {
+      const ev = out.split('\n').filter((l) => l.trim().startsWith('{')).map((l) => JSON.parse(l));
+      const first = ev.find((e) => e.type === 'assistant' && e.message.usage)?.message.usage;
+      if (!first) return reject(new Error(`no answer: ${out.slice(-400)}`));
+      const used = ev.filter((e) => e.type === 'assistant').flatMap((e) => e.message.content).filter((b) => b.type === 'tool_use').map((b) => b.name.replace('mcp__alc__', ''));
+      resolve({ input: first.input_tokens + (first.cache_read_input_tokens ?? 0) + (first.cache_creation_input_tokens ?? 0), used, version: ev.find((e) => e.subtype === 'init')?.claude_code_version });
+    });
+    c.stdin.end(prompt);
+  });
+  const prompts = { quiet: 'Reply with the single word OK. Do not use any tool.', use: `Call the ${names.at(-1)} tool of the alc server once with no arguments, whatever it returns. Then reply with the single word OK.` };
+  const jobs = rows.flatMap((row) => Object.entries(prompts).flatMap(([kind, prompt]) => Array.from({ length: Number(opt.repeat) }, () => ({ row, kind, prompt }))));
+  /** @type {any[]} */
+  const got = [];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let j = jobs.shift(); j; j = jobs.shift()) got.push({ condition: j.row.label, kind: j.kind, .../** @type {any} */ (await call(j.row, j.prompt)) });
+  }));
+  fs.rmSync(dir, { recursive: true, force: true });
+  const of = (/** @type {string} */ label, /** @type {string} */ kind) => got.filter((g) => g.condition === label && g.kind === kind);
+  const zero = of(rows[0].label, 'quiet')[0].input;
+  console.log(`model ${opt.model}, Claude Code ${got[0].version}\n\n| condition | input tokens of a turn that calls nothing | more than the default | asked to call ${names.at(-1)}: calls made |\n|---|---:|---:|---|`);
+  for (const r of rows) console.log(`| ${r.label} | ${of(r.label, 'quiet').map((g) => g.input).join(', ')} | ${of(r.label, 'quiet').map((g) => g.input - zero).join(', ')} | ${of(r.label, 'use').map((g) => g.used.join(' → ') || 'none').join('; ')} |`);
+  if (opt.json) fs.writeFileSync(opt.json, `${JSON.stringify({ model: opt.model, always: names, rows: got }, null, 1)}\n`);
 }
 
 /** --loading and --codex: the same calls with the definitions of --baseline and of --root */

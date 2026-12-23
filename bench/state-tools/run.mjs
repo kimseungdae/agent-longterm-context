@@ -5,6 +5,12 @@
 //   node bench/state-tools/run.mjs --reference --arms A=<checkout>,D=<checkout>          free: the reference calls must pass, no calls must fail
 //   node bench/state-tools/run.mjs --arms A=<checkout>,D=<checkout> --out <dir> [--models claude-haiku-5-5,claude-sonnet-5-5]
 //        [--rounds 2] [--concurrency 8] [--ids a,b] [--work <dir for banks>]             paid: `claude -p`, subscription login; continues <dir>/runs.jsonl
+//   ... --arms A=<checkout> --setups eager,search,real                                    how the tools reach the model; the setups take the place of the arms:
+//        eager   --tools '': every definition on every turn, the test's system prompt, <state> in the message (the only way before v0.9.11)
+//        search  --tools ToolSearch: names only, a definition is loaded when the model asks for it; the rest as in eager
+//        real    Claude Code's own system prompt, all built-in tools, tool search, the server's instructions and the output of the shipped
+//                auto-recall hook instead of <state>; its file memory goes to a temporary folder. Tables: loading-report.mjs
+//   ... --now 2026-12-23T09:00:00.000Z                                                    the time in the bank and the prompt (real shows the model the date of the computer)
 //   node bench/state-tools/run.mjs --score <dir>                                          free: tables from <dir>/runs.jsonl
 //
 // Every record keeps the calls, the error texts and the bank contents after the run, so --score needs no model.
@@ -13,31 +19,24 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { bankFile } from '../../src/paths.mjs';
-import { REFERENCE as REFERENCE_1 } from './reference.mjs';
-import { SCENARIOS as FIRST } from './scenarios.mjs';
-import { REFERENCE_2, SCENARIOS_2 } from './scenarios-2.mjs';
-
-const SCENARIOS = [...FIRST, ...SCENARIOS_2];
-/** @type {Record<string, any[]>} */
-const REFERENCE = { ...REFERENCE_1, ...REFERENCE_2 };
-
-const NOW = '2026-12-10T09:00:00.000Z';
-const BANK = 'chat';
-const STATE_TOOLS = ['context_state', 'context_apply', 'context_log', 'context_history', 'context_probe', 'context_diff'];
-const ALL_TOOLS = [...STATE_TOOLS, 'context_recall', 'context_read'];
-const SYSTEM = `You are a work assistant in a running chat with one user. The context_* tools are your long-term memory; the bank is already selected. It is ${NOW.slice(0, 10)} 09:00 UTC.
-The message may start with <state> (the current memory state, already read for you) and <chat> (earlier turns of this chat). Answer the last user message, using the tools when it calls for them. You cannot ask the user back before acting. Reply in the user's language, in at most three sentences.`;
+import { ALL_TOOLS, mcnemar, passed, REFERENCE, SCENARIOS, STATE_TOOLS } from './check.mjs';
 
 const { values: opt } = parseArgs({
   options: {
     arms: { type: 'string' }, models: { type: 'string', default: 'claude-haiku-5-5,claude-sonnet-5-5' }, rounds: { type: 'string', default: '2' },
     out: { type: 'string' }, work: { type: 'string', default: os.tmpdir() }, concurrency: { type: 'string', default: '8' }, ids: { type: 'string' },
-    reference: { type: 'boolean', default: false }, score: { type: 'string' },
+    reference: { type: 'boolean', default: false }, score: { type: 'string' }, setups: { type: 'string' }, now: { type: 'string', default: '2026-12-10T09:00:00.000Z' },
   },
 });
+const NOW = opt.now;
+const BANK = 'chat';
+const HOOK = fileURLToPath(new URL('./hook.mjs', import.meta.url));
+const SYSTEM = `You are a work assistant in a running chat with one user. The context_* tools are your long-term memory; the bank is already selected. It is ${NOW.slice(0, 10)} 09:00 UTC.
+The message may start with <state> (the current memory state, already read for you) and <chat> (earlier turns of this chat). Answer the last user message, using the tools when it calls for them. You cannot ask the user back before acting. Reply in the user's language, in at most three sentences.`;
+
 process.env.ALC_NOW = NOW;
 process.env.ALC_TZ = 'UTC';
 
@@ -45,19 +44,27 @@ if (opt.score) score(opt.score);
 else if (opt.reference) await reference();
 else await paid();
 
-/** @returns {Promise<{name: string, root: string, tools: any, Store: any}[]>} */
+/** @returns {Promise<{name: string, setup: string, root: string, tools: any, Store: any}[]>} */
 async function loadArms() {
   if (!opt.arms) throw new Error('--arms A=<checkout>,D=<checkout> is required');
-  return Promise.all(opt.arms.split(',').map(async (a) => {
+  const arms = await Promise.all(opt.arms.split(',').map(async (a) => {
     const [name, dir] = [a.slice(0, a.indexOf('=')), path.resolve(a.slice(a.indexOf('=') + 1))];
     const load = (/** @type {string} */ f) => import(pathToFileURL(path.join(dir, f)).href);
-    return { name, root: dir, tools: await load('src/tools.mjs'), Store: (await load('src/store.mjs')).Store };
+    return { name, setup: 'eager', root: dir, tools: await load('src/tools.mjs'), Store: (await load('src/store.mjs')).Store };
   }));
+  if (!opt.setups) return arms;
+  const setups = opt.setups.split(',');
+  if (arms.length !== 1 || setups.some((x) => !['eager', 'search', 'real'].includes(x))) throw new Error('--setups takes eager, search and real, with one checkout in --arms');
+  return setups.map((setup) => ({ ...arms[0], name: setup, setup }));
 }
 
 /** Make the bank of one run and the text the model gets. */
 function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
-  const home = fs.mkdtempSync(path.join(opt.work, 'alc-state-'));
+  const real = arm.setup === 'real';
+  // the model sees the folder names in the setup real, so they say nothing about a memory test
+  const run = fs.mkdtempSync(path.join(fs.realpathSync.native(opt.work), 'run-'));
+  const home = path.join(run, 'store');
+  const typed = [...(s.before ?? []), ['user', s.say]].filter(([role]) => role === 'user').map(([, text]) => text);
   const file = bankFile(home, BANK);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   let at = '2026-12-01T09:00:00.000Z';
@@ -69,15 +76,21 @@ function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
     for (const question of s.seed?.probes ?? []) store.probe({ question });
     // what the user typed, as the hook with --log keeps it: a confirmed item needs a matching quote
     at = NOW;
-    for (const [role, text] of [...(s.before ?? []), ['user', s.say]]) if (role === 'user') store.log({ role, text, session: 's-now', channel: 'hook' });
+    if (!real) for (const text of typed) store.log({ role: 'user', text, session: 's-now', channel: 'hook' }); // real: hook.mjs, after the recall
   } finally {
     store.close();
   }
-  const ctx = arm.tools.createContext({ home, defaultBank: BANK });
-  const state = s.state === false ? '' : `<state>\n${arm.tools.runTool('context_state', {}, ctx).text}\n</state>\n\n`;
-  ctx.close();
+  let state = '';
+  if (real) {
+    for (const d of ['project', 'memory']) fs.mkdirSync(path.join(run, d));
+    fs.writeFileSync(path.join(run, 'typed.json'), JSON.stringify(typed));
+  } else if (s.state !== false) {
+    const ctx = arm.tools.createContext({ home, defaultBank: BANK });
+    state = `<state>\n${arm.tools.runTool('context_state', {}, ctx).text}\n</state>\n\n`;
+    ctx.close();
+  }
   const chat = s.before ? `<chat>\n${s.before.map((/** @type {string[]} */ [r, t]) => `${r}: ${t}`).join('\n')}\n</chat>\n\n` : '';
-  return { home, input: `${state}${chat}${s.say}`, seeded: dump(home).items.length };
+  return { run, home, input: `${state}${chat}${s.say}`, seeded: dump(home).items.length };
 }
 
 function dump(/** @type {string} */ home) {
@@ -96,19 +109,12 @@ function dump(/** @type {string} */ home) {
   }
 }
 
-/** @param {any} rec {id, seeded, calls, after} */
-function passed(rec) {
-  const s = SCENARIOS.find((x) => x.id === rec.id);
-  const r = { ...rec.after, calls: rec.calls, fresh: rec.after.items.slice(rec.seeded), ok: (/** @type {string} */ n) => rec.calls.filter((/** @type {any} */ c) => c.name === n && !c.error) };
-  return Boolean(s.check(r));
-}
-
 async function reference() {
   let bad = 0;
   for (const arm of await loadArms()) {
     const list = SCENARIOS.filter((s) => !opt.ids || opt.ids.split(',').includes(s.id));
     for (const s of list) {
-      const { home, seeded } = prepare(s, arm);
+      const { run, home, seeded } = prepare(s, arm);
       const idle = passed({ id: s.id, seeded, calls: [], after: dump(home) });
       const ctx = arm.tools.createContext({ home, defaultBank: BANK });
       const calls = (REFERENCE[s.id] ?? []).map(([name, input]) => {
@@ -116,7 +122,7 @@ async function reference() {
       });
       ctx.close();
       const ok = passed({ id: s.id, seeded, calls, after: dump(home) });
-      fs.rmSync(home, { recursive: true, force: true });
+      fs.rmSync(run, { recursive: true, force: true });
       const none = s.group === 'none';
       if (!ok || idle !== none || calls.some((c) => c.error) || none !== !REFERENCE[s.id]) { bad++; console.log(`${arm.name} ${s.id}: reference ${ok}, without calls ${idle}, ${calls.map((c) => c.error).join('; ')}`); }
     }
@@ -139,10 +145,25 @@ function claude(/** @type {string[]} */ args, /** @type {string} */ input, /** @
       const lines = out.split('\n').filter((l) => l.trim().startsWith('{')).map((l) => JSON.parse(l));
       const r = lines.find((l) => l.type === 'result');
       if (!r || (r.is_error && !['error_max_turns', 'error_max_budget_usd'].includes(r.subtype))) return reject(new Error(`claude exited ${code}: ${err.slice(0, 300)} ${String(r?.result ?? out).slice(0, 300)}`));
-      resolve({ ...r, init: lines.find((l) => l.type === 'system' && l.subtype === 'init'), trace: lines.filter((l) => l.type === 'assistant' || l.type === 'user') });
+      resolve({ ...r, init: lines.find((l) => l.type === 'system' && l.subtype === 'init'), hook: lines.find((l) => l.subtype === 'hook_response' && l.hook_event === 'UserPromptSubmit'), trace: lines.filter((l) => l.type === 'assistant' || l.type === 'user') });
     });
     c.stdin.end(input);
   });
+}
+
+function samePath(/** @type {string|undefined} */ a, /** @type {string} */ b) {
+  return a !== undefined && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+}
+
+/** Records are committed: the run folder becomes <run>, the home folder <home>, in every spelling a tool call may use. */
+function scrub(/** @type {string} */ json, /** @type {string} */ run) {
+  for (const [dir, name] of [[run, '<run>'], [os.homedir(), '<home>']]) {
+    const parts = dir.split(/[\\/]/);
+    const drive = parts[0].replace(':', '');
+    const re = `(?:/${drive}|${drive}:)${parts.slice(1).map((p) => `[\\\\/]+${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).join('')}`;
+    json = json.replace(new RegExp(re, 'gi'), name);
+  }
+  return json;
 }
 
 async function paid() {
@@ -163,23 +184,44 @@ async function paid() {
   /** @type {Error|null} */
   let stop = null;
   const one = async (/** @type {any} */ { round, model, s, arm }) => {
-    const { home, input, seeded } = prepare(s, arm);
-    const mcp = { mcpServers: { alc: { type: 'stdio', command: process.execPath, args: [path.join(arm.root, 'src/mcp.mjs'), '--bank', BANK], env: { ALC_HOME: home, ALC_NOW: NOW, ALC_TZ: 'UTC' } } } };
-    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--tools', '', '--model', model, '--max-turns', '12', '--max-budget-usd', '0.5', '--system-prompt', SYSTEM, '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', ...ALL_TOOLS.map((t) => `mcp__alc__${t}`)];
-    const r = await claude(args, input, cwd, env);
+    const { run, home, input, seeded } = prepare(s, arm);
+    const real = arm.setup === 'real';
+    const server = real ? 'agent-longterm-context' : 'alc'; // the name in AGENTS.md; the test's own prompt keeps the short one
+    const alcEnv = { ALC_HOME: home, ALC_NOW: NOW, ALC_TZ: 'UTC' };
+    const mcp = { mcpServers: { [server]: { type: 'stdio', command: process.execPath, args: [path.join(arm.root, 'src/mcp.mjs'), '--bank', BANK], env: alcEnv } } };
+    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--no-session-persistence', '--model', model, '--max-turns', '12', '--max-budget-usd', '0.5', '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp)];
+    if (real) {
+      const command = [process.execPath, HOOK, arm.root, BANK, path.join(run, 'typed.json')].map((x) => `"${x.replaceAll('\\', '/')}"`).join(' ');
+      // no permission mode and no deny rule: an edit or a command that needs approval is refused, and every built-in definition stays visible
+      const settings = { autoMemoryDirectory: path.join(run, 'memory'), hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', timeout: 60, command }] }] } };
+      args.push('--settings', JSON.stringify(settings), '--include-hook-events');
+    } else args.push('--disable-slash-commands', '--tools', arm.setup === 'search' ? 'ToolSearch' : '', '--system-prompt', SYSTEM);
+    args.push('--allowedTools', ...ALL_TOOLS.map((t) => `mcp__${server}__${t}`), ...(arm.setup === 'search' ? ['ToolSearch'] : []));
+    const r = await claude(args, input, real ? path.join(run, 'project') : cwd, real ? { ...env, ...alcEnv } : env);
     if (r.init?.mcp_servers?.[0]?.status !== 'connected') throw new Error(`the memory server did not connect: ${JSON.stringify(r.init?.mcp_servers)}`);
-    /** @type {any[]} */
-    const calls = [];
+    if (real && (r.hook?.outcome !== 'success' || !samePath(r.init.memory_paths?.auto, path.join(run, 'memory')))) throw new Error(`setup real is not in place: ${JSON.stringify([r.hook, r.init.memory_paths])}`);
+    /** @type {any[]} every tool call in order; the memory tools are also in calls, as before */
+    const tools = [];
     for (const m of r.trace) {
       for (const b of Array.isArray(m.message?.content) ? m.message.content : []) {
-        if (b.type === 'tool_use') calls.push({ tid: b.id, name: b.name.replace('mcp__alc__', ''), input: b.input });
-        if (b.type === 'tool_result' && b.is_error) calls.find((c) => c.tid === b.tool_use_id).error = typeof b.content === 'string' ? b.content : b.content.map((/** @type {any} */ x) => x.text).join('');
+        if (b.type === 'tool_use') tools.push({ tid: b.id, name: b.name.replace(`mcp__${server}__`, ''), input: b.input });
+        const c = b.type === 'tool_result' ? tools.find((x) => x.tid === b.tool_use_id) : undefined;
+        if (!c) continue;
+        if (b.is_error) c.error = typeof b.content === 'string' ? b.content : b.content.map((/** @type {any} */ x) => x.text).join('');
+        if (c.name === 'ToolSearch') c.loaded = (Array.isArray(b.content) ? b.content : []).filter((/** @type {any} */ x) => x.type === 'tool_reference').map((/** @type {any} */ x) => x.tool_name.replace(`mcp__${server}__`, ''));
       }
     }
+    const calls = tools.filter((c) => ALL_TOOLS.includes(c.name)).map(({ tid, ...c }) => c);
+    const size = (/** @type {any} */ u) => u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
     const u = r.usage;
-    const rec = { round, model, id: s.id, arm: arm.name, seeded, calls: calls.map(({ tid, ...c }) => c), after: dump(home), answer: r.result ?? '', stop: r.subtype, turns: r.num_turns, input: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens, usd: r.total_cost_usd };
-    fs.appendFileSync(file, `${JSON.stringify(rec)}\n`);
-    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    const rec = { round, model, id: s.id, arm: arm.name, seeded, calls, after: dump(home), answer: r.result ?? '', stop: r.subtype, turns: r.num_turns, input: size(u), output: u.output_tokens, usd: r.total_cost_usd };
+    if (opt.setups) {
+      const first = r.trace.find((/** @type {any} */ m) => m.type === 'assistant' && m.message?.usage)?.message.usage;
+      Object.assign(rec, { first_input: first ? size(first) : null, tools: tools.map(({ tid, ...c }) => (ALL_TOOLS.includes(c.name) ? { name: c.name } : c)), version: r.init.claude_code_version, finished: new Date().toISOString() });
+      if (real) Object.assign(rec, { hook: r.hook.stdout, memory: Object.fromEntries(fs.readdirSync(path.join(run, 'memory'), { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => [d.name, fs.readFileSync(path.join(d.parentPath, d.name), 'utf8')])) });
+    }
+    fs.appendFileSync(file, `${scrub(JSON.stringify(rec), run)}\n`);
+    fs.rmSync(run, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     if (++done % 40 === 0) console.error(`${done}/${total}`);
   };
   await Promise.all(Array.from({ length: Number(opt.concurrency) }, async () => {
@@ -194,15 +236,6 @@ async function paid() {
 /** @returns {any[]} */
 function read(/** @type {string} */ file) {
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-}
-
-/** exact two-sided McNemar */
-function mcnemar(/** @type {number} */ b, /** @type {number} */ c) {
-  const n = b + c;
-  let p = 0;
-  let k = 1;
-  for (let i = 0; i <= Math.min(b, c); i++) { p += k; k = (k * (n - i)) / (i + 1); }
-  return Math.min(1, (2 * p) / 2 ** n);
 }
 
 function score(/** @type {string} */ dir) {
