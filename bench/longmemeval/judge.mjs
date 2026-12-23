@@ -1,5 +1,6 @@
 // Official LongMemEval judge prompts, copied verbatim from
 // https://github.com/xiaowu0162/LongMemEval/blob/main/src/evaluation/evaluate_qa.py (get_anscheck_prompt).
+// LongMemEval is MIT licensed, Copyright (c) 2024 Di Wu. Full text: LICENSE-LongMemEval.txt in this folder.
 // Only the judge model differs (the paper uses gpt-4o); it is recorded in every result line.
 
 const BASE = 'I will give you a question, a correct answer, and a response from a model. Please answer yes if the response contains the correct answer. Otherwise, answer no. If the response is equivalent to the correct answer or contains all the intermediate steps to get the correct answer, you should also answer yes. If the response only contains a subset of the information required by the answer, answer no.';
