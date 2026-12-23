@@ -259,6 +259,7 @@ async function paid() {
         const c = b.type === 'tool_result' ? tools.find((x) => x.tid === b.tool_use_id) : undefined;
         if (!c) continue;
         if (b.is_error) c.error = typeof b.content === 'string' ? b.content : b.content.map((/** @type {any} */ x) => x.text).join('');
+        else if (c.name === 'context_apply') c.result = typeof b.content === 'string' ? b.content : b.content.map((/** @type {any} */ x) => x.text).join('');
         if (c.name === 'ToolSearch') c.loaded = (Array.isArray(b.content) ? b.content : []).filter((/** @type {any} */ x) => x.type === 'tool_reference').map((/** @type {any} */ x) => x.tool_name.replace(`mcp__${server}__`, ''));
       }
     }
