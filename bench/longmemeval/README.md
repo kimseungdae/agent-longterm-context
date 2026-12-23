@@ -417,3 +417,18 @@ Simulated without an LLM on the 470 answerable S questions (2026-12-07, [#12](ht
 - **Rewording the rules did not help.** Two later rewordings scored lower on paired subsets and were dropped (one of them hurt counting questions: 93.4% → 89.7% on 136 questions). A higher reasoning effort (`--effort high`), tried on 266 answer-sessions-only questions of the harder types, gave +5 / −2, which is not significant.
 - **Budgets are estimates.** `--auto-budget` counts about 4 ASCII characters as a token. Real input tokens were about 1.4 times the estimate, plus about 10k tokens that the Claude Code CLI adds to every call in every mode.
 - **A partial Sonnet run exists.** With an earlier wording of the rules, Sonnet scored 92.3% on 222 of the 500 questions before the run was stopped for cost. Haiku with the final configuration scored 89.6% on the same 222.
+
+## Data license
+
+Some files in this repository contain text from LongMemEval. That text is under the MIT license of the LongMemEval project, Copyright (c) 2024 Di Wu. The full copyright and permission notice is in [LICENSE-LongMemEval.txt](LICENSE-LongMemEval.txt), an exact copy of the original [LICENSE](https://github.com/xiaowu0162/LongMemEval/blob/main/LICENSE).
+
+- **Creators:** Di Wu, Hongwei Wang, Wenhao Yu, Yuwei Zhang, Kai-Wei Chang and Dong Yu. "LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory", [arXiv:2410.10813](https://arxiv.org/abs/2410.10813), 2024.
+- **Source:** [xiaowu0162/LongMemEval](https://github.com/xiaowu0162/LongMemEval) for the judge prompts, and the dataset [xiaowu0162/longmemeval-cleaned](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) (listed there as MIT) for the data files: `longmemeval_s_cleaned.json`, `longmemeval_oracle.json` and `longmemeval_m_cleaned.json`. The data files themselves are not included in this repository.
+
+**Where the text is:**
+
+- **Benchmark records:** the LongMemEval records under [results/](results/) and [../perf/results/](../perf/results/), including questions quoted in the notes there. A row with a LongMemEval `question_id` carries the dataset's question in `question` and its answer in `gold`, when those fields are present. In runs on reworded questions, a row that has `original_question` keeps the dataset's question there, and its `question` is the reworded one. Model output (`hypothesis`, `reasoning`) can quote the conversations.
+- **Judge prompts:** the LongMemEval prompts in [judge.mjs](judge.mjs), from `src/evaluation/evaluate_qa.py`.
+- **Tests:** dataset questions quoted in files under [../../test/](../../test/).
+
+**Changes:** the records are not a copy of the data files. They hold questions and answers with the wording unchanged, plus fields this repository added, such as reworded questions, model answers, judge results and retrieval measurements. The judge prompts have the original wording and are stored as JavaScript templates with named placeholders. The `DECLINED` prompt in the same file was written for this repository.
