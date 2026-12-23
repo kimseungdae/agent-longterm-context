@@ -2,6 +2,13 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [Unreleased]
+
+### Corrected
+
+- **The numbers on 120 real Korean prompts in 0.9.11 were measured under a wrong condition.** The replay let the rule that drops repeated template lines see messages written after the prompt, which a real hook cannot. Measured again with only earlier messages and judged anew: 23.0% of attached units relevant with the gate off (published: 24.4%), 23.5% in v0.9.10 (26.1%), 23.6% in v0.9.11 (26.3%). Of 149 relevant units v0.9.10 lost 16 and v0.9.11 12 (published: 16 and 11 of 156), all 12 still named in the hint line.
+- Both decisions stand under the same criteria: the gate stays on by default and keeps the newest value. But the gate's gain in precision is now 0.6 points (95% interval -0.4 to 1.7), so it is not shown to raise precision on these prompts; it attaches 5.3% fewer characters. The code does not change ([results](bench/perf/results/gate-default/README.md)).
+
 ## [0.9.11] — 2026-12-23
 
 ### Fewer input tokens

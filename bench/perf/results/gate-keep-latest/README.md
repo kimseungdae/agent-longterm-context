@@ -81,13 +81,13 @@ Removed units, characters and pointer-only cover all 500 and 1,978 questions; ev
 | | session precision | 543/4,392 = 12.4% | 540/4,221 = 12.8% | 540/4,313 = 12.5% |
 | Reworded LongMemEval-S (430) | questions with every evidence turn | 151 | 151 | 151 |
 | | session precision | 72/752 = 9.6% | 72/736 = 9.8% | 72/737 = 9.8% |
-| Real Korean prompts, default settings (120) | relevant units lost | – | 16/156 | 11/156 |
-| | unit precision | 156/640 = 24.4% | 142/545 = 26.1% | 147/560 = 26.3% |
+| Real Korean prompts, default settings (120) | relevant units lost | – | 16/149 | 12/149 |
+| | unit precision | 149/649 = 23.0% | 133/567 = 23.5% | 137/581 = 23.6% |
 
 Session precision: evidence sessions among the printed ones, on questions with one evidence session (LoCoMo: one evidence turn). For LongMemEval-S and
 LoCoMo it is computed from the committed rows of this folder and [gate-precision](../gate-precision/README.md). The Korean rows count
 state items, sessions and work traces that a model judged relevant, so they are not comparable with the others.
-Sources: [unseen data](../gate-keep-latest-confirm/README.md), [Korean prompts](../gate-default/README.md).
+Sources: [unseen data](../gate-keep-latest-confirm/README.md), [Korean prompts](../gate-default/README.md) (corrected; first published as 16 and 11 of 156 lost, 24.4%, 26.1% and 26.3%).
 
 **Still missed, narrowly:** two of the six criteria registered for this change. LoCoMo questions lost against gate off: 2 (limit 1).
 Saved characters kept: 79.8% (limit 80%). Session precision is slightly lower than the current gate's on LoCoMo and BEAM.

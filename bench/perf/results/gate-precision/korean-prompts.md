@@ -1,5 +1,7 @@
 # Real Korean prompts: four gates (2026-12-23)
 
+This replay let the template rule see messages written after the prompt, like the first run of [gate-default](../gate-default/README.md), where the correction is.
+
 60 user prompts from a private work bank (30 first prompts of a session, 30 later ones, fixed seed), each run through the hook
 with only the memory from before it. Totals only; prompts, memory and judgments are not published. No LLM was used.
 "Keep-latest" is the gate now on this branch, "relative" is the one that was [not adopted](README.md).

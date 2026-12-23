@@ -1,5 +1,7 @@
 # A gate that never drops state items: result (2026-12-23)
 
+This replay let the template rule see messages written after the prompt, like the first run of [gate-default](../gate-default/README.md), where the correction is.
+
 Rules, arms and criteria were registered first ([criteria.md](criteria.md), [judge-prompt.md](judge-prompt.md)).
 **The change fails criterion 2: its unit precision is 20.0%, the current gate has 24.2%.** It loses fewer relevant units (2 of 67
 against 7), but it also puts back nearly every unrelated item. The rule was not changed after the measurement.
