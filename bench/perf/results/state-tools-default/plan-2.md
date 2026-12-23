@@ -39,3 +39,10 @@ Stage 1 ([report](stage1/report.md)): recorded correctly A0 59/80, A1 57/80, A2 
 
 X missed the aim: 62/80 recorded correctly (V 58/80, XN 60/80), nothing recorded in the 20 runs that must not. The failures without ToolSearch fell from 14 to 5, but runs that recorded something other than needed rose from 6 to 12, mostly `context_apply` where `context_log` or `context_probe` was needed: with only names visible, the model loads the one tool the text names.
 Y changes only the server instructions of X: it says which of the three recording tools is for what, and the branch sentence is shorter (+94 tokens over v0.9.11, X +74). 116 runs, setup A2, compared with the V runs above by pair.
+
+### After `Y`, before the last runs
+
+Y: 71/80 recorded correctly (88.8%; V 58/80, p = 0.011), nothing recorded in the 20 that must not. One run short of the aim. **No second revision**: seven of the nine failures are long texts, a length limit, a chosen `kind` or the text of a web page, which these sentences do not address, and changing the wording for one more run would fit it to noise. Y is the candidate.
+
+- `YL` = Y with `alwaysLoad` on `context_apply` and `context_state`, setup A2, 116 runs, because the aim was missed.
+- `X0` = the candidate Y in setup A0 (first message), 116 runs, registered above; compared with A0 of stage 1.
