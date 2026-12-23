@@ -4,14 +4,17 @@
 // 하나로 걸린 기억은 대개 관련이 없었다(2026-12-21 실측: 붙인 단위의 19%만 관련). 이 게이트는 이미 조립한 회상 글에서
 // 약한 단위만 빼고 남은 글은 그대로 둔다. 강한 단위는 오늘과 같은 모양·순서·길이로 붙는다.
 //
-// 단위: 상태 항목 한 줄(과 그 출처 원문 줄), 원문 세션 묶음 하나, 세션 작업 흔적 한 줄.
+// 단위: 원문 세션 묶음 하나, 세션 작업 흔적 한 줄.
+// 상태 항목과 그 변경 이력·출처 원문 줄은 빼지 않는다: 낱말 지지도가 관련 있는 항목과 없는 항목을 가르지 못했다
+// (bench/perf/results/gate-items/README.md). 항목은 짧아서 관련이 있어도 질의 낱말이 하나만 겹치는 일이 많다.
 // 지지도(support): 단위 글에 들어 있는 "내용 낱말"의 희귀도 가중치 합. 내용 낱말 = 질의 낱말 중 가중치가 minTermWeight 이상이고
 //   한국어 활용형(어미로 끝나는 말)이 아닌 것. 가중치는 원문 검색과 같은 ln(1 + 패시지 수 / df) 이다.
 // 지지도가 minSupport 미만인 단위는 빼고, 그 제목만 한 줄 안내(Possible matches)로 남긴다. 다 빠지면 안내 한 줄만 붙는다.
 // 지지도 기준의 예외 세 가지(최신 값은 빠지고 옛 값만 남던 문제. bench/perf/results/gate-keep-latest/README.md):
 //   1. 시점을 묻는 말(currently, 현재)은 주제를 가리키지 않는다. 주제 낱말이 함께 있는 단위에서만 지지도에 넣는다.
 //   2. 뱅크에 있는 주제 낱말의 가중치를 다 더해도 minSupport 에 못 미치는 질문("How many bikes ...")은 그 합을 기준으로 쓴다.
-//   3. 남는 단위와 내용 낱말을 공유하면서 그 낱말을 담은 남는 단위들보다 더 최근인 단위는, 가장 최근 것 하나를(항목·세션 각각) 남긴다.
+//   3. 남는 단위와 내용 낱말을 공유하면서 그 낱말을 담은 남는 단위들보다 더 최근인 세션은, 가장 최근 것 하나를 남긴다.
+//      여기서 남는 단위 = 지지도 기준을 넘는 항목과 세션. 기준에 못 미치는 항목은 글에는 남지만 세션을 되살리는 근거로 쓰지 않는다.
 // 기본 기준은 뱅크 크기에 맞춘다: 최대 가중치 ln(1 + 패시지 수) 의 0.24배(낱말), 0.48배(지지도). 3만 패시지에서 약 2.5와 5.0.
 
 import { hasHangul, passageTerms } from './search.mjs';
@@ -186,15 +189,14 @@ export function support(text, terms) {
 }
 
 /**
- * 회상 결과의 단위마다 강약을 매긴다.
+ * 회상 결과의 세션 묶음과 작업 흔적마다 강약을 매긴다. 항목은 빼지 않고, 기준을 넘는 항목만 세션 판정의 근거(최신 값, 출처)로 쓴다.
  * @param {{items: any[], sessions: any[], events: any[], artifacts?: any[], termWeights?: Map<string, number>}} r
  * @param {{minSupport: number, minTermWeight: number, maxWeight?: number, fixedSupport?: boolean}} th
  * @param {string[]} [queryTerms] 검색이 실제로 살펴본 질의 낱말(recall 의 searchTerms). 그중 원문에 없던 낱말(df 0)만 가장 드문 낱말로 친다
- * @param {{aliasCap?: Map<string, number>, keepItems?: Set<number>}} [opts] aliasCap: 별칭 낱말의 가중치 상한. keepItems: 강약과 관계없이 남길 항목(확정 제약·결정)
+ * @param {{aliasCap?: Map<string, number>}} [opts] aliasCap: 별칭 낱말의 가중치 상한
  */
 export function classifyUnits(r, th, queryTerms = [], opts = {}) {
   const terms = contentTerms(r.termWeights instanceof Map ? r.termWeights : new Map(), th.minTermWeight, queryTerms, th.maxWeight ?? 0, opts.aliasCap);
-  const keep = opts.keepItems ?? new Set();
   const itemSup = r.items.map((it) => support(`${it.subject}\n${it.body}`, terms));
   const sessionSup = r.sessions.map((g) => support(g.hits.map((/** @type {any} */ e) => e.text).join('\n'), terms));
   // 뱅크에 실제로 있는 낱말(원문에서 찾았거나 항목에 있는 것). 어디에도 없는 낱말의 가중치는 어떤 단위도 얻을 수 없다
@@ -206,29 +208,21 @@ export function classifyUnits(r, th, queryTerms = [], opts = {}) {
   const attainable = terms.reduce((n, [t, w]) => (topic.has(t) && inBank.has(t) && !opts.aliasCap?.has(t) ? n + w : n), 0);
   const minSupport = attainable > 0 && !th.fixedSupport ? Math.min(th.minSupport, attainable) : th.minSupport;
   const isStrong = (/** @type {{weight: number, matched: string[]}} */ s) => s.weight >= minSupport - 1e-9 && (s.matched.length === 0 || s.matched.some((t) => topic.has(t)));
-  const weakItems = new Set(r.items.filter((it, i) => !keep.has(it.id) && !isStrong(itemSup[i])).map((it) => it.id));
+  const strongItem = r.items.map((_, i) => isStrong(itemSup[i]));
   const strongSession = new Set(r.sessions.filter((g, i) => isStrong(sessionSup[i])));
-  // 같은 주제의 최신 단위: 옛 값만 남고 바뀐 값이 빠지지 않게 한다
+  // 같은 주제의 최신 세션: 옛 값만 남고 바뀐 값이 빠지지 않게 한다
+  const sessionUnits = r.sessions.map((g, i) => ({ ref: g, ts: g.ts, topics: sessionSup[i].matched.filter((t) => topic.has(t)), kept: strongSession.has(g) }));
   const units = [
-    ...r.items.map((it, i) => ({ kind: 'item', ref: /** @type {any} */ (it), ts: it.created_at, topics: itemSup[i].matched.filter((t) => topic.has(t)), kept: !weakItems.has(it.id) })),
-    ...r.sessions.map((g, i) => ({ kind: 'session', ref: /** @type {any} */ (g), ts: g.ts, topics: sessionSup[i].matched.filter((t) => topic.has(t)), kept: strongSession.has(g) })),
-  ].filter((u) => u.ts && u.topics.length > 0);
-  /** @type {Map<string, string>} 낱말 → 그 낱말을 담은 남는 단위 중 가장 최근 시각 */
+    ...r.items.map((it, i) => ({ ts: it.created_at, topics: itemSup[i].matched.filter((t) => topic.has(t)), kept: strongItem[i] })),
+    ...sessionUnits,
+  ];
+  /** @type {Map<string, string>} 낱말 → 그 낱말을 담은 강한 단위 중 가장 최근 시각 */
   const newestKept = new Map();
-  for (const u of units) if (u.kept) for (const t of u.topics) if (u.ts > (newestKept.get(t) ?? '')) newestKept.set(t, u.ts);
-  for (const kind of ['item', 'session']) {
-    const newer = units.filter((u) => u.kind === kind && !u.kept && u.topics.some((t) => newestKept.has(t) && u.ts > /** @type {string} */ (newestKept.get(t))));
-    if (!newer.length) continue;
-    const latest = newer.reduce((a, b) => (b.ts > a.ts ? b : a));
-    if (kind === 'item') weakItems.delete(latest.ref.id);
-    else strongSession.add(latest.ref);
-  }
-  // 남는 항목의 출처 원문. 이 원문을 실은 세션 묶음·출처 줄은 빼지 않는다(빼면 강한 항목이 근거 없이 남는다)
-  const strongSources = new Set(r.items.filter((it) => !weakItems.has(it.id)).flatMap((it) => it.sources ?? []));
-  // 빼는 항목만의 출처 원문. 출처 줄은 글자 예산에 잘려 `(#<id> 의 출처)` 꼬리가 없을 수 있어 ev 번호로 찾는다
-  /** @type {Map<number, number>} 빼는 항목만의 출처 원문 ev → 그 항목 id(먼저 나온 항목) */
-  const weakSources = new Map();
-  for (const it of r.items) if (weakItems.has(it.id)) for (const ev of it.sources ?? []) if (!strongSources.has(ev) && !weakSources.has(ev)) weakSources.set(ev, it.id);
+  for (const u of units) if (u.kept && u.ts) for (const t of u.topics) if (u.ts > (newestKept.get(t) ?? '')) newestKept.set(t, u.ts);
+  const newer = sessionUnits.filter((u) => u.ts && !u.kept && u.topics.some((t) => newestKept.has(t) && u.ts > /** @type {string} */ (newestKept.get(t))));
+  if (newer.length) strongSession.add(newer.reduce((x, y) => (y.ts > x.ts ? y : x)).ref);
+  // 강한 항목의 출처 원문. 이 원문을 실은 세션 묶음은 빼지 않는다(빼면 강한 항목이 근거 없이 남는다)
+  const strongSources = new Set(r.items.filter((_, i) => strongItem[i]).flatMap((it) => it.sources ?? []));
   /** 세션 묶음 키: 세션 이름, 세션이 없으면 ev:<첫 적중 id> */
   const weakSessions = new Set();
   const weakSessionEvents = [];
@@ -239,31 +233,25 @@ export function classifyUnits(r, th, queryTerms = [], opts = {}) {
     if (g.hits[0]) weakSessionEvents.push(g.hits[0]);
   }
   const weakArtifacts = new Set((r.artifacts ?? []).filter((a) => !isStrong(support([...(a.files ?? []), ...(a.commands ?? []), ...(a.errors ?? [])].join(' '), terms))).map((a) => a.session));
-  return { terms, weakItems, weakSessions, weakSessionEvents, weakArtifacts, strongSources, weakSources };
+  return { terms, weakSessions, weakSessionEvents, weakArtifacts };
 }
 
 /**
  * 조립한 회상 글(renderRecall 의 'raw' 출력)에서 약한 단위를 뺀다. 나머지 줄은 그대로 둔다.
- * 빼는 것: 상태 항목 줄 `- #<id> [`, 그 항목의 변경 이력 줄 `- #<id> 계보:`, 출처 원문 줄 `(#<id> 의 출처)`, 작업 흔적 줄 `- 세션 <이름> (`,
- * 원문 세션 묶음(`### ` 머리부터 빈 줄까지), 세션 없는 원문 줄(`▶ ev#<id>`, 키 ev:<id>).
- * 섹션에 남는 줄이 없으면 섹션 제목도 뺀다.
- * 남는 항목의 출처(strongSources)인 원문 줄은 그 줄이 약한 항목의 이름으로 나왔어도 남긴다.
+ * 빼는 것: 작업 흔적 줄 `- 세션 <이름> (`, 원문 세션 묶음(`### ` 머리부터 빈 줄까지), 세션 없는 원문 줄(`▶ ev#<id>`, 키 ev:<id>).
+ * 상태 항목·변경 이력·항목의 출처 원문 줄은 빼지 않는다.
  * 섹션 제목은 이 함수가 그 섹션에서 줄을 뺐고 남은 내용 줄이 없을 때만 뺀다(예산 때문에 처음부터 비어 있던 섹션은 그대로 둔다).
- * @param {string} text @param {{weakItems: Set<number>, weakSessions: Set<string>, weakArtifacts: Set<string>, strongSources?: Set<number>, weakSources?: Map<number, number>}} weak
- * removed.items 에는 상태 줄이 예산에 잘려 변경 이력·출처 줄만 보인 항목도 넣는다. touched 는 줄을 뺀 섹션 수(0 이면 받은 글 그대로).
- * @returns {{text: string, removed: {items: number[], sessions: string[], artifacts: string[]}, kept: {items: number, sessions: number, artifacts: number}, touched: number}}
+ * @param {string} text @param {{weakSessions: Set<string>, weakArtifacts: Set<string>}} weak
+ * touched 는 줄을 뺀 섹션 수(0 이면 받은 글 그대로).
+ * @returns {{text: string, removed: {sessions: string[], artifacts: string[]}, kept: {sessions: number, artifacts: number}, touched: number}}
  */
-export function pruneRendered(text, { weakItems, weakSessions, weakArtifacts, strongSources = new Set(), weakSources = new Map() }) {
-  const removed = { items: /** @type {number[]} */ ([]), sessions: /** @type {string[]} */ ([]), artifacts: /** @type {string[]} */ ([]) };
-  const kept = { items: 0, sessions: 0, artifacts: 0 };
+export function pruneRendered(text, { weakSessions, weakArtifacts }) {
+  const removed = { sessions: /** @type {string[]} */ ([]), artifacts: /** @type {string[]} */ ([]) };
+  const kept = { sessions: 0, artifacts: 0 };
   const lines = text.split('\n');
   const out = [];
   /** 이 함수가 줄을 뺀 섹션 제목 */
   const touched = new Set();
-  const dropItem = (/** @type {number} */ id) => {
-    if (!removed.items.includes(id)) removed.items.push(id);
-    touched.add(section);
-  };
   let section = '';
   /** @type {string[]|null} */
   let block = null;
@@ -305,39 +293,14 @@ export function pruneRendered(text, { weakItems, weakSessions, weakArtifacts, st
       const ev = /^[▶-] ev#(\d+) /.exec(line)?.[1];
       if (ev !== undefined) {
         const key = `ev:${ev}`;
-        if (weakSessions.has(key) && !strongSources.has(Number(ev))) {
+        if (weakSessions.has(key)) {
           if (!removed.sessions.includes(key)) removed.sessions.push(key);
           touched.add(section);
           continue;
         }
       }
     }
-    if (section.startsWith('## 상태 항목')) {
-      const id = /^- #(\d+) \[/.exec(line)?.[1];
-      if (id !== undefined) {
-        if (weakItems.has(Number(id))) {
-          dropItem(Number(id));
-          continue;
-        }
-        kept.items++;
-      }
-    } else if (section.startsWith('## 변경 이력')) {
-      const owner = /^- #(\d+) 계보:/.exec(line)?.[1];
-      if (owner !== undefined && weakItems.has(Number(owner))) {
-        dropItem(Number(owner));
-        continue;
-      }
-    } else if (section.startsWith('## 항목의 출처 원문')) {
-      const owner = /\(#(\d+) 의 출처\)$/.exec(line)?.[1];
-      const ev = /^- ev#(\d+) /.exec(line)?.[1];
-      const evId = ev === undefined ? undefined : Number(ev);
-      const ownerWeak = owner !== undefined && weakItems.has(Number(owner));
-      const drop = evId !== undefined ? !strongSources.has(evId) && (weakSources.has(evId) || ownerWeak) : ownerWeak;
-      if (drop) {
-        dropItem(ownerWeak ? Number(owner) : /** @type {number} */ (weakSources.get(/** @type {number} */ (evId))));
-        continue;
-      }
-    } else if (section.startsWith('## 세션 작업 흔적')) {
+    if (section.startsWith('## 세션 작업 흔적')) {
       const name = /^- 세션 (\S+) \(/.exec(line)?.[1];
       if (name !== undefined) {
         if (weakArtifacts.has(name)) {
@@ -388,9 +351,9 @@ function dropEmptySections(lines, touched) {
 }
 
 /**
- * 게이트가 뺀 단위의 안내 제목(최대 max). 항목·원문 제목 뒤에 뺀 작업 흔적의 세션 이름을 붙인다.
+ * 게이트가 뺀 단위의 안내 제목(최대 max). 원문 제목 뒤에 뺀 작업 흔적의 세션 이름을 붙인다.
  * 작업 흔적만 빠져도 안내가 비지 않게 한다(비면 강한 것이 없을 때 아무것도 붙지 않는다).
- * @param {string[]} pointers 뺀 항목·원문의 제목(store.pointers) @param {string[]} artifacts 뺀 작업 흔적의 세션 이름 @param {number} [max]
+ * @param {string[]} pointers 뺀 원문(과 예산에 잘린 항목)의 제목(store.pointers) @param {string[]} artifacts 뺀 작업 흔적의 세션 이름 @param {number} [max]
  */
 export function removedHints(pointers, artifacts, max = 5) {
   return [...pointers, ...artifacts.map((name) => `work trace ${name}`)].slice(0, max);

@@ -1,4 +1,4 @@
-// 자동 회상 정밀도 게이트: 약한 단위는 빼고 제목만 남기고, 강한 단위는 그대로 붙인다.
+// 자동 회상 정밀도 게이트: 약한 세션 묶음·작업 흔적은 빼고 제목만 남기고, 강한 단위와 상태 항목은 그대로 붙인다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -22,9 +22,10 @@ function alc(home, args, env = {}) {
 
 /**
  * 40개 세션이 흔한 낱말 "deploy" 를 공유하고, 한 세션만 드문 낱말(zircon, falcon)을 담은 뱅크.
- * 상태 항목 둘: 드문 낱말을 담은 항목과 흔한 낱말만 담은 항목.
+ * 상태 항목 둘: 드문 낱말을 담은 항목과 흔한 낱말만 담은 항목(items: false 면 넣지 않는다).
  */
-function seedBank(home, bank = 'g') {
+function seedBank(home, { items = true } = {}) {
+  const bank = 'g';
   const store = new Store({ file: bankFile(home, bank), bank });
   const events = [];
   for (let i = 0; i < 40; i++) {
@@ -36,7 +37,7 @@ function seedBank(home, bank = 'g') {
   events.push({ role: 'user', session: 'strong', ts: '2026-12-01T10:00:00.000Z', text: 'zircon falcon migration must keep the old schema until the deploy freeze ends' });
   events.push({ role: 'agent', session: 'strong', ts: '2026-12-01T10:01:00.000Z', text: 'Recorded: zircon falcon migration keeps the old schema.' });
   store.importEvents(events);
-  store.apply({ ops: [
+  if (items) store.apply({ ops: [
     { op: 'ADD', kind: 'decision', certainty: 'confirmed', subject: 'zircon falcon schema rule', body: 'Keep the old schema during the zircon falcon migration.' },
     { op: 'ADD', kind: 'fact', certainty: 'inferred', subject: 'deploy note', body: 'Every deploy goes to staging first.' },
   ] });
@@ -67,13 +68,16 @@ test('gateThresholds: 뱅크 크기에 맞추고, 설정 값이 있으면 그 �
   assert.equal(gateThresholds(31237, { minSupport: 7 }).minSupport, 7);
 });
 
-test('pruneRendered: 약한 항목 줄·그 출처 줄·세션 묶음·작업 흔적 줄만 빼고, 빈 섹션 제목도 뺀다', () => {
+test('pruneRendered: 약한 세션 묶음·작업 흔적 줄만 빼고, 상태 항목과 그 이력·출처 줄은 남기고, 빈 섹션 제목도 뺀다', () => {
   const text = [
     '# 회상: "q" (bank=b, 검색어 q)',
     '',
     '## 상태 항목',
     '- #1 [decision·확정] strong item: body',
     '- #2 [fact·추론] weak item: body',
+    '',
+    '## 변경 이력',
+    '- #2 계보: #2(active) body',
     '',
     '## 항목의 출처 원문',
     '- ev#9 [user 2026-12-01 10:00] weak source (#2 의 출처)',
@@ -90,14 +94,14 @@ test('pruneRendered: 약한 항목 줄·그 출처 줄·세션 묶음·작업 �
     '',
     '검색어에 걸린 묶음 2개 중 2개만 표시함(예산).',
   ].join('\n');
-  const res = pruneRendered(text, { weakItems: new Set([2]), weakSessions: new Set(['sw']), weakArtifacts: new Set(['sw']) });
-  assert.deepEqual(res.removed, { items: [2], sessions: ['sw'], artifacts: ['sw'] });
-  assert.match(res.text, /- #1 \[/);
+  const res = pruneRendered(text, { weakSessions: new Set(['sw']), weakArtifacts: new Set(['sw']) });
+  assert.deepEqual(res.removed, { sessions: ['sw'], artifacts: ['sw'] });
+  for (const line of [/- #1 \[/, /- #2 \[/, /- #2 계보:/, /weak source \(#2 의 출처\)/]) assert.match(res.text, line);
   assert.match(res.text, /세션 ss/);
-  assert.doesNotMatch(res.text, /#2 |weak source|weak hit|세션 sw/);
-  assert.doesNotMatch(res.text, /## 항목의 출처 원문|## 세션 작업 흔적/, '남은 줄이 없는 섹션 제목은 뺀다');
+  assert.doesNotMatch(res.text, /weak hit|세션 sw/);
+  assert.doesNotMatch(res.text, /## 세션 작업 흔적/, '남은 줄이 없는 섹션 제목은 뺀다');
   // 약한 단위가 없으면 글이 바뀌지 않는다
-  assert.equal(pruneRendered(text, { weakItems: new Set(), weakSessions: new Set(), weakArtifacts: new Set() }).text, text);
+  assert.equal(pruneRendered(text, { weakSessions: new Set(), weakArtifacts: new Set() }).text, text);
 });
 
 test('classifyUnits: 드문 낱말을 담은 단위는 강하고, 흔한 낱말만 담은 단위는 약하다', () => {
@@ -109,12 +113,12 @@ test('classifyUnits: 드문 낱말을 담은 단위는 강하고, 흔한 낱말�
     termWeights: new Map([['zircon', 4], ['falcon', 4], ['deploy', 0.7]]),
   };
   const u = classifyUnits(r, { minSupport: 5, minTermWeight: 2.5, maxWeight: 5 });
-  assert.deepEqual([...u.weakItems], [2]);
+  assert.ok(!('weakItems' in u), '항목은 강약을 매겨 빼지 않는다');
   assert.deepEqual([...u.weakSessions], ['b']);
   assert.deepEqual([...u.weakArtifacts], ['b']);
 });
 
-test('auto-recall 첫 프롬프트: 강한 세션·항목은 붙이고, 흔한 낱말로만 걸린 세션·항목은 빼고 제목만 남긴다', () => {
+test('auto-recall 첫 프롬프트: 강한 세션과 모든 항목은 붙이고, 흔한 낱말로만 걸린 세션은 빼고 제목만 남긴다', () => {
   const home = tmpHome();
   seedBank(home);
   const on = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'zircon falcon deploy status']);
@@ -122,9 +126,9 @@ test('auto-recall 첫 프롬프트: 강한 세션·항목은 붙이고, 흔한 �
   assert.match(on.out, /<memory hits/);
   assert.match(on.out, /zircon falcon migration/, '강한 세션은 그대로');
   assert.match(on.out, /zircon falcon schema rule/, '강한 항목은 그대로');
-  assert.doesNotMatch(on.out, /^- #\d+ \[fact·추론\] deploy note/m, '약한 항목은 본문으로 붙이지 않는다');
+  assert.match(on.out, /^- #\d+ \[fact·추론\] deploy note/m, '흔한 낱말로만 걸린 항목도 본문으로 붙는다');
   assert.doesNotMatch(on.out, /세션 s\d\d ·/, '약한 세션 묶음은 붙이지 않는다');
-  assert.match(on.out, /Possible matches \(weak, not attached\): .*#2 deploy note/, '약한 단위는 제목만 남긴다');
+  assert.match(on.out, /Possible matches \(weak, not attached\): ev#\d+ /, '약한 단위는 제목만 남긴다');
 
   // 게이트를 끄면 예전과 같다(약한 세션도 붙는다)
   const off = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'zircon falcon deploy status', '--no-gate']);
@@ -147,7 +151,7 @@ test('auto-recall: 강한 단위만 걸리면 게이트를 켜도 출력이 같�
 
 test('auto-recall: 약하게만 걸리면 기억 본문 없이 안내 한 줄만 붙인다', () => {
   const home = tmpHome();
-  seedBank(home);
+  seedBank(home, { items: false });
   const on = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'deploy staging logs']);
   assert.equal(on.code, 0, on.err);
   assert.doesNotMatch(on.out, /<memory hits/);
@@ -160,7 +164,7 @@ test('auto-recall: 약하게만 걸리면 기억 본문 없이 안내 한 줄만
 
 test('auto-recall 이후 프롬프트: 약한 기억은 붙이지 않고 한 줄 안내에 제목을 남긴다', () => {
   const home = tmpHome();
-  seedBank(home);
+  seedBank(home, { items: false });
   const first = alc(home, ['auto-recall', '--bank', 'g', '--session', 'later', '--prompt', 'zircon falcon migration']);
   assert.equal(first.code, 0, first.err);
   const later = alc(home, ['auto-recall', '--bank', 'g', '--session', 'later', '--prompt', 'deploy staging logs', '--later-min-weight', '0.1']);
@@ -175,7 +179,7 @@ test('auto-recall 이후 프롬프트: 약한 기억은 붙이지 않고 한 줄
 
 test('config recall.gate: false 로 끄고, 기준값 객체를 받고, 잘못된 기준값은 경고 뒤 기본값', () => {
   const home = tmpHome();
-  seedBank(home);
+  seedBank(home, { items: false });
   const write = (gate) => fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ recall: { gate } }));
   write(false);
   const off = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'deploy staging logs']);
@@ -194,7 +198,7 @@ test('config recall.gate: false 로 끄고, 기준값 객체를 받고, 잘못�
 
 test('리뷰 1a: 검색이 통째로 다룬 시각 값을 쪼갠 조각은 가장 드문 낱말로 치지 않는다', () => {
   const home = tmpHome();
-  seedBank(home);
+  seedBank(home, { items: false });
   const on = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'deploy staging logs 2026-11-20T10:00:00Z']);
   assert.equal(on.code, 0, on.err);
   assert.doesNotMatch(on.out, /<memory hits/, '시각 조각(2026, 11, 20t10…)만 맞는 약한 세션은 붙이지 않는다');
@@ -211,18 +215,43 @@ test('리뷰 1b: 검색 상한(32개) 뒤의 낱말은 가장 드문 낱말로 �
   assert.doesNotMatch(on.out, /세션 s\d\d ·/, '상한 뒤 흔한 낱말로만 맞는 세션은 붙이지 않는다');
 });
 
-test('리뷰 2: 약한 항목의 변경 이력 줄도 빼서, 모두 약하면 안내만 붙인다', () => {
+test('상태 항목: 흔한 낱말로만 걸려도 항목·변경 이력·출처 줄이 남고, 약한 세션만 빠진다', () => {
   const home = tmpHome();
   seedBank(home);
   const store = new Store({ file: bankFile(home, 'g'), bank: 'g' });
   const id = store.state({}).items.find((i) => i.subject === 'deploy note').id;
-  store.apply({ ops: [{ op: 'UPDATE', id, certainty: 'inferred', body: 'Every deploy goes to staging first, then logs are checked.' }] });
+  store.apply({ ops: [{ op: 'UPDATE', id, certainty: 'confirmed', body: 'Every deploy goes to staging first, then logs are checked.' }], event: { role: 'user', text: 'agreed, that is how we do it from now on' } });
   store.close();
   const on = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'deploy staging logs']);
   assert.equal(on.code, 0, on.err);
-  assert.doesNotMatch(on.out, /계보:/);
-  assert.doesNotMatch(on.out, /<memory hits/);
-  assert.match(on.out, /<memory pointer/);
+  assert.match(on.out, /<memory hits/);
+  assert.match(on.out, /^- #\d+ \[fact·확정\] deploy note: Every deploy goes to staging first, then logs/m);
+  assert.match(on.out, /계보:/);
+  assert.match(on.out, /^- ev#\d+ [^\n]*agreed, that is how we do it[^\n]*의 출처\)/m, '항목의 출처 원문 줄도 남는다');
+  assert.doesNotMatch(on.out, /세션 s\d\d ·/);
+  assert.match(on.out, /Possible matches \(weak, not attached\): ev#/);
+});
+
+test('상태 항목(한국어): 낱말 하나만 겹친 짧은 항목이 첫 프롬프트와 이후 프롬프트에서 남는다', () => {
+  const home = tmpHome();
+  const store = new Store({ file: bankFile(home, 'g'), bank: 'g' });
+  const events = [];
+  for (let i = 0; i < 60; i++) events.push({ role: 'user', session: `k${i}`, ts: new Date(Date.UTC(2026, 10, 1 + (i % 28), 9, i)).toISOString(), text: `배포 ${i}번 빌드를 검증계에 올리고 로그 확인` });
+  events.push({ role: 'user', session: 'strong', ts: '2026-12-01T10:00:00.000Z', text: '지르콘 스키마 이관 계획을 정리하자' });
+  store.importEvents(events);
+  store.apply({ ops: [{ op: 'ADD', kind: 'fact', certainty: 'inferred', subject: '배포 순서', body: '검증계 먼저 올린다' }] });
+  store.close();
+  const ask = (...a) => alc(home, ['auto-recall', '--bank', 'g', ...a]);
+  const first = ask('--prompt', '지르콘 스키마 배포 어떻게 하지');
+  assert.equal(first.code, 0, first.err);
+  assert.match(first.out, /^- #\d+ \[fact·추론\] 배포 순서/m);
+  assert.match(first.out, /지르콘 스키마 이관/);
+  assert.doesNotMatch(first.out, /세션 k\d+ ·/);
+  assert.equal(ask('--session', 'ko', '--prompt', '지르콘 스키마 이관').code, 0);
+  const next = ask('--session', 'ko', '--prompt', '배포 검증계 로그', '--later-min-weight', '0.1');
+  assert.equal(next.code, 0, next.err);
+  assert.match(next.out, /^- #\d+ \[fact·추론\] 배포 순서/m);
+  assert.doesNotMatch(next.out, /세션 k\d+ ·/);
 });
 
 test('리뷰 3: 세션 없는 원문도 약하면 뺀다', () => {
@@ -246,7 +275,7 @@ test('리뷰 3: 세션 없는 원문도 약하면 뺀다', () => {
 
 test('리뷰 4: recall.gate 와 ALC_RECALL_GATE 의 문자열 on/off 를 받고, 그 밖의 값은 경고 뒤 기본값을 쓴다', () => {
   const home = tmpHome();
-  seedBank(home);
+  seedBank(home, { items: false });
   const write = (gate) => fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ recall: { gate } }));
   for (const gate of ['off', 'false', '0', 0]) {
     write(gate);
@@ -280,7 +309,7 @@ test('리뷰 4: recall.gate 와 ALC_RECALL_GATE 의 문자열 on/off 를 받고,
 
 test('리뷰 5: 약한 일치 안내는 Hermes 도구 이름도 알려 준다', () => {
   const home = tmpHome();
-  seedBank(home);
+  seedBank(home, { items: false });
   const on = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'deploy staging logs']);
   assert.match(on.out, /<memory pointer[\s\S]*Hermes: alc_recall/);
 });
@@ -315,12 +344,13 @@ test('2차 3: 흔한 낱말의 별칭은 원래 낱말보다 무겁게 치지 �
     const ts = new Date(Date.UTC(2026, 10, 1 + (i % 28), 9, i)).toISOString();
     events.push({ role: 'user', session: `s${i}`, ts, text: `check the env value number ${i} for the service settings` });
   }
+  events.push({ role: 'user', session: 'vault', ts: '2026-12-01T10:00:00.000Z', text: '환경변수 원본은 금고 앱에만 둔다' });
   store.importEvents(events);
-  store.apply({ ops: [{ op: 'ADD', kind: 'fact', certainty: 'inferred', subject: '비밀 보관 위치', body: '환경변수 원본은 금고 앱에만 둔다.' }] });
   store.close();
   const on = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'check env']);
   assert.equal(on.code, 0, on.err);
-  assert.doesNotMatch(on.out, /^- #\d+ \[[^\]]*\] 비밀 보관 위치/m, '별칭으로만 걸린 항목은 본문으로 붙이지 않는다');
+  assert.doesNotMatch(on.out, /세션 vault ·/, '별칭으로만 걸린 세션은 본문으로 붙이지 않는다');
+  assert.match(alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'check env', '--no-gate']).out, /세션 vault ·/, '게이트가 없으면 붙는다(시험 전제)');
 });
 
 test('2차 4: 이후 프롬프트의 후보 안내 줄은 원문 섹션이 다 빠져도 남고, 한 번만 나온다', () => {
@@ -340,23 +370,19 @@ test('2차 4: 이후 프롬프트의 후보 안내 줄은 원문 섹션이 다 �
   const lines = later.out.split('\n').filter((l) => /matched this message weakly|Possible matches/.test(l));
   assert.equal(lines.length, 1, later.out);
   assert.match(lines[0], /logs retention/);
-  assert.match(lines[0], /deploy note/);
+  assert.match(lines[0], /ev#\d+ /, '게이트가 뺀 세션 제목');
+  assert.match(later.out, /^- #\d+ \[fact·추론\] deploy note/m, '낱말 둘이 맞은 항목은 본문으로 남는다');
 });
 
-test('2차 5: 강한 항목의 출처 원문은 약한 세션 묶음·약한 항목과 겹쳐도 남는다', () => {
+test('2차 5: 강한 항목의 출처가 걸린 세션 묶음은 남고, 기준에 못 미친 항목의 출처는 세션을 되살리지 않는다', () => {
   const r = {
-    items: [{ id: 1, subject: 'zircon rule', body: 'falcon', sources: [6] }, { id: 2, subject: 'deploy note', body: 'staging', sources: [6] }],
-    sessions: [{ session: 'b', hits: [{ id: 6, session: 'b', text: 'deploy staging' }] }],
+    items: [{ id: 1, subject: 'zircon rule', body: 'falcon', sources: [6] }, { id: 2, subject: 'deploy note', body: 'staging', sources: [7] }],
+    sessions: [{ session: 'b', hits: [{ id: 6, session: 'b', text: 'deploy staging' }] }, { session: 'c', hits: [{ id: 7, session: 'c', text: 'deploy staging' }] }],
     events: [],
     artifacts: [],
     termWeights: new Map([['zircon', 4], ['falcon', 4], ['deploy', 0.7]]),
   };
-  const u = classifyUnits(r, { minSupport: 5, minTermWeight: 2.5, maxWeight: 5 });
-  assert.deepEqual([...u.weakItems], [2]);
-  assert.ok(!u.weakSessions.has('b'), '강한 항목의 출처가 걸린 세션 묶음은 빼지 않는다');
-  const text = ['## 상태 항목', '- #1 [decision·확정] zircon rule: falcon', '- #2 [fact·추론] deploy note: staging', '', '## 항목의 출처 원문', '- ev#7 [user 2026-12-01 10:00] shared (#2 의 출처)'].join('\n');
-  const pruned = pruneRendered(text, { ...u, strongSources: new Set([7]) });
-  assert.match(pruned.text, /ev#7/, '강한 항목과 함께 쓰는 출처 줄은 남긴다');
+  assert.deepEqual([...classifyUnits(r, { minSupport: 5, minTermWeight: 2.5, maxWeight: 5 }).weakSessions], ['c']);
 });
 
 test('2차: --no-gate 가 ALC_RECALL_GATE=on 보다 우선한다', () => {
@@ -380,7 +406,7 @@ test('3차 1: 작은 예산으로 내용 줄이 없는 글도, 게이트가 뺀 
     assert.equal(on.out, off.out, `budget ${budget}`);
   }
   const text = ['# 회상', '', '## 원문 (세션별)', '(0개만 표시함(예산))'].join('\n');
-  assert.equal(pruneRendered(text, { weakItems: new Set(), weakSessions: new Set(), weakArtifacts: new Set() }).text, text);
+  assert.equal(pruneRendered(text, { weakSessions: new Set(), weakArtifacts: new Set() }).text, text);
 });
 
 test('3차 2: 뺀 작업 흔적도 안내 제목이 된다', () => {
@@ -396,60 +422,25 @@ test('3차 3: Porter 어간은 FTS5 porter unicode61 remove_diacritics 2 와 같
   assert.deepEqual(support('node v2 shipped', [['v2s', 5]]).matched, ['v2s']);
 });
 
-test('3차 4: 예산에 잘려 출처 꼬리가 없는 출처 줄도 약한 항목 것이면 뺀다', () => {
-  const r = {
-    items: [{ id: 1, subject: 'zircon rule', body: 'falcon', sources: [5] }, { id: 2, subject: 'deploy note', body: 'staging', sources: [9] }],
-    sessions: [],
-    events: [],
-    artifacts: [],
-    termWeights: new Map([['zircon', 4], ['falcon', 4], ['deploy', 0.7]]),
-  };
-  const u = classifyUnits(r, { minSupport: 5, minTermWeight: 2.5, maxWeight: 5 });
-  const text = ['## 상태 항목', '- #1 [decision·확정] zircon rule: falcon', '- #2 [fact·추론] deploy note: staging', '', '## 항목의 출처 원문', '- ev#5 [user 2026-12-01 10:00] zircon (#1 의 출처)', '- ev#9 [user 2026-12-01 10:00] a very long deploy line that was cut…'].join('\n');
-  const pruned = pruneRendered(text, u);
-  assert.match(pruned.text, /ev#5/);
-  assert.doesNotMatch(pruned.text, /ev#9/);
-});
-
 // ── 4차 리뷰 회귀 시험 ──
 
-test('4차 1: 상태 줄이 예산에 잘린 약한 항목의 변경 이력·출처 줄도 뺀 항목으로 센다', () => {
-  const r = {
-    items: [{ id: 1, subject: 'zircon rule', body: 'falcon', sources: [5] }, { id: 2, subject: 'deploy note', body: 'staging', sources: [9] }, { id: 3, subject: 'deploy plan', body: 'staging', sources: [11] }],
-    sessions: [],
-    events: [],
-    artifacts: [],
-    termWeights: new Map([['zircon', 4], ['falcon', 4], ['deploy', 0.7]]),
-  };
-  const u = classifyUnits(r, { minSupport: 5, minTermWeight: 2.5, maxWeight: 5 });
-  // 약한 것이 변경 이력 줄 하나뿐
-  const only = ['## 상태 항목', '- #1 [decision·확정] zircon rule: falcon', '', '## 변경 이력', '- #2 계보: #2(active) staging'].join('\n');
-  const a = pruneRendered(only, u);
-  assert.deepEqual(a.removed.items, [2]);
-  assert.ok(a.touched > 0);
-  assert.doesNotMatch(a.text, /계보/);
-  // 꼬리가 잘린 출처 줄의 주인도 센다
-  const cut = ['## 상태 항목', '- #1 [decision·확정] zircon rule: falcon', '', '## 항목의 출처 원문', '- ev#11 [user 2026-12-01 10:00] deploy plan text that was cut…'].join('\n');
-  assert.deepEqual(pruneRendered(cut, u).removed.items, [3]);
-});
-
 test('5차 1: 섹션을 빼며 남긴 예산 안내 줄과 다음 섹션 제목 사이에 빈 줄이 남는다', () => {
-  const u = { weakItems: new Set([2]), weakSessions: new Set(), weakArtifacts: new Set() };
-  const mid = ['# 회상: "q"', '', '## 상태 항목', '- #2 [fact·추론] weak item: body', '', '(예산 10 근사 토큰 초과로 생략: 상태 항목 3건.)', '', '## 원문 (세션별·날짜순)', '▶ ev#10 user: hit'].join('\n');
+  const u = { weakSessions: new Set(), weakArtifacts: new Set(['sw']) };
+  const mid = ['# 회상: "q"', '', '## 세션 작업 흔적 (수정 파일·명령·에러)', '- 세션 sw (2026-12-01): files: a.js', '', '(예산 10 근사 토큰 초과로 생략: 상태 항목 3건.)', '', '## 원문 (세션별·날짜순)', '▶ ev#10 user: hit'].join('\n');
   const a = pruneRendered(mid, u).text;
   assert.match(a, /\(예산 [^\n]*\)\n\n## 원문/);
   assert.doesNotMatch(a, /\n\n\n/);
   // 뺀 섹션이 마지막이면 끝에 빈 줄을 남기지 않는다
-  const last = ['# 회상: "q"', '', '## 원문 (세션별·날짜순)', '▶ ev#10 user: hit', '', '## 상태 항목', '- #2 [fact·추론] weak item: body', '', '(예산 10 근사 토큰 초과로 생략: 상태 항목 3건.)'].join('\n');
+  const last = ['# 회상: "q"', '', '## 원문 (세션별·날짜순)', '▶ ev#10 user: hit', '', '## 세션 작업 흔적 (수정 파일·명령·에러)', '- 세션 sw (2026-12-01): files: a.js', '', '(예산 10 근사 토큰 초과로 생략: 상태 항목 3건.)'].join('\n');
   const b = pruneRendered(last, u).text;
   assert.ok(b.endsWith('(예산 10 근사 토큰 초과로 생략: 상태 항목 3건.)'), JSON.stringify(b.slice(-40)));
   // 6차 1: 원문의 마지막 묶음을 빼도 끝에 빈 줄이 남지 않는다
   const tail = ['# 회상: "q"', '', '## 원문 (세션별·날짜순)', '### 2026-12-01(화) 10:00 · 세션 ss · 일치 1건', '▶ ev#1 user: strong', '', '### 2026-12-02(수) 10:00 · 세션 sw · 일치 1건', '▶ ev#2 user: weak'].join('\n');
-  const c = pruneRendered(tail, { weakItems: new Set(), weakSessions: new Set(['sw']), weakArtifacts: new Set() }).text;
+  const c = pruneRendered(tail, { weakSessions: new Set(['sw']), weakArtifacts: new Set() }).text;
   assert.ok(c.endsWith('▶ ev#1 user: strong'), JSON.stringify(c.slice(-30)));
 });
 
-test('4차 2: 강한 항목이 예산에 잘려 다 빠지면 "모두 약함"이라 하지 않고 강한 항목 제목을 먼저 적는다', () => {
+test('4차 2: 항목이 예산에 잘려 다 빠지면 "모두 약함"이라 하지 않고 잘린 항목 제목을 먼저 적는다', () => {
   const home = tmpHome();
   const store = new Store({ file: bankFile(home, 'g'), bank: 'g' });
   const events = [];
@@ -457,11 +448,11 @@ test('4차 2: 강한 항목이 예산에 잘려 다 빠지면 "모두 약함"이
   store.importEvents(events);
   const ops = [];
   for (let i = 0; i < 12; i++) ops.push({ op: 'ADD', kind: 'fact', certainty: 'inferred', subject: `zircon note ${i}`, body: `zircon ${'lorem ipsum dolor sit amet '.repeat(10)} ${i}` });
-  // 약한 항목이 가장 최근이고 길어서 상태 칸 예산을 먼저 쓴다
-  ops.push({ op: 'ADD', kind: 'fact', certainty: 'inferred', subject: 'weekly deploy', body: `deploy happens weekly ${'and more words here '.repeat(30)}` });
   store.apply({ ops });
   store.close();
-  const r = alc(home, ['auto-recall', '--bank', 'g', '--budget', '400', '--prompt', 'zircon deploy']);
+  // 긴 질문의 머리말이 상태 칸 예산을 다 써서 항목이 한 줄도 실리지 않는다
+  const prompt = `zircon deploy ${'plugh '.repeat(218)}`;
+  const r = alc(home, ['auto-recall', '--bank', 'g', '--budget', '800', '--prompt', prompt]);
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /<memory pointer/);
   assert.doesNotMatch(r.out, /every match was weak/);
@@ -518,7 +509,7 @@ test('이후 프롬프트: 게이트 안내도 이미 보여 준 포인터를 �
 const TH = { minSupport: 5, minTermWeight: 2, maxWeight: 7 };
 const sess = (session, ts, text, id) => ({ session, ts, hits: [{ id, session, ts, text }] });
 
-test('최신 값: 남는 단위와 내용 낱말을 공유하는 더 최근 단위는 가장 최근 하나를 남기고, 더 오래된 약한 단위는 뺀다', () => {
+test('최신 값: 남는 단위와 내용 낱말을 공유하는 더 최근 세션은 가장 최근 하나를 남기고, 더 오래된 약한 세션은 뺀다', () => {
   const r = {
     items: [
       { id: 1, subject: 'zircon quota', body: 'falcon limit is 3', created_at: '2026-02-01T00:00:00Z' },
@@ -537,8 +528,9 @@ test('최신 값: 남는 단위와 내용 낱말을 공유하는 더 최근 단�
     termWeights: new Map([['zircon', 4], ['falcon', 3], ['deploy', 0.5]]),
   };
   const u = classifyUnits(r, TH);
-  assert.deepEqual([...u.weakItems], [2, 4], '가장 최근 항목(#3)은 남는다');
   assert.deepEqual([...u.weakSessions], ['old-weak', 'mid', 'unrelated']);
+  // 기준에 못 미친 항목(#2, #3)만 있으면 최신 값의 근거가 되지 않는다
+  assert.deepEqual([...classifyUnits({ ...r, items: r.items.slice(1), sessions: [r.sessions[0], r.sessions[3]] }, TH).weakSessions], ['old-weak', 'newest']);
   // 남는 단위가 이미 가장 최근이면 더 남기지 않는다
   const last = classifyUnits({ ...r, items: [], sessions: [...r.sessions.slice(0, 4), sess('strong2', '2026-04-02T00:00:00Z', 'zircon falcon', 15)] }, TH);
   assert.deepEqual([...last.weakSessions], ['old-weak', 'mid', 'newest']);
