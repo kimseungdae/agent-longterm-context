@@ -2,6 +2,51 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [0.9.11] — 2026-12-23
+
+### Fewer input tokens
+
+- **Shorter resume pages.** `context_recall` with `resume` no longer repeats agent messages that page 1 already showed, and cuts other agent excerpts to 200 characters around the search words (`context_read` returns the full message). User messages stay verbatim. The `+N more evidence lines` note counts what is left after that, and is not printed when nothing is left.
+- **Shorter definitions of six tools** (`context_apply`, `context_state`, `context_log`, `context_history`, `context_probe`, `context_diff`): 6,156 → 3,335 tokens, 2,821 fewer for all eight. Names, parameters and accepted input do not change. `tools/list` leaves out length, range and pattern keywords for these six; the server still checks every call against the full schema, and its error names the limit. `context_recall` and `context_read` are unchanged.
+- **When the definitions matter.** The 2,821 tokens are saved per turn only where every definition is sent from the start, for example with `ENABLE_TOOL_SEARCH=false`. **Claude Code's default loads MCP definitions on demand: a turn that loads none saves 0 tokens**, and so does loading only `context_recall` and `context_read`; loading `context_state` and `context_apply` saves 2,185 (Claude Code 2.1.356, [measurement](bench/perf/results/release-v0.9.11/loading/)). `codex exec` 0.179.0 with `gpt-6.2-sol` did not send them from the start either.
+
+### Precision gate keeps the newest value
+
+- The gate (on by default, unchanged) could drop the current value of a fact and keep an older one. Now a weak match stays when it is the newest one on a topic that an attached memory covers (at most one state item and one session). Words that only ask about time ("currently", "현재") no longer make a session strong on their own, and a question whose topic words are all common in the bank gets a lower bar.
+- LongMemEval-S questions showing every evidence message: 380 → 381 of 470 (gate off 381). LoCoMo categories 1–4: 1,108 → 1,111 of 1,532 (gate off 1,113) ([results](bench/perf/results/gate-keep-latest/README.md)).
+- 120 real Korean prompts, default settings, one user's bank (totals only): 24.4% of attached units relevant with the gate off, 26.1% in v0.9.10, 26.3% now. Of 156 relevant units v0.9.10 lost 16 and this release 11, 10 of them still named in the hint line ([results](bench/perf/results/gate-default/README.md)).
+
+### Measured (2026-12-23)
+
+LongMemEval-S, all 500 questions, the shipped hook command with its defaults, Haiku 5.5 answering, Sonnet 5.5 judging, two runs per version; the 30 questions with no answer four more times. Criteria were registered before each comparison, the runs of a comparison started together, and tests are exact McNemar on the same question and run. The two comparisons ran at different hours, so compare within a column pair only.
+
+| | on demand: v0.9.10 | on demand: v0.9.11 | from the start: v0.9.10 | from the start: v0.9.11 |
+|---|---|---|---|---|
+| Accuracy, run 1 / run 2 | 86.8 / 86.6% | 85.8 / 87.4% | 88.2 / 88.2% | 88.4 / 88.4% |
+| Input tokens per answer | 21,205 | **19,046 (−10.2%)** | 25,896 | **22,101 (−14.7%)** |
+| 95% interval of the change | | −14.2 to −6.1% | | −18.6 to −10.4% |
+| Reached, of 940 | 870 | 868 | 869 | 882 |
+| No answer in the data, correct of 180 | 162 | 157 | 156 | 157 |
+| Preference questions, correct of 60 | 45 | 42 | 46 | 43 |
+
+- **Definitions loaded on demand** (`--tools ToolSearch`, how Claude Code treats MCP tools by default): all four criteria pass ([results](bench/perf/results/release-v0.9.11/results-tool-search.md)). The saving comes from the resume pages, less than half as long as before.
+- **Every definition sent from the start** (`--tools ''`): **the token criterion is missed**, −14.7% against the registered −15%; the other three pass ([results](bench/perf/results/release-v0.9.11/README.md)).
+
+Unfavourable results:
+
+- With every definition sent from the start the model searched again more often (199 → 232 of 1,000 answers, p 0.005; 187 → 230 in an earlier run), which cost about 850 of the 4,640 tokens saved per answer. With definitions loaded on demand this did not show (154 → 146).
+- Both percentages belong to this benchmark, whose prompt holds little besides the ledger. In a real session the same tokens are a smaller share, and an answer that calls no memory tool saves nothing in Claude Code's default setting.
+- On demand, the questions with no answer are 2.8 points lower (p 0.383) and run 1 is 1.0 point lower in accuracy (p 0.583). Preference questions are 5.0 points lower in both comparisons (p 0.678 and 0.664); an earlier test of the token change alone with 180 pairs gave +2.2.
+- Cost as Claude Code reports it is not a reliable saving with every definition sent from the start: $1.96 → $1.40 per 1,000 answers in one run, $1.97 → $2.11 in the other.
+- State tools with the shorter definitions: 229 of 240 situations handled correctly against 231 for v0.9.10 (−0.8 points, p 0.688). **Changing a decision inside a branch still fails often**: 19 of 32 runs, 22 of 32 in v0.9.10. The model adds a second item instead of updating the first, and the branch then shows both ([results](bench/perf/results/hook-token-diet/results-r3.md)).
+- The gate change narrowly missed 2 of its 6 registered criteria: 2 LoCoMo questions still lose evidence against gate off (limit 1), and 79.8% of the saved characters are kept (limit 80%). On data not used to choose it (430 reworded questions, 1,720 BEAM questions) the evidence was the same as with the old gate, not better ([results](bench/perf/results/gate-keep-latest-confirm/README.md)).
+- On later prompts of the Korean set the gate loses 4 of 24 relevant units, and three of four attached units are still unrelated.
+
+### Bench
+
+- `bench/longmemeval/run.mjs --tool-search` measures with definitions loaded on demand. `bench/perf/tool-def-tokens.mjs` counts definition tokens, `--loading` by the way Claude Code loads them, `--codex` for the Codex CLI. `bench/state-tools/` tests the state tools on 76 short situations. `bench/perf/gate-check.mjs` compares two checkouts and reads BEAM.
+- License notes for the LongMemEval and LoCoMo material in this repository.
+
 ## [0.9.10] — 2026-12-22
 
 ### Resume: read the rest of a cut ledger
