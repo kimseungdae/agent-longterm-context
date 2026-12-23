@@ -30,7 +30,7 @@ confirmed-item block on 39, the same text in every arm.
 | sessions: relevant / printed, lost | 105/351 | 96/296, 10 | 101/311, 5 |
 | work traces: relevant / printed, lost | 2/13 | 1/8, 1 | 1/8, 1 |
 
-Both gated arms print 5 units, 2-3 of them relevant, that gate off does not (it had already shown them on the session's first prompt). So
+Both gated arms print 5 units, 2 of them relevant, that gate off does not (it had already shown them on the session's first prompt). So
 relevant printed and lost do not add up to 156.
 
 | group | gate off | current gate | lost | keep-latest | lost |
