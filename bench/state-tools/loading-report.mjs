@@ -76,6 +76,15 @@ table('Situations where nothing is to be recorded (10): nothing written to the b
 table('The same 10: no memory tool called at all (the check)', inKind('none'));
 table('Questions about the memory (8): the check', inKind('read'));
 table('By group', [...new Set(SCENARIOS.map((s) => s.group))].map((g) => [g, (/** @type {any} */ r) => r.s.group === g]));
+// split made after the results were seen: "branch" is also a word of git, and in the setup real the model looked for a git repository
+const git = (/** @type {any} */ r) => /branch|merge/.test(r.id);
+const log = (/** @type {any} */ r) => r.s.group === 'log';
+table('After the fact: must be recorded, split by whether the message speaks of a branch', [['speaks of a branch (18)', (r) => r.kind === 'write' && git(r)], ['the others (40)', (r) => r.kind === 'write' && !git(r)], ...models.map((m) => /** @type {[string, (r: any) => boolean]} */ ([`the others, ${m}`, (r) => r.kind === 'write' && !git(r) && r.model === m])), ['the others, English', (r) => r.kind === 'write' && !git(r) && r.s.lang === 'en'], ['the others, Korean', (r) => r.kind === 'write' && !git(r) && r.s.lang === 'ko'], ['the others without raw log lines (38)', (r) => r.kind === 'write' && !git(r) && !log(r)], ['all 76 without the 18', (r) => !git(r)]]);
+{
+  const v = runs.filter((r) => r.arm === 'real' && r.kind === 'write' && !r.pass && !r.searched);
+  const line = (/** @type {any[]} */ w) => `${w.length}: file memory ${w.filter((r) => r.fileTried).length}, another file only ${w.filter((r) => !r.fileTried && r.projectTried).length}, git or shell or file search only ${w.filter((r) => !r.fileTried && !r.projectTried && r.tools.length).length}, no tool at all ${w.filter((r) => !r.tools.length).length}`;
+  console.log(`\nReal, failed without ToolSearch. Speaks of a branch: ${line(v.filter(git))}. The others: ${line(v.filter((r) => !git(r)))}`);
+}
 const mixed = new Set(runs.filter((r) => r.otherLanguage).map((r) => r.key));
 table('Without the pairs where an English situation got a Korean item in any setup', [['all 76', (r) => !mixed.has(r.key)], ['must be recorded', (r) => r.kind === 'write' && !mixed.has(r.key)]]);
 console.log(`\nEnglish situations with a Korean item: ${setups.map((a) => { const v = runs.filter((r) => r.arm === a && r.otherLanguage); return `${a} ${v.length} (failed ${v.filter((r) => !r.pass).length})`; }).join(', ')}`);

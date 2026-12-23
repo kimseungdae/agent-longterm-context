@@ -1,0 +1,107 @@
+{
+ "model": "claude-haiku-5-5",
+ "always": [
+  "context_apply",
+  "context_state"
+ ],
+ "rows": [
+  {
+   "condition": "default (names only)",
+   "kind": "quiet",
+   "input": 29063,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default (names only)",
+   "kind": "quiet",
+   "input": 29063,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default (names only)",
+   "kind": "use",
+   "input": 29083,
+   "used": [
+    "ToolSearch",
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "default (names only)",
+   "kind": "use",
+   "input": 29083,
+   "used": [
+    "ToolSearch",
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "_meta on context_apply, context_state",
+   "kind": "quiet",
+   "input": 31341,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "_meta on context_apply, context_state",
+   "kind": "quiet",
+   "input": 31341,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "_meta on context_apply, context_state",
+   "kind": "use",
+   "input": 31361,
+   "used": [
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "_meta on context_apply, context_state",
+   "kind": "use",
+   "input": 31361,
+   "used": [
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "alwaysLoad on the server (all 8)",
+   "kind": "quiet",
+   "input": 34535,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "alwaysLoad on the server (all 8)",
+   "kind": "quiet",
+   "input": 34535,
+   "used": [],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "alwaysLoad on the server (all 8)",
+   "kind": "use",
+   "input": 34555,
+   "used": [
+    "context_state"
+   ],
+   "version": "2.1.356"
+  },
+  {
+   "condition": "alwaysLoad on the server (all 8)",
+   "kind": "use",
+   "input": 34555,
+   "used": [
+    "context_state"
+   ],
+   "version": "2.1.356"
+  }
+ ]
+}
