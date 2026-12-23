@@ -67,3 +67,28 @@ Removed units, characters and pointer-only cover all 500 and 1,978 questions; ev
 - Rule 3 looks at every session found, not only at those that fit the budget. If the newest one did not fit, it is reachable
   through the resume key, not on the first page. Choosing among printed sessions only kept fewer savings in the simulation
   (77.9% against 81.1%).
+
+## All measurements against the current gate (added 2026-12-23)
+
+| data | measure | gate off | current gate | keep-latest |
+|---|---|---:|---:|---:|
+| LongMemEval-S (470 answerable) | questions with every evidence turn | 381 | 380 | 381 |
+| | session precision | 140/759 = 18.4% | 140/741 = 18.9% | 140/736 = 19.0% |
+| LoCoMo 1-4 (1,532) | questions with every evidence turn | 1,113 | 1,108 | 1,111 |
+| | questions lost against gate off | – | 5 | 2 |
+| | session precision | 982/6,623 = 14.8% | 977/5,364 = 18.2% | 980/5,431 = 18.0% |
+| BEAM batches (1,537 with evidence) | questions with every evidence turn | 423 | 421 | 421 |
+| | session precision | 543/4,392 = 12.4% | 540/4,221 = 12.8% | 540/4,313 = 12.5% |
+| Reworded LongMemEval-S (430) | questions with every evidence turn | 151 | 151 | 151 |
+| | session precision | 72/752 = 9.6% | 72/736 = 9.8% | 72/737 = 9.8% |
+| Real Korean prompts, default settings (120) | relevant units lost | – | 16/156 | 11/156 |
+| | unit precision | 156/640 = 24.4% | 142/545 = 26.1% | 147/560 = 26.3% |
+
+Session precision: evidence sessions among the printed ones, on questions with one evidence session (LoCoMo: one evidence turn). For LongMemEval-S and
+LoCoMo it is computed from the committed rows of this folder and [gate-precision](../gate-precision/README.md). The Korean rows count
+state items, sessions and work traces that a model judged relevant, so they are not comparable with the others.
+Sources: [unseen data](../gate-keep-latest-confirm/README.md), [Korean prompts](../gate-default/README.md).
+
+**Still missed, narrowly:** two of the six criteria registered for this change. LoCoMo questions lost against gate off: 2 (limit 1).
+Saved characters kept: 79.8% (limit 80%). Session precision is slightly lower than the current gate's on LoCoMo and BEAM.
+Keep-latest passed the criteria on unseen data and those on the Korean prompts. Answer accuracy was not measured.
