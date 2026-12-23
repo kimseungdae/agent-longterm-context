@@ -73,6 +73,9 @@ const { values: opt } = parseArgs({
     // --alc-config '<json>': written as config.json into each question's ALC_HOME (read by the hook and the MCP server),
     // e.g. '{"recall":{"resume":false}}'. Off by default (built-in defaults).
     'alc-config': { type: 'string' },
+    // --tool-search: the answering call gets the ToolSearch tool instead of no built-in tool, so Claude Code sends the names of the
+    // memory tools only and loads a definition when the model asks for it (its default behaviour). Off: every definition on every turn.
+    'tool-search': { type: 'boolean', default: false },
   },
 });
 const ALC_CONFIG = opt['alc-config'] === undefined ? null : JSON.parse(opt['alc-config']);
@@ -80,6 +83,8 @@ if (!opt.data || !opt.out) throw new Error('--data and --out are required');
 if (!['auto', 'alc', 'full', 'later'].includes(opt.mode)) throw new Error(`--mode must be auto, alc, full or later: ${opt.mode}`);
 const sessionIdScheme = opt.mode === 'full' ? 'transcript-ordinal' : SESSION_ID_SCHEME;
 if (!['claude', 'codex'].includes(opt.reader)) throw new Error(`--reader must be claude or codex: ${opt.reader}`);
+if (opt['tool-search'] && (opt.reader !== 'claude' || opt.mode === 'full' || !opt.trace)) throw new Error('--tool-search needs --reader claude, --trace and a mode with memory tools');
+if (opt['tool-search'] && process.env.ENABLE_TOOL_SEARCH !== undefined) throw new Error('unset ENABLE_TOOL_SEARCH: --tool-search measures the default');
 if (opt.multi && (!opt.guide || opt.mode === 'full')) throw new Error('--multi adds a rule to --guide about a memory tool: use it with --guide and --mode auto or alc');
 
 function ingest(q, home) {
@@ -169,8 +174,13 @@ function reachOf(answerIds, hookText, lines) {
       if (b.type !== 'tool_result') continue;
       const u = uses.get(b.tool_use_id);
       const name = String(u?.name ?? '').replace(/^mcp__alc__/, '');
-      const src = name === 'context_read' ? 'read' : u?.input?.resume !== undefined ? 'resume' : 'recall';
+      const src = name === 'ToolSearch' ? 'toolsearch' : name === 'context_read' ? 'read' : u?.input?.resume !== undefined ? 'resume' : 'recall';
       const text = typeof b.content === 'string' ? b.content : (b.content ?? []).map((/** @type {any} */ x) => x.text ?? '').join('');
+      if (src === 'toolsearch') {
+        const loaded = (Array.isArray(b.content) ? b.content : []).filter((/** @type {any} */ x) => x.type === 'tool_reference').map((/** @type {any} */ x) => String(x.tool_name).replace(/^mcp__alc__/, ''));
+        seq.push({ tool: src, loaded, error: b.is_error === true || undefined });
+        continue;
+      }
       seq.push({ tool: src, chars: text.length, error: b.is_error === true || undefined, new_evidence: mark(text, src) });
     }
   }
@@ -213,7 +223,8 @@ function claude(args, input, trace = false) {
 // (--safe-mode is not usable: it also disables the servers passed with --mcp-config.)
 const BASE_ARGS = ['-p', '--output-format', 'json', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--tools', ''];
 // --effort applies to the answering call only; the judge always runs at the default.
-const ANSWER_ARGS = opt.effort ? [...BASE_ARGS, '--effort', opt.effort] : BASE_ARGS;
+let ANSWER_ARGS = opt.effort ? [...BASE_ARGS, '--effort', opt.effort] : BASE_ARGS;
+if (opt['tool-search']) ANSWER_ARGS = ANSWER_ARGS.map((a, i) => (ANSWER_ARGS[i - 1] === '--tools' ? 'ToolSearch' : a));
 const CLEAN_CWD = path.resolve(opt.out, 'cwd');
 
 // Answer guidance, the same text for every mode (so a baseline run with --guide gets it too).
@@ -261,7 +272,7 @@ async function answer(q, home, answerIds) {
   if (opt.mode === 'alc' || opt.mode === 'auto' || opt.mode === 'later') {
     const mcp = { mcpServers: { alc: { type: 'stdio', command: process.execPath, args: [path.join(ROOT, 'src/mcp.mjs'), '--bank', BANK], env: { ALC_HOME: home, ALC_NOW: lmeDate(date), ALC_TZ: 'UTC', ALC_TELEMETRY: 'on' } } } };
     const ask = (a, input) => (opt.reader === 'codex' ? codexAnswer(a, input, { home, now: lmeDate(date), bank: BANK }) : claude(a, input, opt.trace));
-    const args = [...ANSWER_ARGS, '--model', opt.model, '--max-turns', opt['max-turns'], '--max-budget-usd', opt['max-usd'], '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__alc__context_recall', 'mcp__alc__context_read'];
+    const args = [...ANSWER_ARGS, '--model', opt.model, '--max-turns', opt['max-turns'], '--max-budget-usd', opt['max-usd'], '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp), '--allowedTools', 'mcp__alc__context_recall', 'mcp__alc__context_read', ...(opt['tool-search'] ? ['ToolSearch'] : [])];
     if (opt.mode === 'alc') return { ...(await ask([...args, '--system-prompt', ALC_SYSTEM(date)], `Question: ${q.question}`)), auto_tokens: 0 };
     if (opt.mode === 'later') {
       const { weight, hits: lh } = laterContext(q, home);
@@ -275,6 +286,10 @@ async function answer(q, home, answerIds) {
     const complete = answerIds.length === 0 ? null : answerIds.every((id) => shown.has(id));
     const res = await ask([...args, '--system-prompt', AUTO_SYSTEM(date)], `Question: ${q.question}\n\n<memory ledger>\n${hits}\n</memory ledger>`);
     const reach = opt.trace ? reachOf(answerIds, hits, res.trace ?? []) : undefined;
+    if (reach && opt['tool-search']) {
+      const u = (res.trace ?? []).find((/** @type {any} */ l) => l.type === 'assistant' && l.message?.usage)?.message.usage;
+      Object.assign(reach, { first_turn_input: u ? u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) : null });
+    }
     delete res.trace;
     return { ...res, reach, auto_tokens: estimateTokens(hits), auto_chars: hits.length, auto_complete: complete, hook_resume_key: opt.hook ? /resume="[0-9a-f]{10}"/.test(hits) : undefined };
   }
@@ -367,6 +382,7 @@ async function runOne(q) {
     resume_calls: calls.recallResume,
     hook_resume_key: a.hook_resume_key,
     alc_config: opt['alc-config'],
+    tool_search: opt['tool-search'] || undefined,
     ...(a.reach ?? {}),
     first_recall_queries: calls.firstRecallQueries,
     read_calls: calls.read,

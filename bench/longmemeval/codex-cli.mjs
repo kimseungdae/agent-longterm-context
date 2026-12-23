@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const mcpServer = fileURLToPath(new URL('../../src/mcp.mjs', import.meta.url));
 const memoryTools = ['context_recall', 'context_read'];
 
-function codexBinary() {
+export function codexBinary() {
   if (process.env.ALC_BENCH_CODEX_BIN) return process.env.ALC_BENCH_CODEX_BIN;
   if (process.platform !== 'win32') return 'codex';
   const arch = process.arch;
