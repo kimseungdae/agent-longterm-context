@@ -50,6 +50,8 @@ are superseded state items.
   on the session's first prompt, and so did not repeat, were not judged and are left out.
 - For later prompts only the first prompt of the session was replayed before the measured one. Confirmed-item and previous-session
   blocks were turned off, because the gate does not touch them.
+  **Correction:** turning off the confirmed-item block also turned off the gate's protection of confirmed items on first prompts, so the
+  gated arms lose more items here than in real use. See [gate-items](../gate-items/README.md#why-pr-47-lost-nothing-and-this-bank-does).
 
 ## What other rules would do here (simulation, nothing implemented)
 
