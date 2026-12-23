@@ -13,10 +13,11 @@ import { pathToFileURL } from 'node:url';
 import { bankFile } from '../../src/paths.mjs';
 
 const [root, bank, typed] = process.argv.slice(2);
-const r = spawnSync(process.execPath, [path.join(root, 'bin/alc.mjs'), 'auto-recall', '--bank', bank], { input: fs.readFileSync(0), windowsHide: true });
+const input = fs.readFileSync(0, 'utf8');
+const r = spawnSync(process.execPath, [path.join(root, 'bin/alc.mjs'), 'auto-recall', '--bank', bank], { input, windowsHide: true });
 if (r.status !== 0) { process.stderr.write(r.stderr); process.exit(1); }
 const { Store } = await import(pathToFileURL(path.join(root, 'src/store.mjs')).href);
 const store = new Store({ file: bankFile(/** @type {string} */ (process.env.ALC_HOME), bank), bank, now: () => /** @type {string} */ (process.env.ALC_NOW) });
-for (const text of JSON.parse(fs.readFileSync(typed, 'utf8'))) store.log({ role: 'user', text, session: 's-now', channel: 'hook' });
+for (const text of JSON.parse(fs.readFileSync(typed, 'utf8'))) store.log({ role: 'user', text, session: JSON.parse(input).session_id, channel: 'hook' });
 store.close();
 process.stdout.write(r.stdout);

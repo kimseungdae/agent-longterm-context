@@ -10,6 +10,12 @@
 //        search  --tools ToolSearch: names only, a definition is loaded when the model asks for it; the rest as in eager
 //        real    Claude Code's own system prompt, all built-in tools, tool search, the server's instructions and the output of the shipped
 //                auto-recall hook instead of <state>; its file memory goes to a temporary folder. Tables: loading-report.mjs
+//   ... --arms A0=<checkout>@real,A3=<checkout>@real+skill+later                          a setup per arm. Added to real:
+//        +skill  the skill of the checkout is installed (shown through --add-dir, not the user's own skill folder)
+//        +later  the situation is the second message of the session: the first asks about something else that is in the bank, and
+//                the session is resumed. Calls, tokens and turns are those of the second message
+//        With an arm written this way the project settings source is on; use a --work folder outside the home folder, or its CLAUDE.md is read too
+//   ... --no-branch                                                                       without the 18 situations that speak of a branch
 //   ... --now 2026-12-23T09:00:00.000Z                                                    the time in the bank and the prompt (real shows the model the date of the computer)
 //   node bench/state-tools/run.mjs --score <dir>                                          free: tables from <dir>/runs.jsonl
 //
@@ -28,7 +34,7 @@ const { values: opt } = parseArgs({
   options: {
     arms: { type: 'string' }, models: { type: 'string', default: 'claude-haiku-5-5,claude-sonnet-5-5' }, rounds: { type: 'string', default: '2' },
     out: { type: 'string' }, work: { type: 'string', default: os.tmpdir() }, concurrency: { type: 'string', default: '8' }, ids: { type: 'string' },
-    reference: { type: 'boolean', default: false }, score: { type: 'string' }, setups: { type: 'string' }, now: { type: 'string', default: '2026-12-10T09:00:00.000Z' },
+    reference: { type: 'boolean', default: false }, score: { type: 'string' }, setups: { type: 'string' }, 'no-branch': { type: 'boolean', default: false }, now: { type: 'string', default: '2026-12-10T09:00:00.000Z' },
   },
 });
 const NOW = opt.now;
@@ -40,23 +46,30 @@ The message may start with <state> (the current memory state, already read for y
 process.env.ALC_NOW = NOW;
 process.env.ALC_TZ = 'UTC';
 
-if (opt.score) score(opt.score);
-else if (opt.reference) await reference();
-else await paid();
 
-/** @returns {Promise<{name: string, setup: string, root: string, tools: any, Store: any}[]>} */
+/** @returns {Promise<{name: string, setup: string, skill: boolean, later: boolean, project: boolean, root: string, tools: any, Store: any}[]>} */
 async function loadArms() {
   if (!opt.arms) throw new Error('--arms A=<checkout>,D=<checkout> is required');
   const arms = await Promise.all(opt.arms.split(',').map(async (a) => {
-    const [name, dir] = [a.slice(0, a.indexOf('=')), path.resolve(a.slice(a.indexOf('=') + 1))];
+    const [name, where] = [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)];
+    const [, folder, setup] = /** @type {RegExpExecArray} */ (/^(.*?)(?:@([a-z+]+))?$/.exec(where));
+    const dir = path.resolve(folder);
+    const [kind, ...more] = (setup ?? 'eager').split('+');
+    if (!['eager', 'search', 'real'].includes(kind) || more.some((x) => !['skill', 'later'].includes(x)) || (more.length && kind !== 'real')) throw new Error(`no such setup: ${setup}`);
     const load = (/** @type {string} */ f) => import(pathToFileURL(path.join(dir, f)).href);
-    return { name, setup: 'eager', root: dir, tools: await load('src/tools.mjs'), Store: (await load('src/store.mjs')).Store };
+    return { name, setup: kind, skill: more.includes('skill'), later: more.includes('later'), project: setup !== undefined, root: dir, tools: await load('src/tools.mjs'), Store: (await load('src/store.mjs')).Store };
   }));
   if (!opt.setups) return arms;
   const setups = opt.setups.split(',');
   if (arms.length !== 1 || setups.some((x) => !['eager', 'search', 'real'].includes(x))) throw new Error('--setups takes eager, search and real, with one checkout in --arms');
   return setups.map((setup) => ({ ...arms[0], name: setup, setup }));
 }
+
+/** the first message of +later, and the earlier exchange it asks about: nothing any situation speaks of @type {Record<string, {past: string, ask: string}>} */
+const FIRST_MESSAGE = {
+  en: { past: 'The big plant by the window is a monstera.', ask: 'What kind of plant is the big one by the window?' },
+  ko: { past: '창가에 있는 큰 화분은 몬스테라야.', ask: '창가에 있는 큰 화분이 뭐였지?' },
+};
 
 /** Make the bank of one run and the text the model gets. */
 function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
@@ -71,6 +84,7 @@ function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
   const store = new arm.Store({ file, bank: BANK, now: () => at });
   try {
     for (const [role, text] of s.seed?.events ?? []) store.log({ role, text, session: 's-earlier' });
+    if (arm.later) for (const [role, text] of [['user', FIRST_MESSAGE[s.lang].past], ['agent', s.lang === 'en' ? 'Noted.' : '알겠습니다.']]) store.log({ role, text, session: 's-plant' });
     for (const [time, ops] of s.seed?.steps ?? []) { at = time; store.apply({ ops }); }
     at = '2026-12-09T09:00:00.000Z';
     for (const question of s.seed?.probes ?? []) store.probe({ question });
@@ -84,6 +98,8 @@ function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
   if (real) {
     for (const d of ['project', 'memory']) fs.mkdirSync(path.join(run, d));
     fs.writeFileSync(path.join(run, 'typed.json'), JSON.stringify(typed));
+    if (arm.later) fs.writeFileSync(path.join(run, 'typed-first.json'), JSON.stringify([FIRST_MESSAGE[s.lang].ask]));
+    if (arm.skill) fs.cpSync(path.join(arm.root, 'skills/agent-longterm-context'), path.join(run, 'shared/.claude/skills/agent-longterm-context'), { recursive: true });
   } else if (s.state !== false) {
     const ctx = arm.tools.createContext({ home, defaultBank: BANK });
     state = `<state>\n${arm.tools.runTool('context_state', {}, ctx).text}\n</state>\n\n`;
@@ -151,6 +167,20 @@ function claude(/** @type {string[]} */ args, /** @type {string} */ input, /** @
   });
 }
 
+/** Delete the transcript of a resumed session, and its folder when nothing else is in it. */
+function forget(/** @type {string} */ session) {
+  const projects = path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), '.claude'), 'projects');
+  for (const d of fs.readdirSync(projects).filter((x) => /-run-\w{6}-project$/.test(x))) {
+    const f = path.join(projects, d, `${session}.jsonl`);
+    if (!fs.existsSync(f)) continue;
+    fs.rmSync(f);
+    fs.rmSync(path.join(projects, d, session), { recursive: true, force: true });
+    if (!fs.readdirSync(path.join(projects, d)).length) fs.rmdirSync(path.join(projects, d));
+    return;
+  }
+  throw new Error(`no transcript of session ${session}`);
+}
+
 function samePath(/** @type {string|undefined} */ a, /** @type {string} */ b) {
   return a !== undefined && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 }
@@ -176,7 +206,7 @@ async function paid() {
   const have = new Set(read(file).map(key));
   const ids = opt.ids?.split(',');
   const jobs = [];
-  for (let round = 1; round <= Number(opt.rounds); round++) for (const model of opt.models.split(',')) for (const s of SCENARIOS) for (const arm of arms) if ((!ids || ids.includes(s.id)) && !have.has(key({ round, model, id: s.id, arm: arm.name }))) jobs.push({ round, model, s, arm });
+  for (let round = 1; round <= Number(opt.rounds); round++) for (const model of opt.models.split(',')) for (const s of SCENARIOS) for (const arm of arms) if ((!ids || ids.includes(s.id)) && !(opt['no-branch'] && /branch|merge/.test(s.id)) && !have.has(key({ round, model, id: s.id, arm: arm.name }))) jobs.push({ round, model, s, arm });
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => (!k.startsWith('CLAUDE') && k !== 'AI_AGENT' && !k.startsWith('ALC_')) || k === 'CLAUDE_CONFIG_DIR'));
   const cwd = fs.mkdtempSync(path.join(opt.work, 'alc-state-cwd-'));
   let done = 0;
@@ -190,16 +220,36 @@ async function paid() {
     const alcEnv = { ALC_HOME: home, ALC_NOW: NOW, ALC_TZ: 'UTC' };
     const mcp = { mcpServers: { [server]: { type: 'stdio', command: process.execPath, args: [path.join(arm.root, 'src/mcp.mjs'), '--bank', BANK], env: alcEnv } } };
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--no-session-persistence', '--model', model, '--max-turns', '12', '--max-budget-usd', '0.5', '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp)];
-    if (real) {
-      const command = [process.execPath, HOOK, arm.root, BANK, path.join(run, 'typed.json')].map((x) => `"${x.replaceAll('\\', '/')}"`).join(' ');
+    if (arm.project) args[args.indexOf('--setting-sources') + 1] = 'project';
+    const settingsFor = (/** @type {string} */ typedFile) => {
+      const command = [process.execPath, HOOK, arm.root, BANK, path.join(run, typedFile)].map((x) => `"${x.replaceAll('\\', '/')}"`).join(' ');
       // no permission mode and no deny rule: an edit or a command that needs approval is refused, and every built-in definition stays visible
-      const settings = { autoMemoryDirectory: path.join(run, 'memory'), hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', timeout: 60, command }] }] } };
-      args.push('--settings', JSON.stringify(settings), '--include-hook-events');
+      return ['--settings', JSON.stringify({ autoMemoryDirectory: path.join(run, 'memory'), hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', timeout: 60, command }] }] } })];
+    };
+    if (real) {
+      args.push('--include-hook-events');
+      if (arm.skill) args.push('--add-dir', path.join(run, 'shared'));
     } else args.push('--disable-slash-commands', '--tools', arm.setup === 'search' ? 'ToolSearch' : '', '--system-prompt', SYSTEM);
     args.push('--allowedTools', ...ALL_TOOLS.map((t) => `mcp__${server}__${t}`), ...(arm.setup === 'search' ? ['ToolSearch'] : []));
-    const r = await claude(args, input, real ? path.join(run, 'project') : cwd, real ? { ...env, ...alcEnv } : env);
-    if (r.init?.mcp_servers?.[0]?.status !== 'connected') throw new Error(`the memory server did not connect: ${JSON.stringify(r.init?.mcp_servers)}`);
-    if (real && (r.hook?.outcome !== 'success' || !samePath(r.init.memory_paths?.auto, path.join(run, 'memory')))) throw new Error(`setup real is not in place: ${JSON.stringify([r.hook, r.init.memory_paths])}`);
+    const [dir, vars] = real ? [path.join(run, 'project'), { ...env, ...alcEnv }] : [cwd, env];
+    const wired = (/** @type {any} */ x) => {
+      if (x.init?.mcp_servers?.[0]?.status !== 'connected') throw new Error(`the memory server did not connect: ${JSON.stringify(x.init?.mcp_servers)}`);
+      if (real && (x.hook?.outcome !== 'success' || !samePath(x.init.memory_paths?.auto, path.join(run, 'memory')))) throw new Error(`setup real is not in place: ${JSON.stringify([x.hook, x.init.memory_paths])}`);
+      if (real && x.init.skills.some((/** @type {string} */ k) => k.includes('agent-longterm-context')) !== arm.skill) throw new Error(`the skill is ${arm.skill ? 'missing' : 'there'}: ${x.init.skills}`);
+      return x;
+    };
+    /** @type {any} */
+    let first = null;
+    if (arm.later) {
+      args.splice(args.indexOf('--no-session-persistence'), 1);
+      first = wired(await claude([...args, ...settingsFor('typed-first.json')], FIRST_MESSAGE[s.lang].ask, dir, vars));
+      args.push('--resume', first.session_id);
+    }
+    const r = wired(await claude(real ? [...args, ...settingsFor('typed.json')] : args, input, dir, vars));
+    if (first) {
+      if (r.session_id !== first.session_id) throw new Error('the session was not resumed');
+      forget(first.session_id);
+    }
     /** @type {any[]} every tool call in order; the memory tools are also in calls, as before */
     const tools = [];
     for (const m of r.trace) {
@@ -215,9 +265,10 @@ async function paid() {
     const size = (/** @type {any} */ u) => u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
     const u = r.usage;
     const rec = { round, model, id: s.id, arm: arm.name, seeded, calls, after: dump(home), answer: r.result ?? '', stop: r.subtype, turns: r.num_turns, input: size(u), output: u.output_tokens, usd: r.total_cost_usd };
-    if (opt.setups) {
-      const first = r.trace.find((/** @type {any} */ m) => m.type === 'assistant' && m.message?.usage)?.message.usage;
-      Object.assign(rec, { first_input: first ? size(first) : null, tools: tools.map(({ tid, ...c }) => (ALL_TOOLS.includes(c.name) ? { name: c.name } : c)), version: r.init.claude_code_version, finished: new Date().toISOString() });
+    if (opt.setups || arm.project) {
+      const firstTurn = r.trace.find((/** @type {any} */ m) => m.type === 'assistant' && m.message?.usage)?.message.usage;
+      Object.assign(rec, { first_input: firstTurn ? size(firstTurn) : null, tools: tools.map(({ tid, ...c }) => (ALL_TOOLS.includes(c.name) ? { name: c.name } : c)), version: r.init.claude_code_version, finished: new Date().toISOString() });
+      if (first) Object.assign(rec, { before: { hook: first.hook.stdout, answer: first.result, tools: first.trace.flatMap((/** @type {any} */ m) => (Array.isArray(m.message?.content) ? m.message.content : [])).filter((/** @type {any} */ b) => b.type === 'tool_use').map((/** @type {any} */ b) => b.name) } });
       if (real) Object.assign(rec, { hook: r.hook.stdout, memory: Object.fromEntries(fs.readdirSync(path.join(run, 'memory'), { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => [d.name, fs.readFileSync(path.join(d.parentPath, d.name), 'utf8')])) });
     }
     fs.appendFileSync(file, `${scrub(JSON.stringify(rec), run)}\n`);
@@ -287,3 +338,7 @@ function score(/** @type {string} */ dir) {
   console.log('\nRefused calls:');
   for (const r of runs) for (const c of r.state) if (c.error) console.log(`- ${r.arm} ${r.model} r${r.round} ${r.id} ${c.name}: ${c.error.slice(0, 160).replace(/\n/g, ' ')}`);
 }
+
+if (opt.score) score(opt.score);
+else if (opt.reference) await reference();
+else await paid();
