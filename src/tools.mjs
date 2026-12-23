@@ -70,7 +70,8 @@ const bank = { type: 'string', pattern: NAME_PATTERN, description: 'Bank name (m
 const branchName = { type: 'string', pattern: NAME_PATTERN, description: 'Branch name. Defaults to main.' };
 const budget = (def) => ({ type: 'integer', minimum: MIN_BUDGET, maximum: MAX_BUDGET, description: `Output token limit (approximated from character count). Default ${def}.` });
 const time = (what) => ({ type: 'string', minLength: 1, description: `${what} (ISO 8601, e.g. 2026-12-04 or 2026-12-04T09:30:00Z)` });
-// 도구 정의는 대화의 모든 턴에 실린다. 그래서 답을 찾는 도구(context_recall·context_read) 밖의 여섯 도구는 짧은 설명을 쓰고,
+// 도구 정의를 처음부터 싣는 클라이언트에서는 정의가 대화의 모든 턴에 실리고, 필요할 때 불러오는 클라이언트(Claude Code 기본 설정)에서는
+// 불러온 뒤의 턴에 실린다. 그래서 답을 찾는 도구(context_recall·context_read) 밖의 여섯 도구는 짧은 설명을 쓰고,
 // context_apply 의 연산마다 되풀이되는 필드는 처음 나오는 곳에서만 설명한다(bench/perf/tool-def-tokens.mjs 로 잰다).
 const bankShort = { ...bank, description: 'Memory bank. Defaults to the server bank.' };
 const branchShort = { ...branchName, description: 'Branch name: lowercase a-z, digits and . _ - only. Default main.' };
