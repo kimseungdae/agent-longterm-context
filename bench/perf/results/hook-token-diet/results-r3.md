@@ -97,3 +97,11 @@ Files: [paid-r3/tdqs.md](paid-r3/tdqs.md), [paid-r3/tdqs-rows.jsonl](paid-r3/tdq
 - Long texts are now shortened in the item and kept in full only in the source message. 3 of 16 runs with E (4 with v0.9.10) stored them as inferred because the quote did
   not match what the user typed.
 - 32 and 16 runs are few. Criteria 2 and 3 can only show a large loss.
+
+## Correction (2026-12-23)
+
+This document says that E "sends 2,821 tokens less than v0.9.10 on every turn". That holds only where every definition is sent from the start. Claude Code does not send MCP tool definitions on every turn by default: it sends the names and loads a definition through ToolSearch when the model asks for it. The
+runs above used `--tools ''`, which also turns ToolSearch off. Measured with Claude Code 2.1.356, the default setting saves 0 tokens on a turn that loads no definition, 0 after loading
+`context_recall` and `context_read` (their text did not change), and the full amount only when all eight are loaded or with `ENABLE_TOOL_SEARCH=false`
+([measurement](../release-v0.9.11/loading/), [comparison under that setting](../release-v0.9.11/plan-tool-search.md)).
+The text above is left as it was written.

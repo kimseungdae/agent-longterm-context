@@ -46,6 +46,8 @@ Tables: [paid/report.md](paid/report.md), [paid/no-answer.md](paid/no-answer.md)
 - In the two full runs the questions with no answer cost R more tokens (58,872 against 56,217); over all six runs they cost slightly less (56,007 against 57,858).
 - Cost as `claude -p` reports it is not a reliable saving: $1.96 → $1.40 per 1,000 answers in run 1, $1.97 → $2.11 in run 2.
 - The p-value of criterion 3 pools two runs of the same questions, so it is somewhat too small; neither run alone is significant (0.238, 0.092).
-- The saved share belongs to this benchmark. A real session saves the same tokens per turn, about 2,800, out of a larger prompt.
+- **The saving belongs to this benchmark's setting.** `--tools ''` also turns off ToolSearch, so every definition is sent on every turn. Claude Code's default loads MCP
+  definitions on demand: a turn that loads none saves 0 tokens, and only the definitions actually loaded are shorter ([loading/](loading/)). An earlier version of this
+  file said that a real session saves about 2,800 tokens per turn; that is wrong for the default setting. The second comparison measures that setting ([plan](plan-tool-search.md)).
 
 Note on the plan: it names ba09181 as the head of the gate branch; the merged commit was bb7d32e, one documentation commit later, with the same `src` and `bin`.
