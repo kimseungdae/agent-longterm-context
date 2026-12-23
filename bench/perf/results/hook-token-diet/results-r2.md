@@ -113,5 +113,5 @@ finished at most 28 records apart, so both arms of every pair ran in the same pe
 This document says that a session with other tools, files and a long conversation "saves the same 2,880 tokens per turn". That is wrong for the default setting of Claude Code. Claude Code does not send MCP tool definitions on every turn by default: it sends the names and loads a definition through ToolSearch when the model asks for it. The
 runs above used `--tools ''`, which also turns ToolSearch off. Measured with Claude Code 2.1.356, the default setting saves 0 tokens on a turn that loads no definition, 0 after loading
 `context_recall` and `context_read` (their text did not change), and the full amount only when all eight are loaded or with `ENABLE_TOOL_SEARCH=false`
-([measurement](../release-v0.9.11/loading/), [comparison under that setting](../release-v0.9.11/plan-tool-search.md)).
+([measurement](../release-v0.9.11/loading/), [comparison under that setting](../release-v0.9.11/results-tool-search.md)).
 The text above is left as it was written.

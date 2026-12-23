@@ -3,6 +3,8 @@
 **The candidate fails one of the four registered criteria.** Input tokens per answer fell by **14.7%**; the criterion was 15%. Accuracy, evidence reached and the
 questions with no answer pass. As registered, the code was not changed and the work stopped here.
 
+This comparison sent every tool definition on every turn. A second one, with definitions loaded on demand as Claude Code does by default, passes its four criteria: [results-tool-search.md](results-tool-search.md).
+
 Criteria, committed before the first paid run (ed98cfc): [plan.md](plan.md). A = tag v0.9.10, R = this branch at ed98cfc (`B` in file names and tables).
 Haiku 5.5 answers, Sonnet 5.5 judges, `claude -p` with the subscription login. The four full runs ran together from 11:56 to 12:54, then the eight short runs. No
 question failed and no run was interrupted.
@@ -48,6 +50,6 @@ Tables: [paid/report.md](paid/report.md), [paid/no-answer.md](paid/no-answer.md)
 - The p-value of criterion 3 pools two runs of the same questions, so it is somewhat too small; neither run alone is significant (0.238, 0.092).
 - **The saving belongs to this benchmark's setting.** `--tools ''` also turns off ToolSearch, so every definition is sent on every turn. Claude Code's default loads MCP
   definitions on demand: a turn that loads none saves 0 tokens, and only the definitions actually loaded are shorter ([loading/](loading/)). An earlier version of this
-  file said that a real session saves about 2,800 tokens per turn; that is wrong for the default setting. The second comparison measures that setting ([plan](plan-tool-search.md)).
+  file said that a real session saves about 2,800 tokens per turn; that is wrong for the default setting. The second comparison measures that setting ([results](results-tool-search.md)).
 
 Note on the plan: it names ba09181 as the head of the gate branch; the merged commit was bb7d32e, one documentation commit later, with the same `src` and `bin`.
