@@ -1,12 +1,13 @@
-// What run.mjs and the reports share: the situations (76, and 24 of set 4 that run only with --sets 4), one accepted way for each, and the check of a record.
+// What run.mjs and the reports share: the situations (76, 24 of set 4 and 28 of set 5 that run only with --sets), one accepted way for each, and the check of a record.
 import { REFERENCE as REFERENCE_1 } from './reference.mjs';
 import { SCENARIOS as FIRST } from './scenarios.mjs';
 import { REFERENCE_2, SCENARIOS_2 } from './scenarios-2.mjs';
 import { REFERENCE_4, SCENARIOS_4 } from './scenarios-4.mjs';
+import { REFERENCE_5, SCENARIOS_5 } from './scenarios-5.mjs';
 
-export const SCENARIOS = [...FIRST, ...SCENARIOS_2, ...SCENARIOS_4];
+export const SCENARIOS = [...FIRST, ...SCENARIOS_2, ...SCENARIOS_4, ...SCENARIOS_5];
 /** @type {Record<string, any[]>} */
-export const REFERENCE = { ...REFERENCE_1, ...REFERENCE_2, ...REFERENCE_4 };
+export const REFERENCE = { ...REFERENCE_1, ...REFERENCE_2, ...REFERENCE_4, ...REFERENCE_5 };
 export const STATE_TOOLS = ['context_state', 'context_apply', 'context_log', 'context_history', 'context_probe', 'context_diff'];
 export const ALL_TOOLS = [...STATE_TOOLS, 'context_recall', 'context_read'];
 
