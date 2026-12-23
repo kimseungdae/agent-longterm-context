@@ -34,7 +34,7 @@ LongMemEval-S, all 500 questions, the shipped hook command with its defaults, Ha
 
 Unfavourable results:
 
-- With every definition sent from the start the model searched again more often (199 → 232 of 1,000 answers, p 0.005; 187 → 230 in an earlier run), which cost about 850 of the 4,640 tokens saved per answer. With definitions loaded on demand this did not show (154 → 146).
+- With every definition sent from the start the model searched again more often (199 → 232 of 1,000 answers, p 0.005; 187 → 230 in an earlier run). The shorter definitions alone save about 4,640 tokens per answer, but only 3,795 remained, although the resume pages were shorter too. The extra searching therefore cost more than the difference of about 850. With definitions loaded on demand this did not show (154 → 146).
 - Both percentages belong to this benchmark, whose prompt holds little besides the ledger. In a real session the same tokens are a smaller share, and an answer that calls no memory tool saves nothing in Claude Code's default setting.
 - On demand, the questions with no answer are 2.8 points lower (p 0.383) and run 1 is 1.0 point lower in accuracy (p 0.583). Preference questions are 5.0 points lower in both comparisons (p 0.678 and 0.664); an earlier test of the token change alone with 180 pairs gave +2.2.
 - Cost as Claude Code reports it is not a reliable saving with every definition sent from the start: $1.96 → $1.40 per 1,000 answers in one run, $1.97 → $2.11 in the other.

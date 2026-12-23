@@ -20,8 +20,8 @@ question failed and no run was interrupted.
 
 - The fixed saving is there in full: on the 527 pairs that took one turn in both arms, R reads **2,821 tokens less** per answer (mean and median), the size of the
   shorter tool definitions.
-- R takes more turns: 1.65 per answer against 1.57. At 2,821 tokens a turn the definitions alone save about 4,640 tokens per answer; the net saving is 3,795. The
-  rest, about 850 tokens, went into extra searching.
+- R takes more turns: 1.65 per answer against 1.57. At 2,821 tokens a turn the definitions alone save about 4,640 tokens per answer; only 3,795
+  remained, although the resume pages were shorter too. The extra searching therefore cost more than the difference of about 850 tokens.
 - R called `context_recall` for a new search 311 times per 1,000 answers (A 252, +23%), at about the same size per result. Resume pages are less than half as long
   (10,336 characters against 22,940) and were asked for about as often (269 and 261). R has 51 answers of four or more turns, A 27.
 - The median answer, which takes one turn, fell from 13,994 to 11,179 tokens (−20%).
