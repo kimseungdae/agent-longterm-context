@@ -5,8 +5,8 @@ import { bankForCwd, loadConfig } from './config.mjs';
 import { AlcError } from './errors.mjs';
 import { NAME_PATTERN, resolveDefaultBank, resolveHome } from './paths.mjs';
 import { validate } from './schema.mjs';
-import { CERTAINTIES, KINDS, LIMITS, MAIN, MAX_QUERY_SETS, MAX_SKIP_SESSIONS, RELS, ROLES, Store } from './store.mjs';
-import { compose, checkBudget, estimateTokens, FOOTER_RESERVE, MAX_BUDGET, MIN_BUDGET } from './tokens.mjs';
+import { CERTAINTIES, KINDS, LIMITS, MAIN, MAX_QUERY_SETS, MAX_SKIP_SESSIONS, RELS, REPLACES, ROLES, Store } from './store.mjs';
+import { compose, checkBudget, estimateTokens, FOOTER_RESERVE, MAX_BUDGET, MIN_BUDGET, tokenPrefix } from './tokens.mjs';
 import { packFocus, packLedger } from './ledger.mjs';
 import { isMachinePrompt } from './machine-prompts.mjs';
 import { evidenceLines, fingerprint, firstEv, loadRecord, makeKey, parseResumeKey, renderResume, restOf, resumeCandidates, resumeNote, RESUME_KEEP_DAYS, RESUME_VERSION, saveRecord, shownEvents, slimLine, wanted } from './resume.mjs';
@@ -126,7 +126,7 @@ const opSchemas = [
   },
   {
     type: 'object', additionalProperties: false, required: ['op', 'from', 'to', 'rel'],
-    properties: { op: { const: 'LINK', description: 'Relate two items' }, from: idRef, to: idRef, rel: { type: 'string', enum: RELS }, note: { type: 'string', minLength: 1, maxLength: LIMITS.note }, reason: again.reason, events: again.events },
+    properties: { op: { const: 'LINK', description: 'Relate two items. replaces = from takes the place of to' }, from: idRef, to: idRef, rel: { type: 'string', enum: [...RELS, REPLACES] }, note: { type: 'string', minLength: 1, maxLength: LIMITS.note }, reason: again.reason, events: again.events },
   },
   {
     type: 'object', additionalProperties: false, required: ['op', 'branch'],
@@ -547,6 +547,21 @@ export function renderDiff(d, limit) {
   }).text;
 }
 
+/** ADD 응답의 알림 한 줄의 상한(근사 토큰) */
+export const NOTICE_TOKENS = 60;
+
+/**
+ * 같은 주제의 활성 항목이 남아 있다는 알림. 새 항목이 그것을 대신할 때 바로 쓸 호출을 함께 준다. 모델이 읽는 글이라 영어로 쓴다.
+ * @param {{item: number, old: number, body: string, branch: string}} s
+ */
+export function similarNotice({ item, old, body: oldBody, branch: place }) {
+  const line = (/** @type {string} */ quote) => `Note: #${old} "${quote}" also still holds ${place === MAIN ? 'here' : 'in this branch'}. If #${item} replaces it${place === MAIN ? '' : ' (main keeps it)'}, call context_apply with ops [{"op":"LINK","from":${item},"to":${old},"rel":"replaces"}]. If both hold, do nothing.`;
+  const whole = flat(oldBody);
+  const room = NOTICE_TOKENS - estimateTokens(line('…')) - 1;
+  const cut = tokenPrefix(whole, room);
+  return line(cut === whole ? whole : `${cut}…`);
+}
+
 // ───────────────────────── 도구 ─────────────────────────
 
 /**
@@ -584,7 +599,7 @@ export const TOOLS = [
       },
     },
     run(a, ctx) {
-      const r = ctx.store(a.bank).apply({ ops: a.ops, event: a.event, verify: ctx.config.provenance !== 'off' });
+      const r = ctx.store(a.bank).apply({ ops: a.ops, event: a.event, verify: ctx.config.provenance !== 'off', notice: true });
       const low = ' (출처가 사용자가 친 말로 확인되지 않아 inferred 로 저장)';
       const lines = r.results.map((x) => {
         switch (x.op) {
@@ -592,13 +607,13 @@ export const TOOLS = [
           case 'UPDATE': return `- UPDATE #${x.from} → #${x.item}${x.superseded ? ` (#${x.from} superseded)` : ' (분기 안에서만 대체)'}${x.downgraded ? low : ''}`;
           case 'CONFIRM': return `- CONFIRM #${x.item} → confirmed`;
           case 'REJECT': return x.branch ? `- REJECT 분기 ${x.branch} 폐기 (항목 ${x.rejectedItems.length}개 rejected)` : `- REJECT #${x.item} → rejected`;
-          case 'LINK': return `- LINK #${x.from} -${x.rel}-> #${x.to}`;
+          case 'LINK': return `- LINK #${x.from} -${x.rel}-> #${x.to}${x.rel === REPLACES ? (x.superseded ? ` (#${x.to} superseded)` : ' (분기 안에서만 대체)') : ''}`;
           case 'BRANCH': return `- BRANCH ${x.branch} (base ${x.base})`;
           case 'MERGE': return `- MERGE ${x.branch} → main: ${x.items.map((m) => `#${m.from}→#${m.to}`).join(', ') || '(항목 없음)'}${x.superseded.length ? `; superseded ${x.superseded.map((i) => `#${i}`).join(',')}` : ''}`;
         }
         throw new Error(`알 수 없는 결과 ${JSON.stringify(x)}`);
       });
-      return { data: r, text: [`적용됨 (연산 ${r.results.length}개, 원자적)${r.event ? `, 원문 ev#${r.event} 기록` : ''}`, ...lines].join('\n') };
+      return { data: r, text: [`적용됨 (연산 ${r.results.length}개, 원자적)${r.event ? `, 원문 ev#${r.event} 기록` : ''}`, ...lines, ...(r.similar ? [similarNotice(r.similar)] : [])].join('\n') };
     },
   },
   {
