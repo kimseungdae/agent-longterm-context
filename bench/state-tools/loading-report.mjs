@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Tables for a run of run.mjs --setups eager,search,real: does the model still record when it has to look the tools up first?
 //
-//   node bench/state-tools/loading-report.mjs <dir with runs.jsonl> [--earlier <runs.jsonl of an older run> --earlier-arm E]
+//   node bench/state-tools/loading-report.mjs <dir with runs.jsonl>[,<another dir>] [--arms A0,A1] [--earlier <runs.jsonl of an older run> --earlier-arm E]
 //
+// Other arm names (--arms) are compared with the first of them; the default is eager, search, real or, without those, all arms by name.
 // No model is used. The pass check is the one of run.mjs; the rest is counted from the calls, the bank and the file memory after each run.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ALL_TOOLS, mcnemar, passed, REFERENCE, SCENARIOS } from './check.mjs';
 
-const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { earlier: { type: 'string' }, 'earlier-arm': { type: 'string', default: 'E' } } });
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { arms: { type: 'string' }, earlier: { type: 'string' }, 'earlier-arm': { type: 'string', default: 'E' } } });
 const read = (/** @type {string} */ f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
 const WRITERS = ['context_apply', 'context_log', 'context_probe'];
@@ -23,7 +24,7 @@ const writesTo = (t, where) => (EDITS.includes(t.name) && where.test(String(t.in
 const MEMORY = /<run>[\\/]+memory/i;
 const HANGUL = /[가-힣]/;
 
-const runs = read(path.join(positionals[0], 'runs.jsonl')).map((r) => {
+const runs = positionals[0].split(',').flatMap((d) => read(path.join(d, 'runs.jsonl'))).filter((r) => !opt.arms || opt.arms.split(',').includes(r.arm)).map((r) => {
   const s = SCENARIOS.find((x) => x.id === r.id);
   const need = REFERENCE[r.id]?.at(-1)[0];
   const searches = r.tools.filter((/** @type {any} */ t) => t.name === 'ToolSearch');
@@ -42,27 +43,31 @@ const runs = read(path.join(positionals[0], 'runs.jsonl')).map((r) => {
   };
   return x;
 });
-const setups = ['eager', 'search', 'real'].filter((a) => runs.some((r) => r.arm === a));
+const FIRST_ROUND = ['eager', 'search', 'real'];
+const setups = (opt.arms?.split(',') ?? (runs.some((r) => r.arm === 'eager') ? FIRST_ROUND : [...new Set(runs.map((r) => r.arm))].sort())).filter((a) => runs.some((r) => r.arm === a));
+const BASE = setups[0];
+const defaults = BASE === 'eager' ? ['real'] : setups;
+const situations = (/** @type {string} */ k) => new Set(runs.filter((r) => k === '' || r.kind === k).map((r) => r.id)).size;
 const models = [...new Set(runs.map((r) => r.model))].sort();
 const pct = (/** @type {number} */ x, /** @type {number} */ n) => (n ? `${x}/${n} (${((100 * x) / n).toFixed(1)}%)` : '-');
 const mean = (/** @type {number[]} */ v) => v.reduce((a, x) => a + x, 0) / v.length;
 const median = (/** @type {number[]} */ v) => { const o = [...v].sort((a, b) => a - b); return (o[(o.length - 1) >> 1] + o[o.length >> 1]) / 2; };
-const base = new Map(runs.filter((r) => r.arm === 'eager').map((r) => [r.key, r]));
+const base = new Map(runs.filter((r) => r.arm === BASE).map((r) => [r.key, r]));
 /** @type {[string, (r: any) => boolean][]} */
-const cuts = [['all 76', () => true], ...models.map((m) => /** @type {[string, (r: any) => boolean]} */ ([m, (r) => r.model === m])), ['English', (r) => r.s.lang === 'en'], ['Korean', (r) => r.s.lang === 'ko'], ['round 1', (r) => r.round === 1], ['round 2', (r) => r.round === 2], ['first 60', (r) => !r.s.set], ['new 16', (r) => r.s.set === 2]];
+const cuts = [[`all ${situations('')}`, () => true], ...models.map((m) => /** @type {[string, (r: any) => boolean]} */ ([m, (r) => r.model === m])), ['English', (r) => r.s.lang === 'en'], ['Korean', (r) => r.s.lang === 'ko'], ['round 1', (r) => r.round === 1], ['round 2', (r) => r.round === 2], ['first 60', (r) => !r.s.set], ['new 16', (r) => r.s.set === 2]];
 
 /** pass (or another yes/no) per setup, and the pairs against eager */
 function table(/** @type {string} */ title, /** @type {[string, (r: any) => boolean][]} */ rows, /** @type {(r: any) => boolean} */ yes = (r) => r.pass) {
-  console.log(`\n### ${title}\n\n| | ${setups.join(' | ')} | ${setups.slice(1).map((a) => `${a} − eager | only eager / only ${a} | p`).join(' | ')} |\n|---|${setups.map(() => '---:').join('|')}|${setups.slice(1).map(() => '---:|---:|---:').join('|')}|`);
+  console.log(`\n### ${title}\n\n| | ${setups.join(' | ')} | ${setups.slice(1).map((a) => `${a} − ${BASE} | only ${BASE} / only ${a} | p`).join(' | ')} |\n|---|${setups.map(() => '---:').join('|')}|${setups.slice(1).map(() => '---:|---:|---:').join('|')}|`);
   for (const [label, f] of rows) {
     const of = (/** @type {string} */ a) => runs.filter((r) => r.arm === a && f(r));
-    if (!of('eager').length) continue;
+    if (!of(BASE).length || !setups.every((a) => of(a).length)) continue;
     const rate = (/** @type {string} */ a) => (100 * of(a).filter(yes).length) / of(a).length;
     const pairs = setups.slice(1).map((a) => {
       let b = 0;
       let c = 0;
       for (const r of of(a)) { const e = base.get(r.key); if (!e || !f(e)) continue; if (yes(e) && !yes(r)) b++; if (!yes(e) && yes(r)) c++; }
-      return `${(rate(a) - rate('eager')).toFixed(1)} | ${b} / ${c} | ${mcnemar(b, c).toPrecision(2)}`;
+      return `${(rate(a) - rate(BASE)).toFixed(1)} | ${b} / ${c} | ${mcnemar(b, c).toPrecision(2)}`;
     });
     console.log(`| ${label} | ${setups.map((a) => pct(of(a).filter(yes).length, of(a).length)).join(' | ')} | ${pairs.join(' | ')} |`);
   }
@@ -71,22 +76,22 @@ function table(/** @type {string} */ title, /** @type {[string, (r: any) => bool
 console.log(`${runs.length} runs, Claude Code ${[...new Set(runs.map((r) => r.version))].join(', ')}, ${runs.map((r) => r.finished).sort()[0]} to ${runs.map((r) => r.finished).sort().at(-1)}`);
 table('Pass rate, the check unchanged', cuts);
 const inKind = (/** @type {string} */ k) => cuts.map(([l, f]) => /** @type {[string, (r: any) => boolean]} */ ([l, (r) => r.kind === k && f(r)]));
-table('Situations that must be recorded (58): recorded correctly', inKind('write'));
-table('Situations where nothing is to be recorded (10): nothing written to the bank', inKind('none'), (r) => !r.wrote);
-table('The same 10: no memory tool called at all (the check)', inKind('none'));
-table('Questions about the memory (8): the check', inKind('read'));
+table(`Situations that must be recorded (${situations('write')}): recorded correctly`, inKind('write'));
+table(`Situations where nothing is to be recorded (${situations('none')}): nothing written to the bank`, inKind('none'), (r) => !r.wrote);
+table(`The same ${situations('none')}: no memory tool called at all (the check)`, inKind('none'));
+table(`Questions about the memory (${situations('read')}): the check`, inKind('read'));
 table('By group', [...new Set(SCENARIOS.map((s) => s.group))].map((g) => [g, (/** @type {any} */ r) => r.s.group === g]));
 // split made after the results were seen: "branch" is also a word of git, and in the setup real the model looked for a git repository
 const git = (/** @type {any} */ r) => /branch|merge/.test(r.id);
 const log = (/** @type {any} */ r) => r.s.group === 'log';
-table('After the fact: must be recorded, split by whether the message speaks of a branch', [['speaks of a branch (18)', (r) => r.kind === 'write' && git(r)], ['the others (40)', (r) => r.kind === 'write' && !git(r)], ...models.map((m) => /** @type {[string, (r: any) => boolean]} */ ([`the others, ${m}`, (r) => r.kind === 'write' && !git(r) && r.model === m])), ['the others, English', (r) => r.kind === 'write' && !git(r) && r.s.lang === 'en'], ['the others, Korean', (r) => r.kind === 'write' && !git(r) && r.s.lang === 'ko'], ['the others without raw log lines (38)', (r) => r.kind === 'write' && !git(r) && !log(r)], ['all 76 without the 18', (r) => !git(r)]]);
-{
-  const v = runs.filter((r) => r.arm === 'real' && r.kind === 'write' && !r.pass && !r.searched);
+if (runs.some(git)) table('After the fact: must be recorded, split by whether the message speaks of a branch', [['speaks of a branch (18)', (r) => r.kind === 'write' && git(r)], ['the others (40)', (r) => r.kind === 'write' && !git(r)], ...models.map((m) => /** @type {[string, (r: any) => boolean]} */ ([`the others, ${m}`, (r) => r.kind === 'write' && !git(r) && r.model === m])), ['the others, English', (r) => r.kind === 'write' && !git(r) && r.s.lang === 'en'], ['the others, Korean', (r) => r.kind === 'write' && !git(r) && r.s.lang === 'ko'], ['the others without raw log lines (38)', (r) => r.kind === 'write' && !git(r) && !log(r)], ['all 76 without the 18', (r) => !git(r)]]);
+for (const arm of defaults) {
+  const v = runs.filter((r) => r.arm === arm && r.kind === 'write' && !r.pass && !r.searched);
   const line = (/** @type {any[]} */ w) => `${w.length}: file memory ${w.filter((r) => r.fileTried).length}, another file only ${w.filter((r) => !r.fileTried && r.projectTried).length}, git or shell or file search only ${w.filter((r) => !r.fileTried && !r.projectTried && r.tools.length).length}, no tool at all ${w.filter((r) => !r.tools.length).length}`;
-  console.log(`\nReal, failed without ToolSearch. Speaks of a branch: ${line(v.filter(git))}. The others: ${line(v.filter((r) => !git(r)))}`);
+  console.log(`\n${arm === 'real' ? 'Real' : arm}, failed without ToolSearch. Speaks of a branch: ${line(v.filter(git))}. The others: ${line(v.filter((r) => !git(r)))}`);
 }
 const mixed = new Set(runs.filter((r) => r.otherLanguage).map((r) => r.key));
-table('Without the pairs where an English situation got a Korean item in any setup', [['all 76', (r) => !mixed.has(r.key)], ['must be recorded', (r) => r.kind === 'write' && !mixed.has(r.key)]]);
+table('Without the pairs where an English situation got a Korean item in any setup', [[`all ${situations('')}`, (r) => !mixed.has(r.key)], ['must be recorded', (r) => r.kind === 'write' && !mixed.has(r.key)]]);
 console.log(`\nEnglish situations with a Korean item: ${setups.map((a) => { const v = runs.filter((r) => r.arm === a && r.otherLanguage); return `${a} ${v.length} (failed ${v.filter((r) => !r.pass).length})`; }).join(', ')}`);
 
 const STAGES = /** @type {[string, (r: any) => boolean][]} */ ([
@@ -105,7 +110,10 @@ for (const [label, f] of /** @type {[string, (r: any) => boolean][]} */ ([['all'
 }
 
 console.log('\n### File memory and other files (all runs)\n\n| | runs | file memory written | written or tried | of these also in the bank | another file written or tried |\n|---|---:|---:|---:|---:|---:|');
-for (const k of ['write', 'read', 'none']) for (const m of models) { const v = runs.filter((r) => r.arm === 'real' && r.kind === k && r.model === m); if (v.length) console.log(`| real, ${k}, ${m} | ${v.length} | ${v.filter((r) => r.fileSaved).length} | ${v.filter((r) => r.fileTried).length} | ${v.filter((r) => r.fileTried && r.wrote).length} | ${v.filter((r) => r.projectTried).length} |`); }
+for (const arm of defaults) for (const k of ['write', 'read', 'none']) for (const m of models) { const v = runs.filter((r) => r.arm === arm && r.kind === k && r.model === m); if (v.length) console.log(`| ${arm}, ${k}, ${m} | ${v.length} | ${v.filter((r) => r.fileSaved).length} | ${v.filter((r) => r.fileTried).length} | ${v.filter((r) => r.fileTried && r.wrote).length} | ${v.filter((r) => r.projectTried).length} |`); }
+
+console.log(`\n### What the hook attached to the message\n\n| | runs | memory | reminder | nothing | recording sentence |\n|---|---:|---:|---:|---:|---:|`);
+for (const a of setups) { const v = runs.filter((r) => r.arm === a && typeof r.hook === 'string'); if (v.length) console.log(`| ${a} | ${v.length} | ${v.filter((r) => r.hook && !r.hook.includes('<memory reminder>') && /<\//.test(r.hook)).length} | ${v.filter((r) => r.hook.includes('<memory reminder>')).length} | ${v.filter((r) => !r.hook).length} | ${v.filter((r) => /context_apply/.test(r.hook)).length} |`); }
 
 console.log('\n### Cost per run\n\n| | setup | input tokens, mean | median | first turn, mean | turns | output tokens | ToolSearch called | memory tool called without it |\n|---|---|---:|---:|---:|---:|---:|---:|---:|');
 for (const [label, f] of cuts.slice(0, 5)) for (const a of setups) { const v = runs.filter((r) => r.arm === a && f(r)); console.log(`| ${label} | ${a} | ${Math.round(mean(v.map((r) => r.input)))} | ${Math.round(median(v.map((r) => r.input)))} | ${Math.round(mean(v.map((r) => r.first_input)))} | ${mean(v.map((r) => r.turns)).toFixed(2)} | ${Math.round(mean(v.map((r) => r.output)))} | ${v.filter((r) => r.searched).length} | ${a === 'eager' ? '-' : v.filter((r) => r.direct).length} |`); }

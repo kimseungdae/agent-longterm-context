@@ -26,3 +26,11 @@ node bench/state-tools/run.mjs --arms A0=<checkout>@real,A1=<checkout>@real+skil
 Three arms on the same 58 situations: v0.9.11, candidate X, and X without its two hook texts. Setup: the one of A0 to A3 with the lowest share of correct recordings in stage 1. The wording is changed and measured again at most twice.
 
 Aim: at least **90%** of the situations that must be recorded pass, and **no** run records in the 10 that must not. If X misses the aim, one more arm sends `context_apply` and `context_state` from the start (`alwaysLoad`).
+
+### Added after stage 1, before the first run of stage 2
+
+Stage 1 ([report](stage1/report.md)): recorded correctly A0 59/80, A1 57/80, A2 55/80, A3 61/80. Stage 2 therefore uses **A2** (no skill, later message), although no difference between the four is significant.
+
+- Arms: `V` = v0.9.11 measured again at the same time, `X` = all three texts, `XN` = X with the hook of v0.9.11 (server instructions only).
+- In A2 the counted message is the second one, so the new line of the first message is only in the conversation, not in the counted message. The final candidate is therefore also run once in setup A0 (116 runs, arm `X0`) and compared with A0 of stage 1. This is not used to choose the wording.
+- The four runs per arm of `en-log` and `ko-log` failed in all arms of stage 1: the models store the line with `context_apply` instead of `context_log`. The check stays as it is.
