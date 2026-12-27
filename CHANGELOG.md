@@ -2,7 +2,7 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
-## [0.9.12] — 2026-12-24
+## [0.9.12] — 2026-12-28
 
 ### Recording under Claude Code's default settings
 
