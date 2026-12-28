@@ -253,7 +253,6 @@ function compactStateHeader(st, n, room) {
   return candidates.find((h) => estimateTokens(h.join('\n')) <= room) ?? candidates[candidates.length - 1];
 }
 
-/** @param {ReturnType<Store['recall']>} r @param {'items'|'history'|'raw'} depth @param {number} limit @param {Store} store @param {{ledger?: 'session'|'hits'|'focus', compact?: boolean}} [opts] */
 /** 틀 줄을 접는 역할: 중계 머리말·세션 안내(사용자)와 압축 요약의 고정 문구(노트) */
 const FOLD_ROLES = new Set(['user', 'note']);
 
@@ -299,6 +298,33 @@ export function foldSessions(sessions, terms, store) {
   return out;
 }
 
+/** 제목 줄에 질문과 검색어를 모두 적는 상한. 넘으면 앞부분과 개수만 적는다(붙여 넣은 글이 예산과 글자 상한을 차지하지 않게) */
+const TITLE_QUERY_CHARS = 360;
+const TITLE_TERMS = 24;
+
+/**
+ * 회상 글의 제목 줄. 긴 것부터 짧은 것까지 후보를 돌려준다. 첫 후보가 평소에 쓰는 줄이다.
+ * @param {ReturnType<Store['recall']>} r @returns {string[]}
+ */
+function recallTitles(r) {
+  const range = `${r.since ? `, since ${r.since}` : ''}${r.until ? `, until ${r.until}` : ''}`;
+  // 글자(코드포인트) 단위로 잘라 이모지가 반으로 나뉘지 않게 한다
+  const cut = (/** @type {string} */ s, /** @type {number} */ n) => {
+    const head = [...s.slice(0, 2 * n + 2)];
+    return head.length > n ? `${head.slice(0, n).join('')}…` : s;
+  };
+  const line = (/** @type {number} */ chars, /** @type {number} */ count) => {
+    const shown = r.terms.slice(0, count).map((t) => cut(t, 24));
+    const more = r.terms.length - shown.length;
+    const query = cut(r.query, chars);
+    return `# 회상: ${JSON.stringify(query)}${query === r.query ? '' : ` (전체 ${r.query.length}자)`} (bank=${r.bank}, 검색어 ${shown.join(' ')}${more > 0 ? ` 외 ${more}개` : ''}${range})`;
+  };
+  const long = r.query.length > TITLE_QUERY_CHARS || r.terms.length > TITLE_TERMS;
+  const full = `# 회상: ${JSON.stringify(r.query)} (bank=${r.bank}, 검색어 ${r.terms.join(' ')}${range})`;
+  return [long ? line(120, 8) : full, line(20, 2), '# 회상:'];
+}
+
+/** @param {ReturnType<Store['recall']>} r @param {'items'|'history'|'raw'} depth @param {number} limit @param {Store} store @param {{ledger?: 'session'|'hits'|'focus', compact?: boolean, hook?: boolean}} [opts] */
 export function renderRecall(r, depth, limit, store, opts = {}) {
   return recallView(r, depth, limit, store, opts).text;
 }
@@ -306,9 +332,10 @@ export function renderRecall(r, depth, limit, store, opts = {}) {
 /**
  * 회상 글과 진단값(#9). 진단값은 글에 넣지 않는다(모델이 보는 토큰은 그대로). 평가 하니스·런타임이 "한 번으로 충분했나"를 판단하는 데 쓴다.
  * compact: 원장 'focus' 의 에이전트 발췌를 좁힌다(글자 상한이 있는 훅 출력용, packFocus).
- * @param {ReturnType<Store['recall']>} r @param {'items'|'history'|'raw'} depth @param {number} limit @param {Store} store @param {{ledger?: 'session'|'hits'|'focus', compact?: boolean}} [opts]
+ * hook: 예산이 작아 제목 줄조차 안 들어가도 오류를 내지 않는다. 들어갈 때까지 제목 줄을 줄인다(훅이 오류로 끝나면 기록 안내까지 사라진다).
+ * @param {ReturnType<Store['recall']>} r @param {'items'|'history'|'raw'} depth @param {number} limit @param {Store} store @param {{ledger?: 'session'|'hits'|'focus', compact?: boolean, hook?: boolean}} [opts]
  */
-export function recallView(r, depth, limit, store, { ledger = 'session', compact = false } = {}) {
+export function recallView(r, depth, limit, store, { ledger = 'session', compact = false, hook = false } = {}) {
   const view = (/** @type {string} */ text, /** @type {{shown: number, omitted: number}|null} */ packed) => ({
     text,
     diagnostics: {
@@ -324,7 +351,8 @@ export function recallView(r, depth, limit, store, { ledger = 'session', compact
       budget: limit,
     },
   });
-  const header = [`# 회상: ${JSON.stringify(r.query)} (bank=${r.bank}, 검색어 ${r.terms.join(' ')}${r.since ? `, since ${r.since}` : ''}${r.until ? `, until ${r.until}` : ''})`];
+  const titles = recallTitles(r);
+  const header = [titles[0]];
   const found = r.items.length + r.probes.length + r.events.length;
   if (found === 0) header.push('', '(일치 없음. 다른 낱말로 다시 찾거나, 끝내 못 찾으면 context_probe 로 질문을 남길 것)');
   const skipNote = depth === 'raw' && r.skipped > 0 ? `이미 본 세션 ${r.skipped}개는 뺐다(skip_sessions).` : null;
@@ -371,11 +399,16 @@ export function recallView(r, depth, limit, store, { ledger = 'session', compact
     { title: '## 세션 작업 흔적 (수정 파일·명령·에러)', lines: artifactLines, share: 1 },
   ];
   const footerHint = 'budget 을 늘리거나 질의를 좁힐 것';
-  if (depth !== 'raw' || r.sessions.length === 0) return view(compose({ header, budget: limit, footerHint, sections }).text, null);
+  const state = (/** @type {number} */ budget) => {
+    // 마지막 후보('# 회상:')는 최소 예산(MIN_BUDGET)에도 들어간다
+    const title = hook ? titles.find((t) => estimateTokens(t) <= budget - FOOTER_RESERVE) ?? titles.at(-1) : titles[0];
+    return compose({ header: [/** @type {string} */ (title), ...header.slice(1)], budget, footerHint, sections });
+  };
+  if (depth !== 'raw' || r.sessions.length === 0) return view(state(limit).text, null);
 
   // 원문은 세션 원장으로: 상태 쪽이 쓰고 남은 예산을 모두 준다(상태 쪽은 많아도 절반까지).
   const hasState = sections.some((x) => x.lines.length > 0);
-  const head = hasState ? compose({ header, budget: Math.max(MIN_BUDGET, Math.floor(limit / 2)), footerHint, sections }) : { text: header.join('\n'), usedTokens: estimateTokens(header.join('\n')) };
+  const head = hasState ? state(Math.max(MIN_BUDGET, Math.floor(limit / 2))) : { text: header.join('\n'), usedTokens: estimateTokens(header.join('\n')) };
   const title = '## 원문 (세션별·날짜순. ▶ = 검색에 걸린 발화. 사용자 발화는 원문 그대로, 그 밖은 전체 상위권의 사용자 외 최상위 발화 하나(상한 적용)와 짧은 답은 전문, 긴 노트는 짧은 일치 구간. 펼치기: context_read)';
   const focusTitle = '## 원문 (세션별·날짜순. ▶ = 검색에 걸린 발화. 긴 원문은 걸린 대목만, 사용자 적중 뒤 에이전트 답을 함께. 도구 줄은 없음. 펼치기: context_read)';
   const prefix = [head.text, '', ledger === 'focus' ? focusTitle : title].join('\n');
@@ -881,7 +914,7 @@ export function rebuildLedger(store, rec) {
         sessions: rec.raw ? r.sessions.map((g) => ({ ...g, hits: g.hits.filter(fresh) })).filter((g) => g.hits.length > 0) : [],
       };
     }
-    return { text: recallView(view, /** @type {any} */ (rec.depth ?? 'raw'), rec.budget, store, { ledger: rec.ledger }).text, terms: r.searchTerms ?? r.terms };
+    return { text: recallView(view, /** @type {any} */ (rec.depth ?? 'raw'), rec.budget, store, { ledger: rec.ledger, hook: rec.mode !== 'tool' }).text, terms: r.searchTerms ?? r.terms };
   } finally {
     store.now = prevNow;
     store.freezeTemplates(false);

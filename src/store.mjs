@@ -23,6 +23,7 @@ import { AlcError } from './errors.mjs';
 import { isBuiltInMachinePrompt, isMachinePrompt } from './machine-prompts.mjs';
 import { normalizeProjectKey, ticketFromPrompt } from './project.mjs';
 import { bankFile, validateName } from './paths.mjs';
+import { focusQuery } from './focus.mjs';
 import { countMatches, expandAliasQuery, expandIndexText, ftsPhrase, hasHangul, koBigrams, koPhrase, likePattern, passageTerms, rankTerms, rrf, usesTrigram } from './search.mjs';
 import { chunkText, passageHash, passageLiterals, withoutPassageLiterals } from './passages.mjs';
 import { expandKoreanTerms, synonymQuery } from './lexicon.mjs';
@@ -1773,7 +1774,10 @@ export class Store {
     const project = normalizeProjectKey(rawProject);
     // 질문 문장을 그대로 넣어도 된다: 불용어를 빼고 낱말 수 제한 없이 찾는다
     // 긴 붙여넣기(수천 자)는 검색어가 수백 개가 되고 검색어마다 후보를 다시 훑어 회상이 수십~수백 초 걸린다(훅 시간 초과).
-    // 앞쪽 MAX_SEARCH_TERMS 개만 쓴다.
+    // 그래서 MAX_SEARCH_TERMS 개만 쓴다. 넘으면 항목·순위·원문 검색과 별칭이 모두 같은 글(focusQuery)로 찾고, 결과에 searchQuery 로 남긴다. asked 는 받은 질문이다.
+    const asked = query;
+    if (typeof query === 'string') query = this.#focus(query);
+    if (Array.isArray(queries)) queries = queries.map((q) => (typeof q === 'string' ? this.#focus(q) : q));
     const own = rankTerms(query).slice(0, MAX_SEARCH_TERMS);
     const pOwn = passageTerms(query).slice(0, MAX_SEARCH_TERMS);
     if (own.length === 0 && pOwn.length === 0) throw new AlcError('INVALID_INPUT', `query ${JSON.stringify(query)} 에 검색할 낱말이 없음 (불용어·문장부호만 있음)`);
@@ -1976,7 +1980,26 @@ export class Store {
       })()
       : found;
     const events = passages ? [...new Map(scopedFound.map((e) => [e.id, e])).values()] : scopedFound;
-    return { bank: this.bank, query, queries, terms, since: s, until: u, items: itemRows, probes, artifacts, events: events.slice(0, limit), sessions, skipped, signal, searchTerms, termWeights };
+    return { bank: this.bank, query: asked, ...(query !== asked && { searchQuery: query }), queries, terms, since: s, until: u, items: itemRows, probes, artifacts, events: events.slice(0, limit), sessions, skipped, signal, searchTerms, termWeights };
+  }
+
+  /** 검색어가 상한을 넘는 질문에서 검색에 쓸 글을 고른다(focus.mjs). 넘지 않으면 그대로다 @param {string} query */
+  #focus(query) {
+    // 낱말이 든 기록 수. limit 까지만 센다(흔한 낱말을 끝까지 세지 않는다)
+    const count = (/** @type {string} */ word, /** @type {number} */ limit) => {
+      const match = hasHangul(word) ? koPhrase(word) : ftsPhrase(word);
+      if (match === null) return 0;
+      const tables = hasHangul(word) ? ['pass_ko', 'items_ko'] : ['events_words', 'items_words', 'session_artifacts_fts'];
+      return tables.reduce((n, t) => (n >= limit ? n : n + /** @type {any} */ (this.db.prepare(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${t} WHERE ${t} MATCH ? LIMIT ${limit})`).get(match)).n), 0);
+    };
+    /** 드문 이름: 기록의 1%(작은 뱅크는 10건)까지에만 나온다 */
+    let common = 0;
+    const rare = (/** @type {string} */ word) => {
+      common ||= Math.max(10, Math.ceil(/** @type {any} */ (this.db.prepare('SELECT MAX(id) AS n FROM events').get()).n / 100)) + 1;
+      const n = count(word, common);
+      return n > 0 && n < common;
+    };
+    return focusQuery(query, { max: MAX_SEARCH_TERMS, known: (word) => count(word, 1) > 0, rare });
   }
 
   /**
