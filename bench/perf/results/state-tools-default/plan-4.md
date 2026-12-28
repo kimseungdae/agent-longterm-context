@@ -1,6 +1,8 @@
 # Confirmation test: the recording line of later messages. Plan
 
-Status: **not started, and not to be started as it stands: there is no F.** None of the wordings met the rule written before the last comparison ([plan-4-dev.md](plan-4-dev.md)): the best one, W2, recorded instructions for one task
+**This plan was never run.** The code of the wordings was taken back in cc573ea; v0.9.12 keeps its sentence, and set 6 is unused.
+
+Status: **not to be started as it stands: there is no F.** None of the wordings met the rule written before the last comparison ([plan-4-dev.md](plan-4-dev.md)): the best one, W2, recorded instructions for one task
 in 6 of 40 runs, v0.9.12 in 1 of 40 ([results-4-dev.md](results-4-dev.md)). The design is kept for a later candidate. It is not started before the plan, with F filled in, was reviewed. Background: [results-3.md](results-3.md).
 
 - **V** = tag v0.9.12. **F** = open. Its commit and its wording are written here before the first run.
