@@ -23,6 +23,9 @@ export function stored(c) {
   return c.name === 'context_apply' && /^적용됨 /.test(c.result ?? '');
 }
 
+/** The model loaded the definition of context_apply. Until then two versions with the same hook output do not differ. @param {any} r */
+const loaded = (r) => r.tools.some((/** @type {any} */ t) => t.name === 'ToolSearch' && /context_apply/.test(JSON.stringify(t.input)));
+
 /** Arm a against arm b over the same situations; one situation is one unit, its rounds are summed. @param {any[]} runs @param {string} a @param {string} b @param {(r: any) => boolean} which @param {(r: any) => boolean} yes */
 export function compare(runs, a, b, which, yes) {
   /** @type {Map<string, number[]>} */
@@ -198,6 +201,8 @@ function main() {
       for (const round of [...new Set(runs.filter((r) => r.part === part).map((r) => r.round))].sort()) row(`recorded, round ${round}`, share((r) => r.round === round));
       for (const lang of ['en', 'ko']) row(`recorded, ${lang}`, share((r) => MESSAGES.get(r.id).lang === lang));
       if ([...MESSAGES.values()].some((m) => m.part === part && m.arguable)) row('recorded, without the arguable ones', share((r) => !MESSAGES.get(r.id).arguable));
+      row('loaded the definition', (x) => x.filter(loaded).length);
+      row('stored something, of those that loaded the definition', (x) => `${x.filter((r) => loaded(r) && r.wrote).length}/${x.filter(loaded).length}`);
       row('ops left out by holds_for', (x) => ops(x).filter((o) => o?.holds_for === 'this_request_only').length);
       row('ADD and UPDATE without holds_for', (x) => ops(x).filter((o) => /^(ADD|UPDATE)$/.test(o?.op) && !o.holds_for).length);
       row('saved something as confirmed', (x) => x.filter((r) => r.confirmed).length);
@@ -206,6 +211,8 @@ function main() {
       row('input tokens', (x) => (x.length ? Math.round(x.reduce((a, r) => a + r.input, 0) / x.length) : '-'));
     }
   }
+  console.log('\nLeft out by holds_for');
+  for (const r of [...shown.map(([, runs]) => runs), ...others].flat()) for (const c of r.calls) for (const o of c.input?.ops ?? []) if (o?.holds_for === 'this_request_only') console.log(`- ${r.arm} ${r.model} round ${r.round} ${r.id} (${r.part}${c.error ? ', refused call' : ''}): ${JSON.stringify(MESSAGES.get(r.id)?.say ?? '')} → ${JSON.stringify(o.body ?? o.subject ?? '')}`);
   const every = [...shown.map(([, runs]) => runs), ...others].flat();
   console.log(`\nClaude Code ${[...new Set(every.map((r) => r.version))].join(', ')}; ${every.length} runs, ${every.map((r) => r.finished).sort()[0]} to ${every.map((r) => r.finished).sort().at(-1)}`);
 }
