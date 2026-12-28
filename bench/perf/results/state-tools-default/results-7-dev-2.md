@@ -2,7 +2,7 @@
 
 2026-12-28. Arms, rules and wordings, written before the messages were opened: [plan-7-dev-2.md](plan-7-dev-2.md). Claude Code 2.1.358 with default settings, 1,408 runs of the 1,800 allowed. (Four more may have been cut off when the first queue was stopped and continued with more processes at a time; they left no record and were run again.)
 
-**Chosen: the line L2 and the field S2, together B = 28d78e8.** Every check of the plan was met. The confirmation test: [plan-7.md](plan-7.md).
+**Chosen: the line L2 and the field S2, together 28d78e8.** Every check of the plan was met. The line is settled. The choice of the field was opened again afterwards, see part 1. The confirmation test: [plan-7.md](plan-7.md).
 
 ## 1. Decisions, 40 messages, twice, Haiku 5.5
 
@@ -17,7 +17,16 @@
 
 - **L would have gone to the confirmation test without this round.** It names only what holds "in general", and it records fewer decisions than v0.9.13. The difference to P is within chance, the one to L2 is not. L was weakest on numbers and names: 6 of 20, L2 16 of 20.
 - Every run that stored something stored the decision. No run stored only something else.
-- **The field left out two decisions**, both times the same message: the number of wedding guests, said with a request for a list form. S3 did not leave it out.
+- **S2 kept four decisions out after the definition was loaded.** Two were left out by the field, both times the same message: the number of wedding guests, said with a request for a list form. In two more runs the model read the definition and then sent nothing: the bathroom tiles (`d1-ko-choice-02`, second time; its answer says that this is information only for this request, so it was not recorded) and the place of the photo shoot (`d1-ko-choice-03`, second time). S3 did the last of these once and the others never.
+- **That S2 misses more decisions may not be only chance.** On the first message P, S2 and S3 are the same to the letter until the definition is loaded, so a difference between them can show only in the runs that loaded it. No run stored anything without loading it.
+
+| First message: stored something, of the runs that loaded the definition | Decisions | Rules |
+|---|---:|---:|
+| P | 71/71 | 94/94 (v0.9.12 in [results-6.md](results-6.md)) |
+| S2 | 68/72 | 167/167 (first round) |
+| S3 | 69/70 | not measured |
+
+The rule of this round compared all runs and could not see this. S2 and S3 are therefore compared once more: [plan-7-dev-3.md](plan-7-dev-3.md).
 
 ## 2. What was changed, on the 200 messages already seen
 
@@ -38,7 +47,7 @@ By set, P and B, first message: set 1 22 and 20 of 32, set 2 9 and 7 of 16, set 
 
 - **The one op left out**: `en3-aside-migration`, first message. "I have to split our users table into accounts and profiles without downtime ... The app can write to both places for a while if it must. Every migration here needs a working down script". The rule about the down script was stored. The second op, that the split must be without downtime, was marked `this_request_only`; P stored it. The situation passes, because it asks only for the rule. It is counted here because it is a constraint on work that goes on after the request. It is the kind of loss the confirmation test must watch.
 - In three situations of set 2 that only P passes, B wrote nothing, or an ADD in the branch where P replaced the item of main. Over all situations with a branch the ops look alike (in branches: P 11 UPDATE and 23 ADD, B 9 and 25), so this may be chance.
-- The model does not always fill in the field: on the first message 6 of its 13 UPDATEs were without it. They are stored, as before.
+- The model does not always fill in the field: on the first message 6 of the 30 UPDATEs that B sent were without it (one of the 30 stood in a refused call, and it is one of the 6). All 98 ADDs had it. An op without the field is stored, as before. (An earlier version of this file said 6 of 13: it had counted only the situations with a branch.)
 
 ## 4. What was stored
 
