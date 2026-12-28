@@ -7,6 +7,7 @@
 // Every run starts from the bank run.mjs makes for its situation (seed, then the user's words as the hook logs them). The old code gets all
 // calls as recorded. The new code gets them too, with one difference: when it accepts a call the old code refused, the calls up to the one the
 // model sent again (the next context_apply the old code accepted) are left out, because the model would not have sent them.
+// A call can name a bank. It is run the way the MCP server runs it, and the other banks a call made are compared too.
 // A chats.jsonl next to the records holds an earlier chat of the same session (one per arm, model and language): its user messages are in the bank too.
 //   control   the old code must refuse the same calls and end with the same bank as the record says; other runs are counted, not used
 //   resent    is the bank after the first call on the new code the bank after the second call on the old code? sources included
@@ -82,12 +83,13 @@ function bank(s, asked, { tools, Store }) {
   // a call can name another bank: it gets its own, empty one
   const stores = new Map([[BANK, store]]);
   const open = (/** @type {string} */ name = BANK) => stores.get(name) ?? /** @type {any} */ (stores.set(name, new Store({ file: ':memory:', bank: name, now: () => at })).get(name));
-  const ctx = { ...tools.createContext({ home: work, defaultBank: BANK }), store: open };
+  const ctx = { ...tools.createContext({ home: work, defaultBank: BANK }), store: open, hasBank: (/** @type {string} */ name) => stores.has(name) };
+  const run = tools.runServerTool ?? tools.runTool; // older versions: the server called runTool
   return {
     call(c) {
-      try { return { text: tools.runTool(c.name, c.input, ctx).text }; } catch (e) { return { error: `${/** @type {any} */ (e).code}: ${/** @type {any} */ (e).message}` }; }
+      try { return { text: run(c.name, c.input, ctx).text }; } catch (e) { return { error: `${/** @type {any} */ (e).code}: ${/** @type {any} */ (e).message}` }; }
     },
-    dump: () => dump(store.db),
+    dump: () => ({ ...dump(store.db), others: [...stores].filter(([name]) => name !== BANK).map(([name, x]) => [name, dump(x.db)]) }),
     close: () => { for (const x of stores.values()) x.close(); },
   };
 }
@@ -105,6 +107,7 @@ function differences(/** @type {any} */ a, /** @type {any} */ b) {
   for (const f of ['branches', 'links', 'probes', 'targets']) if (!isDeepStrictEqual(x[f], y[f])) out.push(f);
   if (!isDeepStrictEqual(a.projects, b.projects)) out.push('project');
   if (!isDeepStrictEqual(a.sources, b.sources)) out.push('sources');
+  if (!isDeepStrictEqual(a.others, b.others)) out.push('other banks');
   return out;
 }
 

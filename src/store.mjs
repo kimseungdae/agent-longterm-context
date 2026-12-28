@@ -473,6 +473,11 @@ export class Store {
     return true;
   }
 
+  /** 기록이 하나도 없는가. 항목과 분기는 연산(ops)으로만 생긴다 */
+  isEmpty() {
+    return this.db.prepare('SELECT EXISTS (SELECT 1 FROM events) OR EXISTS (SELECT 1 FROM ops) OR EXISTS (SELECT 1 FROM probes) AS used').get()?.used === 0;
+  }
+
   close() {
     this.db.close();
   }
