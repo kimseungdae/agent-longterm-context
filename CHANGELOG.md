@@ -2,9 +2,21 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
-## [0.9.13] — 날짜 미정
+## [0.9.13] — 2026-12-28
 
-<!-- wording: part 2 -->
+### Known issue, still open
+
+**On the first message of a session, the model can record an instruction meant only for the task at hand as a lasting rule.** v0.9.12 has this too, and the recording texts do not change in this version. Measured on 2026-12-28 with 120 new messages, each run twice as a first and twice as a later message (Haiku 5.5, Claude Code's default settings, [results](bench/perf/results/state-tools-default/results-6.md)):
+
+| Recorded, with the texts of v0.9.12 | First message | Later message |
+|---|---:|---:|
+| Instruction for one task only (144 runs each) | **18 (12.5%)** | 1 |
+| Rule said in passing (96 runs each) | 94 | 54 |
+
+- 15 of the 18 were stored as confirmed. Because this version accepts small input mistakes, all 18 are confirmed when the same calls are replayed on it. So are 94 instead of 92 of the rules on first messages, and 54 instead of 50 on later ones. Confirmed items are attached at the start of later sessions.
+- On an earlier set of 40 messages, used while developing, Sonnet 5.5 recorded such an instruction in 1 of 40 first messages and in none of 40 later ones.
+- A wrong item can be taken out of the state with `REJECT` in `context_apply`. `recall.reminder: false` or `--no-reminder` turns off the recording line, and the reminder to search with it.
+- The messages were written for the test, so these are not rates of real conversations.
 
 ### Long prompts with pasted text
 
@@ -55,6 +67,14 @@ Unfavourable results:
 - **8 private records of requests meant for one task only are now confirmed too**, some of them worded more broadly than the request, so they can be attached in later sessions. In v0.9.12 they had stayed inferred only because of the mistake in `events`. The check looks at whether the quote is the user's, not at how far the request reaches.
 - A guessed message number is not removed, so an unrelated message can stand in an item's sources next to the quote.
 - What the model would have done after an accepted call is not known, and most situations were made up, so these are not rates of real use.
+
+### Tried and left out
+
+- **New recording texts** that tell the model to leave out instructions for the current request, and that repeat the recording line at the end of every later prompt. On the same messages, one-task instructions recorded on the first message fell from 18 to 2 of 144 (p < 0.001), and rules recorded on later messages rose from 54 to 80 of 96 (p < 0.001). But rules recorded on the first message fell from 94 to 85 of 96 (p 0.031), and a loss of more than 4 had been fixed beforehand as too many, so the texts were taken out ([plan](bench/perf/results/state-tools-default/plan-6.md), [results](bench/perf/results/state-tools-default/results-6.md)). The second stage of the test (Sonnet 5.5, later messages with memory attached) was not run.
+
+### Corrected
+
+- The README said that with v0.9.12 the model "recorded nothing where it should not". That holds for the 96 runs of that test, in which every one-time instruction said outright that it was for this time only. It does not hold in general; see the known issue above.
 
 ### Fixed
 
