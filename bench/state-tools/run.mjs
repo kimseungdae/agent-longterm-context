@@ -250,7 +250,7 @@ async function paid() {
   const chats = new Map();
   const one = async (/** @type {any} */ { round, model, s, arm }, /** @type {string[]|null} */ exchanges = null) => {
     const chatArm = opt['share-chat'] ? arms[0] : arm;
-    const chatKey = [chatArm.name, model, s.lang].join('|');
+    const chatKey = [chatArm.name, model, s.lang, round].join('|');
     if (arm.long && !exchanges && !chats.has(chatKey)) chats.set(chatKey, one({ round, model, s: { id: 'chat', lang: s.lang, group: 'none', say: '' }, arm: chatArm }, [FIRST_MESSAGE[/** @type {'en'} */ (s.lang)].ask, ...ORDINARY[s.lang]]));
     const chat = arm.long && !exchanges ? await chats.get(chatKey) : null;
     const fork = chat ? randomUUID() : '';
