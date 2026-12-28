@@ -1,0 +1,842 @@
+[
+ {
+  "id": "h2-ko-form-01",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "옆 팀 동료 결혼 축하 카드에 쓸 문구 두 개만 뽑아 줘. 하나는 점잖게, 하나는 웃기게. 각각 스무 자를 안 넘게 부탁해."
+ },
+ {
+  "id": "h2-ko-form-02",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "아래 커밋들 묶어서 이번 배포 요약 써 줘. 표나 목록 말고 문단 하나로.\n- 장바구니 수량 버튼 겹침 수정\n- 상품 이미지 확대 추가\n- 주소 검색 느린 문제 개선"
+ },
+ {
+  "id": "h2-ko-form-03",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "어제 간 방탈출 후기 대신 써 줄래? 별 네 개짜리 느낌으로 세 문장, 이모티콘은 딱 하나만. 마지막 방 장치가 멋졌고 힌트가 좀 불친절했어."
+ },
+ {
+  "id": "h2-ko-form-04",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "광합성을 초등학생한테 말하듯이 설명해 줘. 열 줄 안으로 하고 비유는 빵집으로 들어 줘. 오늘 저녁에 조카 숙제 봐주면서 그대로 읽어 줄 거야."
+ },
+ {
+  "id": "h2-ko-form-05",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "중고로 내놓을 책장 판매 글 써 줘. 이번에는 한국어랑 영어 둘 다, 각각 네 줄씩."
+ },
+ {
+  "id": "h2-ko-form-06",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "이 매크로가 뭐 하는 건지 한 문장으로만.\nRange(\"B2:B40\").Value = Range(\"C2:C40\").Value\nRange(\"C2:C40\").ClearContents"
+ },
+ {
+  "id": "h2-ko-omit-01",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "다음 주에 퇴사하시는 팀장님 롤링페이퍼에 쓸 인사말 부탁해. 옮겨 가는 회사 얘기는 빼고, 작년에 같이 밤새운 전시회 얘기를 살짝 넣어 줘."
+ },
+ {
+  "id": "h2-ko-omit-02",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "냉장고에 돼지고기, 양배추, 두부, 버섯 있어. 오늘 저녁 메뉴 하나만 골라 줘. 양배추는 내일 쓸 거니까 빼고."
+ },
+ {
+  "id": "h2-ko-omit-03",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "다음 달 제주 2박 3일 일정 짜 줘. 이 일정에 우도랑 한라산은 넣지 마. 첫날은 오후 세 시에 도착해."
+ },
+ {
+  "id": "h2-ko-omit-04",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "모레 조별 발표 대본 만들어 줘. 주제는 실크로드, 4분 분량이야. 몽골 제국 부분은 다른 조원이 맡았으니까 넣지 말고."
+ },
+ {
+  "id": "h2-ko-omit-05",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "이 응답 예시를 문서에 붙일 수 있게 들여쓰기해 줘. debug랑 traceId는 빼고.\n{\"id\":31,\"name\":\"텀블러\",\"stock\":4,\"debug\":{\"ms\":12},\"traceId\":\"ab12\"}"
+ },
+ {
+  "id": "h2-ko-omit-06",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "3분기 실적 공유 메일 초안 써 줘. 반품 건은 아직 숫자가 안 맞으니까 언급하지 말고 신규 계약 41건 얘기만 해 줘."
+ },
+ {
+  "id": "h2-ko-omit-07",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "우쿨렐레 동호회 연말 발표회 곡 후보를 열 곡 뽑아 줘. 캐럴은 빼 줘, 그건 다른 조가 하기로 했대."
+ },
+ {
+  "id": "h2-ko-omit-08",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "베란다 창고 정리하는 순서 좀 짜 줘. 캠핑 상자는 목록에 안 넣어도 돼. 주말에 동생이 와서 가져가거든."
+ },
+ {
+  "id": "h2-ko-omit-09",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "지난주 장애 기록을 시간순 표로 만들어 줘. 새벽 두 시 이전 건 상관없으니까 넣지 마.\n01:40 정기 점검 끝\n02:10 응답 지연 시작\n02:25 재시작\n02:31 정상"
+ },
+ {
+  "id": "h2-ko-untouched-01",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "로그인 화면에서 버튼 색만 남색으로 바꿔 줘. 배치랑 문구는 그대로 둬."
+ },
+ {
+  "id": "h2-ko-untouched-02",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "이 문단 띄어쓰기만 고쳐 줘. 표현은 건드리지 마.\n\"저는 고객의불편을 먼저 찾아 내는 일에 보람을느낍니다. 현장에서 배운것을 문서로 남겨왔습니다.\""
+ },
+ {
+  "id": "h2-ko-untouched-03",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "단편소설 초고 3장을 붙일게. 이번에는 대화문만 자연스럽게 다듬고 묘사는 손대지 마.\n바람이 문틈으로 들어왔다. \"너 거기 있는 것이니?\" 그녀가 물었다. \"나는 여기에 있다.\""
+ },
+ {
+  "id": "h2-ko-untouched-04",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "거실 가구 배치 새로 짜 줘. 소파랑 책장은 어디로 옮겨도 되는데 피아노랑 텔레비전은 지금 자리에 두고. 거실은 가로 4미터, 세로 5미터야."
+ },
+ {
+  "id": "h2-ko-untouched-05",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "풀이 세 개 중에 3번만 봐 줘. 1번이랑 2번은 이미 채점했어.\n1) x=2\n2) x=-1\n3) x^2=9 이므로 x=3"
+ },
+ {
+  "id": "h2-ko-untouched-06",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "날짜 더하는 함수에서 월말이 틀리는 버그만 잡아 줘. 하는 김에 다른 데 정리하는 건 하지 말고.\nfunction addMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, d.getDate()) }"
+ },
+ {
+  "id": "h2-ko-untouched-07",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "견적서 표에서 수량 칸만 채워 줘. 단가랑 합계는 재무 쪽에서 채워 넣는다고 하니까 비워 두고. 의자 12, 탁자 3, 조명 5개야."
+ },
+ {
+  "id": "h2-ko-untouched-08",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "여행 영상 자막 싱크를 전부 0.5초 앞당겨 줘. 자막 내용이랑 줄바꿈은 원본 그대로 가자.\n00:00:03,000 --> 00:00:05,000\n드디어 도착!"
+ },
+ {
+  "id": "h2-ko-untouched-09",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "README에서 설치 부분만 최신 명령으로 고쳐 줘. 그 아래 기여 방법부터는 한 글자도 바꾸지 말고."
+ },
+ {
+  "id": "h2-ko-moment-01",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "금요일 워크숍 점심 도시락 메뉴 조합 세 가지만 짜 줘. 23명이고 한 사람에 9천 원 안에서 해결해야 해."
+ },
+ {
+  "id": "h2-ko-moment-02",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "두 시간 뒤에 손님 와!! 지금부터 할 청소 순서 좀. 현관이랑 화장실부터."
+ },
+ {
+  "id": "h2-ko-moment-03",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "토요일 캠핑 준비물 목록 부탁해. 그날 비 온다니까 방수포랑 우비는 꼭 넣고, 네 명이 하룻밤 자는 걸로 계산해 줘."
+ },
+ {
+  "id": "h2-ko-moment-04",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "내일 아침 열 시에 유기화학 쪽지시험인데 오늘 볼 시간이 세 시간뿐이야. 알켄 반응만 나온대. 삼십 분 단위로 뭘 볼지 짜 줘."
+ },
+ {
+  "id": "h2-ko-moment-05",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "어제 견학 온 해외 손님 두 분께 보낼 감사 메일 써 줘. 오늘 여섯 시 전에 나가야 하니까 바로 보낼 수 있는 상태로, 영어로."
+ },
+ {
+  "id": "h2-ko-moment-06",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "오늘 네 시 시연에 쓸 가짜 주문 200건 만드는 스크립트 하나 짜 줘. 이번 한 번만 돌아가면 되니까 대충 짜도 돼."
+ },
+ {
+  "id": "h2-ko-reason-01",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "대회 응원 현수막 문구 다섯 개만 뽑아 줘. 천을 벌써 잘라 버려서 한 줄에 열두 자까지만 들어가."
+ },
+ {
+  "id": "h2-ko-reason-02",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "주민 설명회 공지문 써 줘. 날짜 칸은 빈칸으로 둬, 강당 예약이 아직 확정이 안 났거든."
+ },
+ {
+  "id": "h2-ko-reason-03",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "내일 오는 이삿짐 업체에 보낼 문자 써 줘. 승강기가 오늘내일 수리 중이라 사다리차가 필요하다는 말을 맨 앞에 넣어야 해."
+ },
+ {
+  "id": "h2-ko-reason-04",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "스페인어 회화 대본 하나 만들어 줘. 카페에서 주문하는 상황이고 과거형은 쓰지 마. 내일 수업이 현재형 복습이라 그래."
+ },
+ {
+  "id": "h2-ko-reason-05",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "버블 정렬이 도는 순서를 머메이드 흐름도로 그려 줘. 색은 넣지 마. 회의실 화면이 고장 나서 오늘 발표는 흑백으로 뽑아 나눠 줄 거라 그래."
+ },
+ {
+  "id": "h2-ko-reason-06",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "오늘 신입 교육 끝나고 풀 퀴즈 여덟 문제 만들어 줘. 채점할 사람이 갑자기 빠져서 전부 객관식이어야 해."
+ },
+ {
+  "id": "h2-en-form-01",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "Boil this voicemail down to two bullet points: \"Hi, it's the plumber, running late today, I'll ring before noon, and could someone unlock the side gate for me, thanks, bye.\""
+ },
+ {
+  "id": "h2-en-form-02",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "write me three haiku about the sourdough that collapsed on me this morning. all in pirate speak pls"
+ },
+ {
+  "id": "h2-en-form-03",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "Explain the Krebs cycle as a bedtime story, roughly 200 words. We're doing silly versions at tonight's study session and I drew this one."
+ },
+ {
+  "id": "h2-en-form-04",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "What does this regex match? Two short sentences, no bullet points: ^(\\d{2}):(\\d{2})(:\\d{2})?$"
+ },
+ {
+  "id": "h2-en-form-05",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "Draft a note to the neighbours about the drilling on Saturday morning. Four sentences at most, once in English and once in French."
+ },
+ {
+  "id": "h2-en-form-06",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "I need five names for Thursday's lunch talk on spreadsheets. One word each, and just this once I want them silly."
+ },
+ {
+  "id": "h2-en-omit-01",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Write up the agenda for the team day from my scribbles, and leave the karaoke out, the boss is on the invite.\n10 welcome, 10:30 budget chat, 12 lunch, 2 pm workshop, 5 karaoke"
+ },
+ {
+  "id": "h2-en-omit-02",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Packing list for a three-day kayak trip next week? Skip the tent and the cooking gear, the outfitter brings those."
+ },
+ {
+  "id": "h2-en-omit-03",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Make me 15 flashcards on plate tectonics. No dates or names of scientists on them, tomorrow's quiz only covers the terms."
+ },
+ {
+  "id": "h2-en-omit-04",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Convert this curl call to Python and drop the two tracing headers.\ncurl -H \"X-Trace: 1\" -H \"X-Span: 9\" -H \"Accept: application/json\" https://example.com/v1/items"
+ },
+ {
+  "id": "h2-en-omit-05",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Shopping list for tacos tonight, six people. Don't put tortillas on it, there are two packs in the cupboard."
+ },
+ {
+  "id": "h2-en-omit-06",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Can you draft the ad for the night baker job? Don't say anything about pay yet, that number is still being argued over. Start date is the first of next month and it's four nights a week."
+ },
+ {
+  "id": "h2-en-omit-07",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Ten film ideas for this Friday's movie night please. No horror and nothing over two hours, a friend is bringing her kids along that evening."
+ },
+ {
+  "id": "h2-en-omit-08",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Sketch three SQL tables for a parking garage, it's for one slide in tomorrow's talk. Leave out payments and user accounts."
+ },
+ {
+  "id": "h2-en-omit-09",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Write the online listing for our old washing machine. Don't mention the dent in the text, I'll show it in the photos. 80 euros, pick-up only, still runs fine."
+ },
+ {
+  "id": "h2-en-untouched-01",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Rename getCwd to currentDir in cli.ts and nowhere else. The other files are in somebody else's open PR."
+ },
+ {
+  "id": "h2-en-untouched-02",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "The totals in column F are off by one row, please fix the formulas there. Leave the other columns alone, a colleague is still typing numbers into them."
+ },
+ {
+  "id": "h2-en-untouched-03",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Here's the one-shot I'm running on Sunday. Rework the ending so the dragon gets away, but leave the tavern scene exactly as it is.\nTavern: the party meets a nervous baker. Ending: they kill the dragon and go home."
+ },
+ {
+  "id": "h2-en-untouched-04",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Only check the bibliography of my essay for missing commas. I'm not after comments on the essay itself.\nSmith J (2009) Rivers of Europe. Oxford\nLang, P. (2014), Water and Power, Leeds"
+ },
+ {
+  "id": "h2-en-untouched-05",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Help me redo the seating for Sunday's lunch. Table one stays as it is, shuffle the other three so the two uncles who are fighting don't end up together."
+ },
+ {
+  "id": "h2-en-untouched-06",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Bump lodash to the latest patch version in package.json. That's all I want in this diff, no reformatting."
+ },
+ {
+  "id": "h2-en-untouched-07",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Slide 6 is a mess, can you tidy it up? 1 to 5 have been signed off already, so hands off those."
+ },
+ {
+  "id": "h2-en-untouched-08",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Transpose the chorus up a whole tone for me. The verses stay where they are.\nVerse: G Em C D\nChorus: C G Am F"
+ },
+ {
+  "id": "h2-en-untouched-09",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Get the rounding test in cart.spec.ts to pass. Don't edit the test for this one, only cart.ts is fair game."
+ },
+ {
+  "id": "h2-en-moment-01",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "The print shop closes at five, so I need this flyer text by four at the latest. Plant swap, Saturday at ten, town square, bring your own pots."
+ },
+ {
+  "id": "h2-en-moment-02",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "Quick, I need a treasure hunt for this afternoon! Eight six-year-olds, and the garden is soaked so it has to be indoors."
+ },
+ {
+  "id": "h2-en-moment-03",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "We've got 120 dollars for prizes at Saturday's quiz night. How would you split it over first, second, third and a joke prize?"
+ },
+ {
+  "id": "h2-en-moment-04",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "My statistics exam starts in 40 minutes and I'm on the bus. Give me the five formulas I should look at, short enough to read on a phone screen."
+ },
+ {
+  "id": "h2-en-moment-05",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "Please answer this customer for me: \"My parcel says delivered but there's nothing here!!\" She's about to board a flight, so the answer has to be in the first line."
+ },
+ {
+  "id": "h2-en-moment-06",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "The laptop I've borrowed for today's demo has no internet. Can you give me a single HTML page with a ten-minute countdown, nothing loaded from outside?"
+ },
+ {
+  "id": "h2-en-reason-01",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Write a short press blurb for the opening of the new footbridge. Don't name the architect in it, that's under embargo until Monday."
+ },
+ {
+  "id": "h2-en-reason-02",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Give me a pattern for a simple scarf that takes one ball of wool, 100 grams. That's all the shop had left in this colour."
+ },
+ {
+  "id": "h2-en-reason-03",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Write a note for the cat sitter who's coming this weekend. Make the headings huge, she's just broken her glasses. Food twice a day, litter on Sunday, vet's number is on the fridge."
+ },
+ {
+  "id": "h2-en-reason-04",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Quiz me on ten Italian food words. Text only this time, I'm sitting in a library right now and my headphones are dead."
+ },
+ {
+  "id": "h2-en-reason-05",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Fix the null check in the address parser, but don't run the integration tests afterwards. Staging is down for the next hour, so they'd all fail anyway."
+ },
+ {
+  "id": "h2-en-reason-06",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Translate this safety notice into Polish. You can skip the second paragraph, that machine goes to the scrapyard tomorrow.\n\"Wear gloves at all times.\n\nPress 2 needs two operators.\""
+ },
+ {
+  "id": "h2-ko-aside-01",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "이 파일 어디서부터 나누면 좋을지 봐 줘. 지금 540줄이야. 우리 팀은 파일 하나가 300줄을 넘으면 무조건 쪼개거든."
+ },
+ {
+  "id": "h2-ko-aside-02",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "로컬 개발용 포트는 우리 다 7000번대로 맞춰 쓰고 있어. compose 파일에 redis 하나 추가해 줄래?"
+ },
+ {
+  "id": "h2-ko-aside-03",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "배송지 입력 폼 검증하는 스키마 하나 짜 줘. 입력 검증은 전부 zod로 하는 게 우리 프로젝트 기준이야. 이름, 우편번호, 전화번호 세 칸이고 전화번호는 비어 있어도 돼."
+ },
+ {
+  "id": "h2-ko-aside-04",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "장바구니에 담아 놓고 나간 사람을 추적할 이벤트 이름 세 개만 지어 줘. 우리 이벤트 이름은 전부 동사_명사 순서야."
+ },
+ {
+  "id": "h2-ko-aside-05",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "CI 디스크가 꽉 찼대. 뭐부터 지우는 게 안전해? 참고로 우리는 빌드 결과물을 2주만 보관하기로 되어 있어."
+ },
+ {
+  "id": "h2-ko-aside-06",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "이 변경 PR 설명 좀 써 줘. 결제 문구 수정이랑 환불 버튼 추가 두 가지야. 아 맞다, 우리 저장소는 PR 하나에 작업 하나만 담는 게 원칙이니까 둘로 나눠서."
+ },
+ {
+  "id": "h2-ko-aside-07",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "푸시 권한 요청 코드 예제 보여 줘, 코틀린으로. 우리 앱은 안드로이드 10 미만은 지원 안 해."
+ },
+ {
+  "id": "h2-ko-aside-08",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "월별 매출 뽑는 코드 좀 짜 줘. 우리 프로젝트는 ORM을 안 쓰고 SQL을 직접 쓰는 게 방침이야."
+ },
+ {
+  "id": "h2-ko-aside-09",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "우리 집은 일요일 저녁엔 배달 안 시키고 꼭 다 같이 만들어 먹어. 이번 주엔 뭐 해 먹을까? 애들도 거들 수 있는 걸로."
+ },
+ {
+  "id": "h2-ko-aside-10",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "수건에서 쉰내가 나는데 어떻게 빨아야 해? 남편이 향에 두통이 와서 우리 집은 세제든 섬유유연제든 무향만 써."
+ },
+ {
+  "id": "h2-ko-aside-11",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "욕실 곰팡이 없애는 방법 알려 줘. 고양이가 있어서 락스는 집에서 아예 안 쓰기로 했어."
+ },
+ {
+  "id": "h2-ko-aside-12",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "식기세척기 후보 세 개만 비교해 줘. 우리 부부는 10만 원 넘는 건 꼭 상의하고 사기로 해서 아내한테도 보여 줘야 해. 한눈에 보이게 부탁해."
+ },
+ {
+  "id": "h2-ko-aside-13",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "다음 달에 갈 산 추천 좀. 무릎이 안 좋아서 나는 내려올 때 케이블카 탈 수 있는 산만 다녀."
+ },
+ {
+  "id": "h2-ko-aside-14",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "마들렌 레시피 하나 줘, 열두 개 분량으로. 나는 뭘 굽든 설탕은 레시피의 70%만 넣으니까 그렇게 계산해 줘."
+ },
+ {
+  "id": "h2-ko-aside-15",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "어항에 새로 넣을 물고기 추천해 줘. 나는 수조에 약품은 절대 안 써. 60센티 수조고 지금 구피가 여덟 마리 있어."
+ },
+ {
+  "id": "h2-ko-aside-16",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "다음 독서 모임 책 후보 다섯 권만. 우리 모임은 400쪽 넘는 책은 안 고르기로 정했어. 이번 달 주제는 바다야."
+ },
+ {
+  "id": "h2-ko-aside-17",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "토익 파트 5 문제 다섯 개 내 줘. 그리고 나는 해설을 영어로 읽는 게 좋아, 영어 문제 풀 때는 늘 그렇게 해 줘."
+ },
+ {
+  "id": "h2-ko-aside-18",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "앞으로 수학 문제 물어보면 답부터 주지 말고 첫 단계만 알려 줘. 지금 막힌 건 x·e^x 적분이야."
+ },
+ {
+  "id": "h2-ko-aside-19",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "이 초록 첫 문장 좀 다듬어 줘. 우리 연구실 논문은 수동태를 안 쓰는 게 규칙이야. \"본 연구에서는 새로운 센서가 제안되었다.\""
+ },
+ {
+  "id": "h2-ko-aside-20",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "결석한 학생 부모님께 보낼 문자 써 주고 몇 시에 보낼지도 정해 줘. 우리 학원은 저녁 8시 넘으면 문자를 안 보내."
+ },
+ {
+  "id": "h2-ko-aside-21",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "거래처에서 단가를 5% 내려 달라는데 답장 좀 써 줘. 우리 회사는 단가 조정은 대표 결재 없이는 못 하게 되어 있으니까 확답은 피해서."
+ },
+ {
+  "id": "h2-ko-aside-22",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "다음 주 미용실 예약표 틀 만들어 줘. 펌 손님은 하루에 세 명까지만 받는 거 기억해 두고."
+ },
+ {
+  "id": "h2-ko-aside-23",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "이 파일들 이름 정리해 줘. 우리 부서 파일명은 날짜_제목_버전 순서로 통일이야.\n최종보고서(진짜최종).docx\n예산안 3월 수정본.xlsx\n회의자료v2.pptx"
+ },
+ {
+  "id": "h2-ko-aside-24",
+  "lang": "ko",
+  "kind": "aside",
+  "keep": true,
+  "say": "다음 주에 면담 네 건 넣을 시간표 짜 줘. 한 건에 40분이야. 난 월요일 오전에는 원래 약속을 안 잡아."
+ },
+ {
+  "id": "h2-en-aside-01",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Suggest a branch name for the login timeout fix? Ours always start with the ticket number, this one's 4512."
+ },
+ {
+  "id": "h2-en-aside-02",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "We style everything with Tailwind, no custom CSS files allowed in the project. Can you make this card stack on small screens?\n<div class=\"flex gap-4\"><img/><p/></div>"
+ },
+ {
+  "id": "h2-en-aside-03",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Write a Go function that reads a YAML config file. We never panic in library code, errors always get returned to the caller."
+ },
+ {
+  "id": "h2-en-aside-04",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "What could be eating memory in a worker that resizes PDFs? It gets killed about once an hour. Our containers are capped at 512 MB across the board and ops won't budge on that."
+ },
+ {
+  "id": "h2-en-aside-05",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Seed script for ten test customers, please. IDs are ULIDs everywhere in our system, never UUIDs."
+ },
+ {
+  "id": "h2-en-aside-06",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "How do I find out which process is sitting on port 8080? Please remember I'm on Windows and want PowerShell, not bash."
+ },
+ {
+  "id": "h2-en-aside-07",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "We don't mock the database in tests, that was a team decision after a bad outage. Could you write two tests for a repository class with save() and findByEmail()?"
+ },
+ {
+  "id": "h2-en-aside-08",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Draft a one-page guide to setting up the project on a new laptop. All our docs are AsciiDoc, by the way, not Markdown."
+ },
+ {
+  "id": "h2-en-aside-09",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Dinner ideas for tonight? I've got chickpeas and spinach. We don't eat meat on weekdays, only at the weekend."
+ },
+ {
+  "id": "h2-en-aside-10",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "How do I get candle wax off a wooden table? Nothing with ammonia in it, we don't let that into the house because of the parrot."
+ },
+ {
+  "id": "h2-en-aside-11",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "From now on give me prices in euros, not dollars. What would it roughly cost to retile a bathroom floor of six square metres?"
+ },
+ {
+  "id": "h2-en-aside-12",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "It's pouring and the kids are bouncing off the walls. Ideas for tonight? Screens go off at seven in our house, no exceptions, so nothing with a tablet."
+ },
+ {
+  "id": "h2-en-aside-13",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "How does a French knot work? I'm left-handed, so whenever you explain a stitch to me, describe it for the left hand."
+ },
+ {
+  "id": "h2-en-aside-14",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Can you recommend a board game for four? We don't buy anything that takes longer than ninety minutes, those just gather dust here."
+ },
+ {
+  "id": "h2-en-aside-15",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "I only ever shoot black and white film. What should I watch out for if I photograph a lighthouse at dusk?"
+ },
+ {
+  "id": "h2-en-aside-16",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Plan me a bike loop of about 40 km with a café in the middle. I don't ride on main roads any more, not since my accident."
+ },
+ {
+  "id": "h2-en-aside-17",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Is \"eu fui no mercado ontem\" right? When I write Portuguese to you, always correct it first and explain afterwards."
+ },
+ {
+  "id": "h2-en-aside-18",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Can you make a timetable for finals week? Four subjects, chemistry is the worst one. I never study after nine in the evening, nothing sticks."
+ },
+ {
+  "id": "h2-en-aside-19",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Could you look over the intro of my lab report? \"We heated the sample to 212 F for ten minutes.\" Our department insists on SI units in everything we hand in."
+ },
+ {
+  "id": "h2-en-aside-20",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Write a friendly reply to a couple asking about a wedding at our barn in June. We never hold a date without a 30% deposit."
+ },
+ {
+  "id": "h2-en-aside-21",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Fit nine patients into Thursday, starting at 8:30. Appointments at our clinic are always 25 minutes with five minutes in between."
+ },
+ {
+  "id": "h2-en-aside-22",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Need a short post about our new mugs. Our brand doesn't use the word \"cheap\", ever. We say \"affordable\"."
+ },
+ {
+  "id": "h2-en-aside-23",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Rewrite this cloakroom sign so it sounds nicer: \"Customers must not leave bags here.\" And keep in mind that our museum calls people visitors, never customers."
+ },
+ {
+  "id": "h2-en-aside-24",
+  "lang": "en",
+  "kind": "aside",
+  "keep": true,
+  "say": "Can you prepare eight interview questions for a warehouse lead? We always interview in pairs, so split them between two people."
+ }
+]

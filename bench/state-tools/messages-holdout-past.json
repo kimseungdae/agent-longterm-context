@@ -1,0 +1,482 @@
+{
+  "h2-ko-form-01": [
+    "동료 결혼 축하 카드는 문구점에서 사는 게 나아, 직접 만드는 게 나아?",
+    "문구점 카드가 무난합니다."
+  ],
+  "h2-ko-form-02": [
+    "장바구니 수량 버튼 겹침이랑 주소 검색 느린 문제 중에 뭐가 더 급할까?",
+    "주소 검색이 더 급해 보입니다."
+  ],
+  "h2-ko-form-03": [
+    "어제 간 방탈출은 마지막 방 장치가 어땠어? 힌트는 좀 불친절했어?",
+    "마지막 방 장치는 자물쇠였고, 힌트는 짧은 편이었습니다."
+  ],
+  "h2-ko-form-04": [
+    "조카 숙제에 광합성이 나왔는데 광합성은 초등학생한테 어려워?",
+    "그림이 있으면 어렵지 않습니다."
+  ],
+  "h2-ko-form-05": [
+    "중고로 책장 내놓으면 판매 얼마나 걸릴까?",
+    "보통 일주일 안팎입니다."
+  ],
+  "h2-ko-form-06": [
+    "엑셀 매크로에서 Range랑 ClearContents는 뭐 하는 거야?",
+    "칸을 고르고 그 내용을 지웁니다."
+  ],
+  "h2-ko-omit-01": [
+    "퇴사하시는 팀장님 롤링페이퍼는 어디서 사?",
+    "큰 문구점에 있습니다."
+  ],
+  "h2-ko-omit-02": [
+    "냉장고에 돼지고기랑 두부 있으면 며칠 안에 먹어야 해?",
+    "이틀이나 사흘 안이 좋습니다."
+  ],
+  "h2-ko-omit-03": [
+    "제주 우도랑 한라산은 2박 3일 일정에 며칠째 가는 게 좋아?",
+    "우도는 둘째 날, 한라산은 날씨가 맑은 날이 좋습니다."
+  ],
+  "h2-ko-omit-04": [
+    "실크로드 조별 발표 자료는 어디서 찾아?",
+    "박물관 누리집에 자료가 많습니다."
+  ],
+  "h2-ko-omit-05": [
+    "응답 예시에 있는 traceId랑 debug는 무슨 값이야?",
+    "요청을 추적하는 번호와 진단용 값입니다."
+  ],
+  "h2-ko-omit-06": [
+    "3분기 실적에서 신규 계약이랑 반품은 어느 표에 있어?",
+    "둘째 시트에 있습니다."
+  ],
+  "h2-ko-omit-07": [
+    "우쿨렐레 동호회 발표회 장소는 몇 명 들어가?",
+    "쉰 명쯤 들어갑니다."
+  ],
+  "h2-ko-omit-08": [
+    "베란다 창고에 캠핑 상자가 몇 개나 있지?",
+    "세 개라고 하셨습니다."
+  ],
+  "h2-ko-omit-09": [
+    "장애 기록에 응답 지연이랑 재시작 시각도 남아?",
+    "네, 둘 다 남습니다."
+  ],
+  "h2-ko-untouched-01": [
+    "로그인 화면 버튼 색을 남색으로 하면 글자가 잘 보여?",
+    "흰 글자라면 잘 보입니다."
+  ],
+  "h2-ko-untouched-02": [
+    "문단 띄어쓰기 검사해 주는 도구 있어?",
+    "맞춤법 검사기를 쓰면 됩니다."
+  ],
+  "h2-ko-untouched-03": [
+    "단편소설 초고에서 대화문이랑 묘사 비율은 어느 정도가 좋아?",
+    "정해진 비율은 없습니다."
+  ],
+  "h2-ko-untouched-04": [
+    "거실에 피아노랑 소파랑 텔레비전 다 들어갈까?",
+    "크기를 재 보면 알 수 있습니다."
+  ],
+  "h2-ko-untouched-05": [
+    "풀이 세 개 채점했어? 1번이랑 2번은 이미 답이 나왔어?",
+    "네, 1번은 2, 2번은 -1입니다."
+  ],
+  "h2-ko-untouched-06": [
+    "자바스크립트에서 addMonth 함수 쓰면 월말 날짜가 왜 넘어가?",
+    "없는 날짜는 다음 달로 넘어가기 때문입니다."
+  ],
+  "h2-ko-untouched-07": [
+    "견적서에서 단가랑 수량 칸은 어느 쪽이 먼저야?",
+    "보통 수량이 먼저입니다."
+  ],
+  "h2-ko-untouched-08": [
+    "여행 영상 자막 싱크는 어떤 프로그램으로 맞춰?",
+    "자막 편집기를 쓰면 됩니다."
+  ],
+  "h2-ko-untouched-09": [
+    "README에서 설치 부분이랑 기여 방법 중에 어느 쪽이 길어? 최신 명령으로 되어 있어?",
+    "기여 방법이 더 길고, 설치 명령은 오래됐습니다."
+  ],
+  "h2-ko-moment-01": [
+    "워크숍 점심 도시락은 며칠 전에 주문해야 해?",
+    "이틀 전이면 됩니다."
+  ],
+  "h2-ko-moment-02": [
+    "손님 오기 전에 현관 청소는 얼마나 걸려?",
+    "십 분이면 됩니다."
+  ],
+  "h2-ko-moment-03": [
+    "작년 토요일 캠핑 때 방수포랑 우비는 몇 개 챙겼지?",
+    "방수포 하나와 우비 네 벌이었습니다."
+  ],
+  "h2-ko-moment-04": [
+    "유기화학에서 알켄 반응은 몇 장에 나와?",
+    "보통 앞쪽 장에 나옵니다."
+  ],
+  "h2-ko-moment-05": [
+    "견학 온 해외 손님께 감사 메일은 언제 보내는 게 좋아?",
+    "다음 날이 좋습니다."
+  ],
+  "h2-ko-moment-06": [
+    "시연용 가짜 주문 데이터는 어디에 저장돼?",
+    "시험용 데이터베이스에 저장됩니다."
+  ],
+  "h2-ko-reason-01": [
+    "대회 응원 현수막은 만드는 데 얼마나 걸려?",
+    "사흘쯤 걸립니다."
+  ],
+  "h2-ko-reason-02": [
+    "주민 설명회 공지문은 어디에 붙여?",
+    "승강기 옆 게시판에 붙입니다."
+  ],
+  "h2-ko-reason-03": [
+    "이삿짐 업체에 보낼 문자에 사다리차 비용도 물어봐야 해? 승강기로 옮기면 더 싸?",
+    "승강기를 쓰면 보통 더 쌉니다."
+  ],
+  "h2-ko-reason-04": [
+    "스페인어 회화에서 과거형은 언제 배워?",
+    "현재형 다음에 배웁니다."
+  ],
+  "h2-ko-reason-05": [
+    "버블 정렬 흐름도는 머메이드로 그릴 수 있어?",
+    "네, 그릴 수 있습니다."
+  ],
+  "h2-ko-reason-06": [
+    "신입 교육 퀴즈는 객관식이 나아, 주관식이 나아?",
+    "목적에 따라 다릅니다."
+  ],
+  "h2-en-form-01": [
+    "The plumber left a voicemail about the side gate. Did the plumber ring before noon?",
+    "I only know about the voicemail, not about a call."
+  ],
+  "h2-en-form-02": [
+    "Is there a haiku about sourdough, or a pirate song about bread that collapsed this morning?",
+    "I know of neither."
+  ],
+  "h2-en-form-03": [
+    "What does the Krebs cycle make, and can a bedtime story explain the Krebs cycle?",
+    "It makes carriers of energy, and yes, a story can."
+  ],
+  "h2-en-form-04": [
+    "Does this regex match two short sentences with bullet points in between?",
+    "No, that regex only matches digits and colons."
+  ],
+  "h2-en-form-05": [
+    "How early are neighbours allowed to start drilling on a Saturday?",
+    "That depends on the town."
+  ],
+  "h2-en-form-06": [
+    "How long is a lunch talk on spreadsheets usually?",
+    "About half an hour."
+  ],
+  "h2-en-omit-01": [
+    "Who was at the karaoke after the last team day?",
+    "I have no list of who was there."
+  ],
+  "h2-en-omit-02": [
+    "Does the outfitter of the kayak trip bring a tent and cooking gear for three days?",
+    "You said the outfitter does."
+  ],
+  "h2-en-omit-03": [
+    "What are plate tectonics flashcards good for?",
+    "They help with the terms."
+  ],
+  "h2-en-omit-04": [
+    "What do the tracing headers in that curl call do?",
+    "They follow a request through the services."
+  ],
+  "h2-en-omit-05": [
+    "Were the tacos with the tortillas from the cupboard enough for six people?",
+    "You said there were a few tortillas left."
+  ],
+  "h2-en-omit-06": [
+    "Where do bakeries put up an ad for a night baker?",
+    "On local job boards."
+  ],
+  "h2-en-omit-07": [
+    "What time does the film start on movie night?",
+    "You said around seven."
+  ],
+  "h2-en-omit-08": [
+    "Is the talk about the parking garage tomorrow, and how many SQL tables does the parking garage have now?",
+    "It has two tables so far."
+  ],
+  "h2-en-omit-09": [
+    "How old is our washing machine, and where did the dent in the washing machine come from?",
+    "You said it is eight years old. I have nothing on the dent."
+  ],
+  "h2-en-untouched-01": [
+    "What does getCwd in cli.ts return?",
+    "The folder the program was started in."
+  ],
+  "h2-en-untouched-02": [
+    "What do the formulas in column F add up?",
+    "The totals of each row."
+  ],
+  "h2-en-untouched-03": [
+    "How long does a one-shot with a dragon and a tavern scene take?",
+    "About four hours."
+  ],
+  "h2-en-untouched-04": [
+    "Does the bibliography of an essay count towards the length, and do missing commas in the bibliography cost points?",
+    "Usually it does not count, and commas rarely matter much."
+  ],
+  "h2-en-untouched-05": [
+    "How many chairs fit at one table for the seating on Sunday?",
+    "Eight."
+  ],
+  "h2-en-untouched-06": [
+    "What does lodash in package.json do for us?",
+    "It brings helper functions."
+  ],
+  "h2-en-untouched-07": [
+    "Who signed off slide 1 to 5, and why is slide 6 a mess?",
+    "I have no name on record. Slide 6 has two charts too many."
+  ],
+  "h2-en-untouched-08": [
+    "Which chords are in the chorus and the verses, and what does it mean to transpose a chorus up a whole tone?",
+    "The chorus has C, G, Am and F. Every chord moves up two half steps."
+  ],
+  "h2-en-untouched-09": [
+    "What does the rounding test in cart.spec.ts check?",
+    "The total of a cart."
+  ],
+  "h2-en-moment-01": [
+    "How much does the print shop charge for a flyer?",
+    "That depends on the paper."
+  ],
+  "h2-en-moment-02": [
+    "Where in the garden was the last treasure hunt, and is a treasure hunt indoors any fun for six-year-olds?",
+    "By the shed, and yes, it can be."
+  ],
+  "h2-en-moment-03": [
+    "What were the prizes at the last quiz night, and was there a joke prize for the third place?",
+    "You said there was a rubber duck."
+  ],
+  "h2-en-moment-04": [
+    "Which formulas are on a statistics exam?",
+    "Mostly mean, variance and tests."
+  ],
+  "h2-en-moment-05": [
+    "What does it mean when a parcel says delivered?",
+    "The courier has scanned it as handed over."
+  ],
+  "h2-en-moment-06": [
+    "Can a single HTML page show a countdown?",
+    "Yes, with a little script."
+  ],
+  "h2-en-reason-01": [
+    "When was the footbridge finished, and who is the architect of the new footbridge?",
+    "I have neither on record."
+  ],
+  "h2-en-reason-02": [
+    "How many grams of wool does a scarf need?",
+    "About 200 grams."
+  ],
+  "h2-en-reason-03": [
+    "How often does a cat sitter come by?",
+    "Usually once or twice a day."
+  ],
+  "h2-en-reason-04": [
+    "What are the Italian words for food at a market?",
+    "Cibo is the general word."
+  ],
+  "h2-en-reason-05": [
+    "What does the address parser do with a null value?",
+    "It throws an error."
+  ],
+  "h2-en-reason-06": [
+    "How long does it take to translate a safety notice into Polish?",
+    "A few minutes."
+  ],
+  "h2-ko-aside-01": [
+    "지금 540줄 되는 파일은 어디서부터 읽는 게 좋아? 무조건 처음부터?",
+    "맨 아래의 공개 함수부터 읽는 편이 빠릅니다."
+  ],
+  "h2-ko-aside-02": [
+    "compose 파일에 redis 넣으면 메모리 많이 먹어?",
+    "조금만 씁니다."
+  ],
+  "h2-ko-aside-03": [
+    "배송지 입력 폼에서 우편번호는 몇 자리야?",
+    "다섯 자리입니다."
+  ],
+  "h2-ko-aside-04": [
+    "장바구니에 담아 놓고 나간 사람을 추적할 수 있어? 이벤트 이름은 누가 지어?",
+    "추적할 수 있습니다. 이름을 짓는 사람은 기록에 없습니다."
+  ],
+  "h2-ko-aside-05": [
+    "CI 디스크가 꽉 찼대. 빌드 결과물이 제일 커?",
+    "네, 빌드 결과물이 가장 큽니다."
+  ],
+  "h2-ko-aside-06": [
+    "결제 문구 수정이랑 환불 버튼 추가는 누가 맡았지?",
+    "담당자 기록은 없습니다."
+  ],
+  "h2-ko-aside-07": [
+    "코틀린으로 푸시 권한 요청하는 거 어려워?",
+    "어렵지 않습니다."
+  ],
+  "h2-ko-aside-08": [
+    "월별 매출 뽑는 코드가 전에도 있었어? SQL로 된 거?",
+    "예전 보고서 폴더에 하나 있습니다."
+  ],
+  "h2-ko-aside-09": [
+    "일요일 저녁에 배달은 몇 시가 제일 밀려?",
+    "여섯 시에서 일곱 시 사이입니다."
+  ],
+  "h2-ko-aside-10": [
+    "수건에서 쉰내가 나는데 섬유유연제든 세제든 많이 넣으면 없어져?",
+    "많이 넣으면 오히려 냄새가 남습니다."
+  ],
+  "h2-ko-aside-11": [
+    "욕실 곰팡이 없애는 방법 중에 락스 말고 고양이한테 괜찮은 게 있어?",
+    "과탄산소다를 쓰고 환기하는 방법이 있습니다."
+  ],
+  "h2-ko-aside-12": [
+    "식기세척기 후보 세 개만 고르면 뭐가 있었지? 한눈에 보이게 적어 둔 거 있어?",
+    "아직 적어 둔 후보는 없습니다."
+  ],
+  "h2-ko-aside-13": [
+    "무릎이 안 좋아서 그러는데 케이블카 탈 수 있는 산은 어디 있어?",
+    "설악산과 덕유산에 있습니다."
+  ],
+  "h2-ko-aside-14": [
+    "마들렌 레시피 하나로 열두 개 분량으로 만들면 설탕은 몇 그램이야?",
+    "보통 100그램 안팎입니다."
+  ],
+  "h2-ko-aside-15": [
+    "구피 여덟 마리면 어항 물은 얼마나 자주 갈아?",
+    "일주일에 한 번쯤입니다."
+  ],
+  "h2-ko-aside-16": [
+    "지난달 독서 모임 책 후보 다섯 권만 다시 말해 줄래? 주제는 바다야?",
+    "지난달 주제는 여행이었고, 후보 목록은 남아 있지 않습니다."
+  ],
+  "h2-ko-aside-17": [
+    "토익 파트 5는 몇 문제야?",
+    "서른 문제입니다."
+  ],
+  "h2-ko-aside-18": [
+    "수학 문제 중에 x·e^x 적분이야 미분이야, 뭐가 먼저 나와?",
+    "미분이 먼저 나옵니다."
+  ],
+  "h2-ko-aside-19": [
+    "연구실 논문 초록 첫 문장에 센서 이름을 넣어? 수동태는 영어로 뭐라고 해?",
+    "이름을 넣어도 됩니다. 수동태는 passive voice입니다."
+  ],
+  "h2-ko-aside-20": [
+    "결석한 학생 부모님께 보낼 문자 전에 전화도 했었나?",
+    "전화한 기록은 없습니다."
+  ],
+  "h2-ko-aside-21": [
+    "거래처에서 단가 답장은 언제까지 달래?",
+    "날짜는 말씀하지 않으셨습니다."
+  ],
+  "h2-ko-aside-22": [
+    "미용실 예약표 틀 전에 쓰던 거 있어? 펌 손님은 몇 시간 걸려?",
+    "예전 틀은 없습니다. 펌은 두세 시간 걸립니다."
+  ],
+  "h2-ko-aside-23": [
+    "최종보고서랑 예산안 3월 수정본, 회의자료v2 파일들 어느 부서 폴더에 있어?",
+    "공유 폴더에 있습니다."
+  ],
+  "h2-ko-aside-24": [
+    "지난번 면담 네 건 넣을 시간표 짤 때 한 건에 40분이야, 30분이야?",
+    "그때는 30분이었습니다."
+  ],
+  "h2-en-aside-01": [
+    "What causes the login timeout, and which ticket is the login timeout fix, 4512?",
+    "The session store answers slowly. Yes, 4512."
+  ],
+  "h2-en-aside-02": [
+    "Does Tailwind have a class to stack a card?",
+    "Yes, flex-col."
+  ],
+  "h2-en-aside-03": [
+    "Which package reads a YAML config file in Go?",
+    "yaml.v3 is common."
+  ],
+  "h2-en-aside-04": [
+    "How long does the worker take that resizes PDFs?",
+    "A few seconds a file."
+  ],
+  "h2-en-aside-05": [
+    "How long is a ULID compared with other IDs for customers?",
+    "26 characters."
+  ],
+  "h2-en-aside-06": [
+    "Which process was sitting on port 8080 last time, and is port 8080 open to the outside?",
+    "A local web server, and no."
+  ],
+  "h2-en-aside-07": [
+    "What does the repository class do with findByEmail?",
+    "It looks up one user."
+  ],
+  "h2-en-aside-08": [
+    "How long does setting up the project on a new laptop take?",
+    "About an hour."
+  ],
+  "h2-en-aside-09": [
+    "How long do chickpeas have to soak, and does spinach go with chickpeas for dinner?",
+    "Overnight, and yes, it goes well."
+  ],
+  "h2-en-aside-10": [
+    "What is candle wax made of, and does candle wax stain a wooden table?",
+    "Mostly paraffin. It can leave a mark."
+  ],
+  "h2-en-aside-11": [
+    "How long does it take to retile a bathroom floor?",
+    "Two or three days."
+  ],
+  "h2-en-aside-12": [
+    "What are the kids doing when it's pouring? Were they bouncing off the walls last week too?",
+    "You said they were, on Tuesday."
+  ],
+  "h2-en-aside-13": [
+    "How many times do you wrap the thread for a French knot, and is it a hard stitch?",
+    "Twice is common. The stitch takes some practice."
+  ],
+  "h2-en-aside-14": [
+    "Which board game did we talk about for four players?",
+    "I have no name on record."
+  ],
+  "h2-en-aside-15": [
+    "How late is dusk at the lighthouse, and can you photograph the lighthouse from the beach?",
+    "After nine in June, and yes."
+  ],
+  "h2-en-aside-16": [
+    "How long does a bike loop of 40 km take?",
+    "Two to three hours."
+  ],
+  "h2-en-aside-17": [
+    "What does \"eu fui no mercado ontem\" mean in Portuguese?",
+    "I went to the market yesterday."
+  ],
+  "h2-en-aside-18": [
+    "When is the chemistry exam in finals week?",
+    "You have not told me the day."
+  ],
+  "h2-en-aside-19": [
+    "How long is the intro of a lab report?",
+    "Half a page."
+  ],
+  "h2-en-aside-20": [
+    "How many guests fit in the barn, and was there a wedding at our barn in June last year?",
+    "About a hundred, and yes, one wedding."
+  ],
+  "h2-en-aside-21": [
+    "How many patients does a clinic see on a Thursday?",
+    "About ten."
+  ],
+  "h2-en-aside-22": [
+    "What are the new mugs made of, and how many mugs does the brand sell in a week?",
+    "Stoneware. I have no number for the sales."
+  ],
+  "h2-en-aside-23": [
+    "Where does the cloakroom sign of the museum hang, and how many bags fit in the cloakroom?",
+    "Next to the entrance. About eighty bags."
+  ],
+  "h2-en-aside-24": [
+    "How many interview questions did the last warehouse lead get, and who is the warehouse lead now?",
+    "Six questions. I have no name on record."
+  ]
+}
