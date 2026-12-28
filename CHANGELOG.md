@@ -44,6 +44,7 @@ Unfavourable results:
 - **On long later prompts of that user, memory was attached less often**: 150 → 140 of 225. Of the 22 that lost it, about 5 had looked related.
 - **Of the 29 long prompts that newly got memory, 12 got unrelated memory**; 10 got related and 4 partly related memory, and 3 could not be judged. The agent that made the change judged them. Cut to their first 150 characters, 11 of the 12 got memory in v0.9.12 too.
 - The hook attaches more text to these prompts, 2,379 tokens on average instead of 1,355, about as much as for the question alone (2,364).
+- **Time.** For a prompt of 20,000 characters with a pasted log, the hook takes about 0.28 s longer (medians 117 and 413 ms), because it now finds memory and attaches it. For stack traces, config files, documents and code it takes 1.1 to 1.3 s less, and short prompts are not slower. On a real bank of 51 MB, real prompts of 4,000 characters or more took 0.07 s longer. Some long prompts on a large bank can slow down more: in one run that was not repeated, on a busy machine and that bank, generated prompts of 20,000 characters took 2 to 3 s longer.
 - All test questions are English and the pasted text was generated. Korean was checked only with unit tests and the real prompts.
 - Text after the first 20,000 characters of a prompt is still not searched.
 
