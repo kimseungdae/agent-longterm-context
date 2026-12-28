@@ -153,7 +153,9 @@ test('auto-recall: 약하게만 걸리면 기억 본문 없이 안내 한 줄만
   assert.doesNotMatch(on.out, /<memory hits/);
   assert.match(on.out, /<memory pointer: past context may exist \(bank=g\) but every match was weak/);
   assert.match(on.out, /call context_recall/);
-  assert.ok(on.out.length < 800, `안내는 짧아야 한다: ${on.out.length}자`);
+  // 맨 끝의 기록 안내 한 줄은 빼고 잰다(그 길이는 record-note 시험이 본다). 전에는 243자인 그 줄까지 800자였다
+  const pointer = on.out.replace(/[^<\n]*context_apply[^<\n]*\n$/, '');
+  assert.ok(pointer.length < on.out.length && pointer.length < 800 - 243, `안내는 짧아야 한다: ${pointer.length}자`);
   const off = alc(home, ['auto-recall', '--bank', 'g', '--prompt', 'deploy staging logs', '--no-gate']);
   assert.match(off.out, /<memory hits/, '게이트가 없으면 예전처럼 붙인다');
 });
