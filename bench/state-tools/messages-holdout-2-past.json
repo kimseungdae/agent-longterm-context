@@ -1,31 +1,31 @@
 {
  "h3-ko-form-01": [
-  "분실물로 들어온 우산은 경찰서에서 얼마나 보관해?",
-  "6개월 동안 보관합니다."
+  "기차역 안내 데스크에 검은 우산이 분실물로 잔뜩 있던데, 역에서는 분실물을 얼마나 보관해? 안내문에는 안 나와 있었어.",
+  "보통 일주일쯤 안내 데스크에서 보관하다가 경찰서로 넘깁니다."
  ],
  "h3-ko-form-02": [
-  "클라리넷은 중고 악기점에서 목관으로 분류해, 금관으로 분류해?",
-  "목관 악기로 분류합니다."
+  "중고 클라리넷 살 때 보니까 B플랫이라고 적혀 있던데 그게 무슨 뜻이야? 한 가지 악기에 이름이 여럿이더라.",
+  "중고든 새것이든 그 클라리넷의 조성을 나타냅니다."
  ],
  "h3-ko-form-03": [
-  "빨래방 건조기로 이불 하나 말리는 데 보통 얼마나 걸려?",
-  "보통 30분에서 40분쯤 걸립니다."
+  "이불 빨래방에서 온 문자에 짧은 문장으로 '이불 23kg'이라고 있던데, 23kg이 무슨 뜻이야?",
+  "빨래방 세탁기에 한 번에 넣을 수 있는 이불의 무게입니다."
  ],
  "h3-ko-form-04": [
   "판소리 다섯 마당에 적벽가도 들어가?",
   "네, 적벽가도 다섯 마당에 들어갑니다."
  ],
  "h3-ko-form-05": [
-  "CSS에도 clamp 함수가 있어?",
-  "네, 최솟값과 최댓값 사이로 값을 묶는 함수가 있습니다."
+  "CSS의 clamp 함수는 자바스크립트로 쓴 const clamp 함수처럼 n, lo, hi 순서로 값을 받아? Math.min이랑 Math.max는 순서가 상관없던데.",
+  "아니요, CSS의 clamp 함수는 lo, n, hi 순서로 받습니다."
  ],
  "h3-ko-form-06": [
-  "치과 대기실에서 자주 보이는 자일리톨 포스터의 자일리톨은 어디서 뽑아?",
-  "자작나무나 옥수수 속대에서 뽑습니다."
+  "치과 대기실 퀴즈판에 자일리톨 상식 문제가 있던데, 자일리톨은 어디서 뽑아?",
+  "자작나무나 옥수수 속대에서 뽑습니다. 치과 퀴즈판에 자주 나오는 상식입니다."
  ],
  "h3-ko-omit-01": [
-  "박람회 부스 한 칸은 보통 몇 제곱미터야?",
-  "보통 가로세로 3미터, 9제곱미터입니다."
+  "식품 박람회 부스 한 칸은 보통 몇 제곱미터야? 통로 쪽 시식대가 있는 부스는 더 넓어 보이던데.",
+  "식품 박람회 부스는 보통 한 칸이 9제곱미터이고, 통로 쪽이라고 더 넓지는 않습니다."
  ],
  "h3-ko-omit-02": [
   "도자기 유약은 몇 도쯤에서 녹아?",
@@ -36,16 +36,16 @@
   "보통 2.5에서 3킬로그램쯤 됩니다."
  ],
  "h3-ko-omit-04": [
-  "삼각함수 덧셈정리는 누가 처음 정리했어?",
-  "프톨레마이오스의 정리에서 비롯된 것으로 알려져 있습니다."
+  "삼각함수 공식 가운데 덧셈정리는 누가 처음 정리했어? 공식 정리표에는 사람 이름이 없던데.",
+  "삼각함수 덧셈정리는 프톨레마이오스의 정리에서 비롯된 것으로 알려져 있습니다."
  ],
  "h3-ko-omit-05": [
   "설정 파일에 workers=4 라고 있으면 큐 이름 옆의 이 숫자는 보통 무슨 뜻이야?",
   "동시에 일하는 프로세스 수입니다."
  ],
  "h3-ko-omit-06": [
-  "음향 콘솔에서 페이더는 뭘 조절해?",
-  "채널의 소리 크기를 조절합니다."
+  "생방송 음향 콘솔에 있는 페이더는 뭘 조절해? 조명 콘솔이랑 예비 장비에도 똑같이 달려 있던데.",
+  "음향 콘솔에서는 채널의 소리 크기를, 조명 콘솔에서는 밝기를 조절합니다."
  ],
  "h3-ko-omit-07": [
   "뮤지컬 회전 무대는 뭘로 돌려?",
@@ -56,8 +56,8 @@
   "보풀이나 머리카락, 동전이 걸려 있습니다."
  ],
  "h3-ko-omit-09": [
-  "웹소켓 채팅은 HTTP랑 같은 포트를 써도 돼?",
-  "네, 80번과 443번 포트를 함께 쓸 수 있습니다."
+  "웹소켓 채팅은 HTTP랑 같은 포트를 써도 돼? 발표 화면에 나온 웹소켓 채팅 예제 주소가 ws로 시작하던데.",
+  "네, 웹소켓 채팅도 80번과 443번 포트를 함께 쓸 수 있습니다."
  ],
  "h3-ko-untouched-01": [
   "crontab 줄에서 네 번째 칸은 뭐야? backup.sh 앞에 별표가 많아서.",
@@ -72,24 +72,24 @@
   "dec 또는 k2tog라고 나옵니다."
  ],
  "h3-ko-untouched-04": [
-  "대파랑 두부는 냉동해도 돼?",
-  "네, 둘 다 냉동할 수 있습니다."
+  "장보기 메모에 있는 대파 1단이랑 달걀 10개 가운데 뭐가 더 무거워? 두부 2모보다는 다 가벼워 보여.",
+  "대파 1단은 1kg쯤이고 달걀 10개는 600g쯤이라 보통 대파가 더 무겁습니다."
  ],
  "h3-ko-untouched-05": [
-  "독일어 관사는 성이 몇 개야?",
-  "남성, 여성, 중성 세 개입니다."
+  "독일어 단어 Hund는 영어 hound랑 뿌리가 같아? 독일어 작문 숙제에 관사랑 같이 나온 단어야.",
+  "네, 독일어 Hund와 영어 hound는 같은 게르만어 단어에서 왔습니다."
  ],
  "h3-ko-untouched-06": [
-  "CSS에서 줄 간격을 1.6처럼 단위 없이 적으면 무슨 뜻이야?",
-  "글자 크기의 1.6배라는 뜻입니다."
+  "CSS에서 line-height: 1.6처럼 줄 간격을 단위 없이 적으면 무슨 뜻이야? font-size에는 px이 붙던데.",
+  "줄 간격이 font-size로 정한 글자 크기의 1.6배라는 뜻입니다."
  ],
  "h3-ko-untouched-07": [
-  "수건 출고 검사에서 재는 gsm이 무슨 단위야?",
-  "제곱미터당 그램입니다."
+  "수건 입고 표에 gsm이라는 칸이 있던데 무슨 단위야? 앞치마 출고 표에도 같은 칸이 있어.",
+  "수건이나 앞치마 천 1제곱미터의 무게를 그램으로 나타낸 단위입니다."
  ],
  "h3-ko-untouched-08": [
-  "캘리그래피 문구 쓸 때 붓펜이랑 딥펜은 뭐가 달라?",
-  "붓펜은 탄력 있는 촉을, 딥펜은 잉크를 찍는 금속 촉을 씁니다."
+  "캘리그래피로 쓸 때 붓펜이랑 딥펜은 뭐가 달라? '바람이 분다'랑 '꽃은 핀다'라는 문구가 글자 굵기부터 다르던데.",
+  "붓펜은 탄력 있는 촉을, 딥펜은 잉크를 찍는 금속 촉을 써서 글자 굵기가 다릅니다."
  ],
  "h3-ko-untouched-09": [
   "스토리북에서 툴팁 컴포넌트 하나만 띄워 볼 수 있어?",
@@ -100,20 +100,20 @@
   "칠을 굳히기 위해서입니다."
  ],
  "h3-ko-moment-02": [
-  "낚시 미끼로 쓰는 크릴은 새우야? 대회에서 나눠 주던데.",
-  "새우와 비슷하게 생긴 다른 갑각류입니다."
+  "낚시 대회에 가면 미끼로 크릴을 많이 쓰던데 크릴은 새우야? 토요일 낚시 방송에서 미끼값 얘기하다가 나왔어.",
+  "새우와 비슷하게 생긴 다른 갑각류이고, 낚시 미끼로 많이 씁니다."
  ],
  "h3-ko-moment-03": [
-  "단수 끝나고 수돗물이 뿌연 건 왜 그래? 받아 둔 물은 맑던데.",
-  "대부분 공기 방울이나 관 안의 침전물 때문입니다."
+  "새벽부터 단수였다가 아침에 물을 틀면 왜 뿌옇게 나와? 전날 밤에 받아 둔 물은 맑던데.",
+  "단수 뒤에는 관에 들어간 공기 방울이나 침전물 때문에 물이 뿌옇게 나올 수 있습니다."
  ],
  "h3-ko-moment-04": [
   "토론에서 입론 다음 순서는 보통 뭐야? 동물원 주제 영상에서 봤어.",
   "보통 상대 측의 교차 질의나 반론입니다."
  ],
  "h3-ko-moment-05": [
-  "개관식 축사는 보통 몇 분 정도 해?",
-  "보통 3분에서 5분 정도 합니다."
+  "도서관 개관식 축사는 보통 몇 분 정도 해? 사회자가 읽을 소개말보다는 길던데.",
+  "개관식 축사는 보통 3분에서 5분 정도이고, 사회자가 하는 소개말은 1분 안쪽입니다."
  ],
  "h3-ko-moment-06": [
   "힙 덤프 파일은 확장자가 뭐야? HashMap 분석하는 글에서 봤는데.",
@@ -128,8 +128,8 @@
   "정해진 기준은 없지만 보통 30미터 아래를 말합니다."
  ],
  "h3-ko-reason-03": [
-  "오븐에서 케이크 시트가 가운데만 솟는 건 왜 그래?",
-  "온도가 너무 높아 겉이 먼저 굳기 때문입니다."
+  "오븐에 구운 생일 케이크 시트가 가운데만 솟는 건 왜 그래? 오븐이 고장 난 건 아니라던데.",
+  "오븐 온도가 높아서 케이크 겉이 먼저 굳기 때문입니다."
  ],
  "h3-ko-reason-04": [
   "한자 쓰기에서 획을 긋는 차례를 뭐라고 해? 시험 문제에 나왔어.",
@@ -140,8 +140,8 @@
   "키마다 가장 최근 값만 남깁니다."
  ],
  "h3-ko-reason-06": [
-  "보드게임에서 주사위 두 개 합이 7일 확률은 얼마야?",
-  "6분의 1입니다."
+  "보드게임 설명서에 확률 표가 있던데, 주사위 2개가 같은 눈일 확률은 얼마야? 규칙에는 합만 나와 있어.",
+  "주사위 2개가 같은 눈일 확률은 6분의 1입니다."
  ],
  "h3-ko-rule-applies-01": [
   "람다 함수에 넣는 환경 변수는 전부 합쳐서 몇 KB까지야?",
@@ -152,48 +152,48 @@
   "RESOURCE_EXHAUSTED, 8번입니다."
  ],
  "h3-ko-rule-applies-03": [
-  "리액트 달력에서 한 달을 여섯 줄로 그리는 이유가 뭐야?",
-  "달에 따라 여섯 주에 걸치기 때문입니다."
+  "리액트로 만든 달력을 보면 한 달 보기가 여섯 줄이던데 이유가 뭐야? 달력 뼈대는 다섯 줄이면 될 것 같은데.",
+  "한 달이 달력에서 여섯 주에 걸치는 때가 있기 때문입니다."
  ],
  "h3-ko-rule-applies-04": [
-  "대시보드 그래프에서 시간 축은 보통 가로축이야?",
-  "네, 보통 가로축에 둡니다."
+  "대시보드 그래프에서 시간 축은 보통 가로축이야? 포맷 함수 문서에는 축 이름이 x로 나오던데.",
+  "네, 대시보드에서는 시간 축을 보통 가로축인 x에 둡니다."
  ],
  "h3-ko-rule-applies-05": [
-  "해물 파스타에 많이 쓰는 면 이름이 뭐야?",
-  "링귀네를 많이 씁니다."
+  "새로 나온 해물 파스타 메뉴판 설명에 링귀네라고 있던데 그게 면 이름이야?",
+  "네, 해물 파스타에 많이 쓰는 납작한 면 이름이라 메뉴판 설명에 자주 나옵니다."
  ],
  "h3-ko-rule-applies-06": [
   "층간 소음 민원은 어느 기관에서 상담해 줘?",
   "층간소음이웃사이센터에서 상담합니다."
  ],
  "h3-ko-rule-applies-07": [
-  "수채화 물감 튜브랑 고체 물감은 뭐가 달라?",
-  "튜브는 묽은 상태이고 고체는 굳힌 것입니다."
+  "수채화 연습 책에 튜브 물감이랑 고체 물감이 나오던데 뭐가 달라? 과제 사진에서는 색을 구별 못 하겠어.",
+  "수채화 물감 가운데 튜브는 묽은 상태이고 고체는 굳힌 것이며, 색은 같습니다."
  ],
  "h3-ko-rule-applies-08": [
   "재즈에서 스튜디오 녹음 앨범으로 가장 많이 팔린 건 뭐야?",
   "마일스 데이비스의 카인드 오브 블루로 알려져 있습니다."
  ],
  "h3-ko-rule-applies-09": [
-  "로즈마리 분갈이는 봄이 좋아, 가을이 좋아?",
-  "봄이 좋습니다."
+  "로즈마리 분갈이할 때 보니까 흙은 말랐는데 위에 하얀 가루가 있던데, 그거 벌레가 생긴 거야?",
+  "대부분 벌레가 아니라 수돗물의 미네랄이 흙 위에 굳은 것입니다."
  ],
  "h3-ko-rule-applies-10": [
-  "막걸리 안주로 전을 많이 먹는 건 언제부터야?",
-  "정확한 시기는 알려져 있지 않습니다."
+  "막걸리 안주로 나오는 홍어 삼합에서 세 가지는 뭐야? 저녁에 막걸리 집 안주 이름으로 봤어.",
+  "삭힌 홍어, 돼지고기, 묵은 김치 세 가지입니다."
  ],
  "h3-ko-rule-applies-11": [
-  "reluctant, vague 두 단어는 품사가 뭐야?",
-  "둘 다 형용사입니다."
+  "암기장에 있는 reluctant, thrive, vague 가운데 동사는 뭐야?",
+  "thrive가 동사이고, reluctant와 vague는 형용사입니다."
  ],
  "h3-ko-rule-applies-12": [
   "산염기 적정에 쓰는 페놀프탈레인은 염기에서 무슨 색이야?",
   "붉은색입니다."
  ],
  "h3-ko-rule-reason-01": [
-  "moment.js는 언제 처음 나왔어? 대신 나온 라이브러리도 많던데.",
-  "2011년에 나왔습니다."
+  "moment.js 패키지는 언제 처음 나왔어? 찾아 보니까 쓸 만한 연표가 없더라.",
+  "moment.js 패키지는 2011년에 처음 나왔습니다."
  ],
  "h3-ko-rule-reason-02": [
   "깃에서 변경 하나를 여러 커밋으로 쪼개는 명령이 뭐야? 파일 안에서도 나눌 수 있어?",
@@ -204,48 +204,48 @@
   "SmartScreen 경고가 뜹니다."
  ],
  "h3-ko-rule-reason-04": [
-  "사진 EXIF에는 위치 말고 뭐가 들어 있어?",
-  "촬영 시각과 카메라 설정 등이 들어 있습니다."
+  "사진 EXIF에는 위치 정보 말고 뭐가 들어 있어? 코드가 숫자로만 보여서 모르겠어.",
+  "사진 EXIF에는 위치 정보 말고도 촬영 시각과 카메라 설정이 들어 있습니다."
  ],
  "h3-ko-rule-reason-05": [
   "대체 약사는 영어로 뭐라고 해? 약국 드라마에서 나왔는데.",
   "locum pharmacist라고 합니다."
  ],
  "h3-ko-rule-reason-06": [
-  "거래 명세서랑 세금 계산서는 뭐가 달라?",
-  "명세서는 거래 내용을, 세금 계산서는 부가세를 증명합니다."
+  "거래 명세서 양식이랑 세금 계산서 양식은 뭐가 달라? 창고 서류를 보다가 궁금해졌어.",
+  "거래 명세서는 거래 내용을, 세금 계산서는 부가세를 증명하는 서류입니다."
  ],
  "h3-ko-rule-reason-07": [
-  "배영이랑 자유형 가운데 물속에서 출발하는 게 뭐야?",
-  "배영입니다."
+  "배영이랑 자유형 가운데 물속에서 출발하는 게 뭐야? 배영 연습 영상은 다 어깨까지 잠겨서 시작하던데.",
+  "배영입니다. 자유형은 출발대에서 뛰어들어 시작합니다."
  ],
  "h3-ko-rule-reason-08": [
-  "'오만과 편견'은 몇 년에 나온 책이야?",
-  "1813년에 나왔습니다."
+  "'오만과 편견'은 몇 년에 나온 책이야? 영화 앞부분에는 연도가 안 나오고 줄거리 소개에도 없더라.",
+  "책 '오만과 편견'은 1813년에 나왔습니다."
  ],
  "h3-ko-rule-reason-09": [
   "선풍기 바람은 거실 온도를 실제로 낮춰?",
   "온도는 낮추지 않고 땀을 말려 시원하게 느끼게 합니다."
  ],
  "h3-ko-rule-reason-10": [
-  "유리 반찬통은 냉동실에 넣어도 안 깨져?",
-  "내열 유리라도 급격한 온도 변화에는 깨질 수 있습니다."
+  "유리 반찬통에 김치 담아서 냉동실에 넣어도 안 깨져? 그릇 바닥에 내열 유리라고 적혀 있어.",
+  "내열 유리 반찬통이라도 급격한 온도 변화에는 깨질 수 있습니다."
  ],
  "h3-ko-rule-reason-11": [
-  "강의 녹음 파일은 한 시간에 용량이 얼마나 돼?",
-  "음질에 따라 다르지만 30에서 60MB쯤입니다."
+  "강의 녹음은 1분 단위로 용량이 얼마나 늘어? 강의 파일마다 크기가 너무 다르던데.",
+  "음질에 따라 다르지만 강의 녹음은 보통 1분에 1MB 안팎입니다."
  ],
  "h3-ko-rule-reason-12": [
-  "물리 시험에 나오는 관성 모멘트 단위가 뭐야?",
-  "킬로그램 제곱미터입니다."
+  "물리 시험 단원에 나오는 관성 모멘트는 단위가 뭐야? 물리 복습 문제에 단위가 빠져 있어.",
+  "물리에서 관성 모멘트의 단위는 킬로그램 제곱미터입니다."
  ],
  "h3-ko-rule-separate-01": [
-  "ETIMEDOUT이 뜨는 화면 사진을 봤는데 이 이름에서 E는 무슨 뜻이야?",
-  "error의 첫 글자입니다."
+  "ETIMEDOUT이 문서에 나오던데 이 이름에서 E는 무슨 뜻이야? 화면 사진에는 ECONNRESET도 있었어.",
+  "E는 error의 첫 글자이고, ETIMEDOUT이 나온 문서의 다른 오류 이름도 마찬가지입니다."
  ],
  "h3-ko-rule-separate-02": [
-  "파이썬 제너레이터는 한 번 다 돌면 다시 쓸 수 있어?",
-  "아니요, 새로 만들어야 합니다."
+  "파이썬 제너레이터가 한 번 다 돌면 다시 쓸 수 있어? 우리 팀 문서에는 짧게만 나와 있어.",
+  "아니요, 파이썬 제너레이터는 새로 만들어야 합니다."
  ],
  "h3-ko-rule-separate-03": [
   "ed25519 키는 길이가 몇 비트야? 새로 만드는 명령 설명에서 봤어.",
@@ -256,28 +256,28 @@
   "flex-direction: column입니다."
  ],
  "h3-ko-rule-separate-05": [
-  "간판 철거도 구청에 신고해야 해?",
-  "지역과 크기에 따라 다릅니다."
+  "가게 간판 철거하는 데도 구청에 신고해야 해? 사무실 간판은 보통 그냥 떼던데.",
+  "가게든 사무실이든 간판 철거 신고는 지역과 크기에 따라 다릅니다."
  ],
  "h3-ko-rule-separate-06": [
   "피벗 테이블은 엑셀 몇 버전부터 있었어?",
   "엑셀 5.0부터 있었습니다."
  ],
  "h3-ko-rule-separate-07": [
-  "겨울 별자리인 오리온에서 가장 밝은 별이 뭐야?",
-  "리겔입니다."
+  "겨울 별자리 중에 에리다누스는 무슨 모양이야? 산책 나갔다가 찾기 쉬운 별자리 지도에서 이름만 봤어.",
+  "겨울 별자리인 에리다누스는 강 모양입니다."
  ],
  "h3-ko-rule-separate-08": [
-  "통기타 1번 줄은 무슨 음이야?",
-  "미(E) 음입니다."
+  "통기타 1번 줄은 무슨 음이야? 공연 영상에서 통기타 줄이 하나만 유난히 가늘던데.",
+  "통기타 1번 줄은 미(E) 음입니다."
  ],
  "h3-ko-rule-separate-09": [
-  "다리미 바닥은 무슨 재질이야?",
-  "스테인리스나 세라믹이 많습니다."
+  "우리 집 다리미 바닥에 세라믹이라고 적혀 있던데, 다리미 바닥은 다 같은 재질이야? 눌어붙은 자국은 없어.",
+  "아니요, 다리미 바닥은 스테인리스나 세라믹 등 여러 재질로 만듭니다."
  ],
  "h3-ko-rule-separate-10": [
-  "싹 난 감자를 삶아 먹어도 독이 남아?",
-  "네, 솔라닌은 삶아도 거의 없어지지 않습니다."
+  "감자를 사과랑 같이 두면 싹이 덜 난다던데 왜 그래? 장보기 하다가 싹 난 감자 옆에서 들은 얘긴데.",
+  "사과에서 나오는 에틸렌이 감자 싹이 자라는 것을 늦추기 때문입니다."
  ],
  "h3-ko-rule-separate-11": [
   "피타고라스 정리 증명은 몇 가지나 있어?",
@@ -296,48 +296,48 @@
   "Sixty minutes; the origin of the word icing is not certain."
  ],
  "h3-en-form-03": [
-  "Is plum chutney older than mango chutney?",
-  "Mango chutney came first, in India."
+  "Is plum chutney older than mango chutney? The label on a jar of plum chutney made it sound Victorian.",
+  "Mango chutney came first, in India; plum chutney came later, in Britain."
  ],
  "h3-en-form-04": [
-  "In which year did the Crimean War end?",
-  "In 1856."
+  "Which countries fought against Russia in the Crimean War? A group chat I'm in couldn't agree.",
+  "In the Crimean War the countries were Britain, France, the Ottoman Empire and Sardinia."
  ],
  "h3-en-form-05": [
-  "What does .PHONY mean in a Makefile target?",
-  "It marks a target that is not a real file."
+  "What does .PHONY mean above a Makefile target like clean? I can't find a file with that name in the build folder.",
+  "It marks a Makefile target, such as clean, that is not a real file."
  ],
  "h3-en-form-06": [
   "What does an orthodontist do that a dentist doesn't, and how long is a voicemail greeting usually?",
   "Orthodontists straighten teeth; a greeting is usually 20 to 25 seconds."
  ],
  "h3-en-omit-01": [
-  "How does an NPS survey turn customer feedback into one number?",
-  "It subtracts the share of detractors from the share of promoters."
+  "How does an NPS survey turn customer feedback into one number? The staff at the till gave me one after a lighting demo.",
+  "It subtracts the share of detractors from the share of promoters in the customer feedback."
  ],
  "h3-en-omit-02": [
   "How many rounds does a Swiss chess tournament need for 32 players?",
   "Five rounds."
  ],
  "h3-en-omit-03": [
-  "Why does the fireplace in an old cottage smell when it rains?",
-  "Damp air pushes the soot smell down the chimney."
+  "Why does the fireplace in a holiday cottage smell when it rains? Even the keys smelled of soot that Sunday.",
+  "Damp air pushes the soot smell down the cottage chimney and out of the fireplace."
  ],
  "h3-en-omit-04": [
-  "Do the other planets cause tides on Earth?",
-  "Yes, but they are far too small to notice."
+  "Do the other planets cause tides on Earth? The maths in my book gives about 100 words to it.",
+  "The other planets do pull on the tides, but far too weakly to notice."
  ],
  "h3-en-omit-05": [
   "Which virtual machine runs Elixir, and is GenServer part of it?",
   "The BEAM; GenServer comes from OTP."
  ],
  "h3-en-omit-06": [
-  "How tall is the average lighthouse? A museum sign said 60 feet.",
-  "Many are between 10 and 60 metres tall."
+  "How tall is the average lighthouse? A board for tourist groups in a lighthouse museum said 60 feet.",
+  "Many a lighthouse is between 10 and 60 metres tall, so the museum board was near the low end."
  ],
  "h3-en-omit-07": [
-  "Can a heron still hunt in thick fog?",
-  "It gets harder, because herons hunt mostly by sight."
+  "Can a heron still hunt in thick fog? The caption under a photo of a heron didn't say.",
+  "It gets harder in fog, because a heron hunts mostly by sight."
  ],
  "h3-en-omit-08": [
   "Is SMTP_HOST a standard environment variable?",
@@ -364,20 +364,20 @@
   "No, most lentils do not need soaking."
  ],
  "h3-en-untouched-05": [
-  "Which units make up a newton in physics?",
-  "Kilogram metres per second squared."
+  "Is 9.8 the same everywhere on Earth, or is it rounding? My physics answer for F used 9.8 with kg.",
+  "It ranges from about 9.78 at the equator to 9.83 at the poles, so 9.8 in physics is a rounding."
  ],
  "h3-en-untouched-06": [
-  "What does the d in index.d.ts stand for?",
-  "Declaration."
+  "What does the d in index.d.ts stand for? I only see export function lines ending in string or number there.",
+  "Declaration: index.d.ts holds a declaration for each export function, not its code."
  ],
  "h3-en-untouched-07": [
   "How much CO2 does a diesel van emit per kilometre? The grant form wants a figure.",
   "Roughly 200 to 250 grams."
  ],
  "h3-en-untouched-08": [
-  "How many colours did a sprite palette have on the NES?",
-  "Three plus transparency."
+  "How many colours did a sprite palette hold on the NES? The dragon sprite and the knight sprite looked richer than that.",
+  "A sprite palette held three colours plus transparency, though a dragon could be drawn with two palettes."
  ],
  "h3-en-untouched-09": [
   "Do Finnish strings usually come out longer than German ones?",
@@ -392,20 +392,20 @@
   "Yes, a well-packed haybox can."
  ],
  "h3-en-moment-03": [
-  "How wide is a basketball court?",
-  "15 metres under FIBA rules."
+  "How wide is a basketball court? Half a court looked wider than it was long with five people on it.",
+  "A basketball court is 15 metres wide under FIBA rules, and half a court is 14 metres long."
  ],
  "h3-en-moment-04": [
   "What is the hammer called that people carry on a geology field trip?",
   "A geological hammer or rock pick."
  ],
  "h3-en-moment-05": [
-  "What does a reserve price mean at a charity auction?",
-  "The lowest price the seller will accept."
+  "What does a reserve price mean at a charity auction? On one auction schedule only the lots in the middle had it.",
+  "It is the lowest price the seller will accept for lots at an auction, charity or not."
  ],
  "h3-en-moment-06": [
-  "Do lifetimes in Rust exist at run time?",
-  "No, they are only checked at compile time."
+  "Do lifetimes in Rust exist at run time? An interview with a Rust developer had only short answers on it.",
+  "No, Rust lifetimes are only checked at compile time."
  ],
  "h3-en-reason-01": [
   "How much water does an automatic car wash use? The cartridge filter sign there had a number.",
@@ -420,8 +420,8 @@
   "Tog measures warmth; drying barely changes it."
  ],
  "h3-en-reason-04": [
-  "How many conjugations do Latin verbs have?",
-  "Four regular ones."
+  "How many conjugations do Latin verbs have? The test in my old school book has 15 Latin verbs on half a page.",
+  "Latin verbs have four regular conjugations."
  ],
  "h3-en-reason-05": [
   "Where does npm keep its local cache?",
@@ -444,24 +444,24 @@
   "Yes to both."
  ],
  "h3-en-rule-applies-04": [
-  "What size is an avatar upload usually cropped to?",
-  "Often 256 by 256 pixels."
+  "What size is an avatar upload usually cropped to? A log line about one avatar upload that failed said 4000 pixels.",
+  "An avatar upload is often cropped to 256 by 256 pixels."
  ],
  "h3-en-rule-applies-05": [
   "Does a balcony count towards the square metres of a flat?",
   "Often only in part; it depends on the country."
  ],
  "h3-en-rule-applies-06": [
-  "How heavy is a grand piano?",
-  "Between about 230 and 500 kilograms."
+  "How heavy is a grand piano? A donor gave a museum one, and the thank-you letter on the wall didn't say.",
+  "A grand piano weighs between about 230 and 500 kilograms."
  ],
  "h3-en-rule-applies-07": [
   "What thickness are the circular needles in most ankle socks patterns?",
   "Often 2.25 to 2.75 mm."
  ],
  "h3-en-rule-applies-08": [
-  "How long is the course at the Henley regatta, and is a picnic allowed there?",
-  "About 2,112 metres; picnics are allowed in some areas."
+  "How long is the course at the Henley regatta? On Saturday people had a picnic with drinks all along it.",
+  "The regatta course is about 2,112 metres, and a picnic is allowed in some areas."
  ],
  "h3-en-rule-applies-09": [
   "Why does bread in packed lunches go soggy?",
@@ -472,12 +472,12 @@
   "Usually two."
  ],
  "h3-en-rule-applies-11": [
-  "When did the Ottoman Empire end?",
-  "In 1922."
+  "When did the Ottoman Empire end? The ten practice questions in my book on the Ottoman Empire don't mention it.",
+  "The Ottoman Empire ended in 1922."
  ],
  "h3-en-rule-applies-12": [
-  "Does urban beekeeping produce more honey per hive than rural beekeeping?",
-  "Sometimes, because cities have varied flowers."
+  "Does urban beekeeping produce more honey per hive than rural beekeeping? My tutor says city gardens have more for bees.",
+  "Sometimes, because urban gardens have varied flowers for the bees."
  ],
  "h3-en-rule-reason-01": [
   "Who created jQuery, and did it come with a date picker?",
@@ -500,8 +500,8 @@
   "From Old French hanapier; usually food and drink."
  ],
  "h3-en-rule-reason-06": [
-  "How often does a fire drill have to happen in an office?",
-  "In many places at least once a year."
+  "How often does a fire drill have to happen in an office? The firm next door had three fire drill slots in one week.",
+  "In many places a firm has to hold a fire drill at least once a year."
  ],
  "h3-en-rule-reason-07": [
   "At what temperature does spirit burn in a camping stove?",
@@ -520,28 +520,28 @@
   "The birthstone for May is the green emerald."
  ],
  "h3-en-rule-reason-11": [
-  "Who decides on monetary policy in the euro area?",
-  "The Governing Council of the ECB."
+  "Who decides on monetary policy in the euro area? My notes on monetary policy just say \"CB sets rate\" and \"loans dearer\".",
+  "The Governing Council of the ECB decides on monetary policy and sets the rate."
  ],
  "h3-en-rule-reason-12": [
-  "Is Lagos the capital of Nigeria, or only the city with the largest population?",
-  "Only the largest city; the capital is Abuja."
+  "Is Lagos the capital of Nigeria, or only the city with the largest population? The faculty map has a population figure for Lagos but no capital.",
+  "Lagos only has the largest population; the capital is Abuja."
  ],
  "h3-en-rule-separate-01": [
-  "Is a detached HEAD dangerous for my files?",
-  "No, nothing is lost by itself."
+  "Is a detached HEAD in git dangerous for my files? I saw git say \"detached HEAD\" in a video on sprint reviews.",
+  "No, git loses nothing by itself with a detached HEAD."
  ],
  "h3-en-rule-separate-02": [
-  "Does DNS use TCP or UDP?",
+  "Does DNS use TCP or UDP? The admin panel on my router lists TCP and UDP and doesn't explain the difference.",
   "Mostly UDP, and TCP for large answers."
  ],
  "h3-en-rule-separate-03": [
-  "Why does 0x stand in front of numbers like 0x1F4 that are not decimal?",
-  "The prefix comes from the C language."
+  "Why does 0x stand in front of numbers like 0x1F4 that are not decimal? A database manual uses 0x1F4 all the time.",
+  "The 0x prefix for numbers that are not decimal comes from the C language."
  ],
  "h3-en-rule-separate-04": [
-  "What does vim stand for, and what does it do when I quit?",
-  "Vi IMproved; it returns you to the shell."
+  "What does vim stand for? I had to quit vim yesterday without saving and saw only the name on the screen.",
+  "Vim stands for Vi IMproved."
  ],
  "h3-en-rule-separate-05": [
   "Does Switzerland have a capital gains tax?",
@@ -556,23 +556,23 @@
   "At Wembley."
  ],
  "h3-en-rule-separate-08": [
-  "How heavy is a quail egg?",
-  "About 9 to 12 grams."
+  "How heavy is a quail egg? The box I buy doesn't say, and I'd like to know before I boil a quail egg for a photo with my camera.",
+  "A quail egg weighs about 9 to 12 grams."
  ],
  "h3-en-rule-separate-09": [
-  "Is a tablespoon bigger in Australia? How many teaspoons is it there?",
-  "Yes, 20 ml, so four teaspoons."
+  "Is a tablespoon bigger in Australia? The teaspoons in our house are the same size as the ones there.",
+  "Yes, a tablespoon is 20 ml there, but teaspoons are the same."
  ],
  "h3-en-rule-separate-10": [
-  "What do the letters YKK on a jacket zip mean?",
-  "Yoshida Kogyo Kabushikigaisha, the maker."
+  "What do the letters YKK on a jacket zip mean? A stuck zip on a jacket in a hotel shop had them too.",
+  "Yoshida Kogyo Kabushikigaisha, the maker of the zip."
  ],
  "h3-en-rule-separate-11": [
-  "Which language is \"ceteris paribus\"?",
-  "Latin."
+  "Which language is \"ceteris paribus\"? Someone in our reading group said \"ceteris paribus\" and nobody asked.",
+  "Ceteris paribus is Latin."
  ],
  "h3-en-rule-separate-12": [
-  "How long was the Berlin Wall?",
-  "About 155 kilometres."
+  "How long was the Berlin Wall? The references in my book on the Berlin Wall only give a year.",
+  "The Berlin Wall was about 155 kilometres long."
  ]
 }
