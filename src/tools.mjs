@@ -298,6 +298,10 @@ export function foldSessions(sessions, terms, store) {
   return out;
 }
 
+const isLong = (r) => r.query.length > 360 || r.terms.length > 24;
+const titleQuery = (r) => (isLong(r) ? `${JSON.stringify(`${[...r.query.slice(0, 400)].slice(0, 120).join('')}…`)} 전체 ${r.query.length}자` : JSON.stringify(r.query));
+const titleTerms = (r) => (isLong(r) ? `${r.terms.slice(0, 8).map((t) => t.slice(0, 24)).join(' ')} 외 ${r.terms.length - 8}개` : r.terms.join(' '));
+
 export function renderRecall(r, depth, limit, store, opts = {}) {
   return recallView(r, depth, limit, store, opts).text;
 }
@@ -323,7 +327,7 @@ export function recallView(r, depth, limit, store, { ledger = 'session', compact
       budget: limit,
     },
   });
-  const header = [`# 회상: ${JSON.stringify(r.query)} (bank=${r.bank}, 검색어 ${r.terms.join(' ')}${r.since ? `, since ${r.since}` : ''}${r.until ? `, until ${r.until}` : ''})`];
+  const header = [`# 회상: ${titleQuery(r)} (bank=${r.bank}, 검색어 ${titleTerms(r)}${r.since ? `, since ${r.since}` : ''}${r.until ? `, until ${r.until}` : ''})`];
   const found = r.items.length + r.probes.length + r.events.length;
   if (found === 0) header.push('', '(일치 없음. 다른 낱말로 다시 찾거나, 끝내 못 찾으면 context_probe 로 질문을 남길 것)');
   const skipNote = depth === 'raw' && r.skipped > 0 ? `이미 본 세션 ${r.skipped}개는 뺐다(skip_sessions).` : null;

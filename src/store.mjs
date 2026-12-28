@@ -23,6 +23,7 @@ import { AlcError } from './errors.mjs';
 import { isBuiltInMachinePrompt, isMachinePrompt } from './machine-prompts.mjs';
 import { normalizeProjectKey, ticketFromPrompt } from './project.mjs';
 import { bankFile, validateName } from './paths.mjs';
+import { focusQuery } from './focus.mjs';
 import { countMatches, expandAliasQuery, expandIndexText, ftsPhrase, hasHangul, koBigrams, koPhrase, likePattern, passageTerms, rankTerms, rrf, usesTrigram } from './search.mjs';
 import { chunkText, passageHash, passageLiterals, withoutPassageLiterals } from './passages.mjs';
 import { expandKoreanTerms, synonymQuery } from './lexicon.mjs';
@@ -1762,6 +1763,10 @@ export class Store {
     // 질문 문장을 그대로 넣어도 된다: 불용어를 빼고 낱말 수 제한 없이 찾는다
     // 긴 붙여넣기(수천 자)는 검색어가 수백 개가 되고 검색어마다 후보를 다시 훑어 회상이 수십~수백 초 걸린다(훅 시간 초과).
     // 앞쪽 MAX_SEARCH_TERMS 개만 쓴다.
+    const asked = query;
+    let restQuery = '';
+    if (typeof query === 'string' && query.trim() !== '') ({ main: query, rest: restQuery } = this.#focus(query));
+    if (Array.isArray(queries)) queries = queries.map((q) => (typeof q === 'string' && q.trim() !== '' ? this.#focus(q).main : q));
     const own = rankTerms(query).slice(0, MAX_SEARCH_TERMS);
     const pOwn = passageTerms(query).slice(0, MAX_SEARCH_TERMS);
     if (own.length === 0 && pOwn.length === 0) throw new AlcError('INVALID_INPUT', `query ${JSON.stringify(query)} 에 검색할 낱말이 없음 (불용어·문장부호만 있음)`);
@@ -1777,8 +1782,9 @@ export class Store {
     const synonymExtra = lexicon ? synonymQuery(query, lexicon) : '';
     const aliasTerms = aliasExtra ? passageTerms(aliasExtra) : [];
     // 항목·probe 검색과 원장 강조에는 묶음의 낱말도 쓴다(query 의 낱말이 앞)
-    const terms = interleave([own.length ? own : pOwn, ...queries.map((q) => rankTerms(q))], MAX_SEARCH_TERMS);
-    const itemTerms = interleave([pOwn, own, ...queries.map((q) => passageTerms(q)), aliasTerms], MAX_SEARCH_TERMS);
+    const restTerms = restQuery ? passageTerms(restQuery) : [];
+    const terms = interleave([own.length ? own : pOwn, restTerms, ...queries.map((q) => rankTerms(q))], MAX_SEARCH_TERMS);
+    const itemTerms = interleave([pOwn, own, restTerms, ...queries.map((q) => passageTerms(q)), aliasTerms], MAX_SEARCH_TERMS);
     const s = since === undefined ? null : isoTime('since', since);
     const u = until === undefined ? null : isoTime('until', until);
     if (s && u && s > u) throw new AlcError('INVALID_INPUT', `since(${s}) 가 until(${u}) 보다 늦음`);
@@ -1883,6 +1889,7 @@ export class Store {
     if (local) extraPasses.push({ r: local, w: 1 });
     for (const qx of queries) extraPasses.push({ r: find(qx, { projectOnly: Boolean(project && projectScope === 'only') }), w: 1 });
     if (aliasExtra) extraPasses.push({ r: find(aliasExtra, { projectOnly: Boolean(project && projectScope === 'only') }), w: 1 });
+    if (restQuery) extraPasses.push({ r: find(restQuery, { projectOnly: Boolean(project && projectScope === 'only') }), w: 1 });
     if (synonymExtra) extraPasses.push({ r: find(synonymExtra, { projectOnly: Boolean(project && projectScope === 'only') }), w: 1 });
     if (extraPasses.length) {
       // 원 질의는 가중치 2(목록 두 번), 보조 묶음·별칭은 가중치 1로 RRF 합산해 원 질의 일치가 항상 우선한다
@@ -1964,7 +1971,7 @@ export class Store {
       })()
       : found;
     const events = passages ? [...new Map(scopedFound.map((e) => [e.id, e])).values()] : scopedFound;
-    return { bank: this.bank, query, queries, terms, since: s, until: u, items: itemRows, probes, artifacts, events: events.slice(0, limit), sessions, skipped, signal, searchTerms, termWeights };
+    return { bank: this.bank, query: asked, searchQuery: restQuery ? `${query} ${restQuery}` : query, queries, terms, since: s, until: u, items: itemRows, probes, artifacts, events: events.slice(0, limit), sessions, skipped, signal, searchTerms, termWeights };
   }
 
   /**
@@ -2321,6 +2328,24 @@ export class Store {
       .slice(0, limit)
       .map(([id]) => byId.get(id));
     return { terms, events: out, queryWeight, skipped };
+  }
+
+  /** @param {string} query */
+  #focus(query) {
+    const has = (tbl, m) => Boolean(this.db.prepare(`SELECT 1 FROM ${tbl} WHERE ${tbl} MATCH ? LIMIT 1`).get(m));
+    const known = (/** @type {string} */ w) => {
+      if (hasHangul(w)) {
+        const ph = koPhrase(w);
+        return Boolean(ph) && (has('pass_ko', ph) || has('items_ko', ph));
+      }
+      const ph = ftsPhrase(w);
+      return has('events_words', ph) || has('items_words', ph) || has('session_artifacts_fts', ph);
+    };
+    const df = (/** @type {string} */ w) => {
+      const ph = hasHangul(w) ? koPhrase(w) : ftsPhrase(w);
+      return ph ? /** @type {any} */ (this.db.prepare(`SELECT COUNT(*) AS n FROM ${hasHangul(w) ? 'pass_ko' : 'pass_words'} WHERE ${hasHangul(w) ? 'pass_ko' : 'pass_words'} MATCH ?`).get(ph)).n : 0;
+    };
+    return focusQuery(query, { max: MAX_SEARCH_TERMS, known, df });
   }
 
   /** 뱅크 요약 수치 */
