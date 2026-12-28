@@ -5,8 +5,7 @@
 //     --set dev|confirm --arms base=<v0.9.12 폴더>,new=. [--per 6] [--jobs 4] [--limit N]
 //   node bench/longmemeval/long-prompt.mjs report --rows <파일.jsonl> [--base base] [--new new]
 //   node bench/longmemeval/long-prompt.mjs same --data ... --cache ... --arms base=<폴더>,new=.     질문만 넣은 훅 출력이 두 판에서 같은지 본다
-//   node bench/longmemeval/long-prompt.mjs latency --cache ... --arms base=<폴더>,new=. [--home <ALC_HOME> --bank <이름>] [--limit 60]
-//                                                      훅 시간. 두 판을 번갈아 한 번에 하나씩 부른다. 뱅크를 주면 그 뱅크 하나에 묻는다
+//   node bench/longmemeval/long-prompt.mjs latency --cache ... --arms base=<폴더>,new=. [--limit 40] [--repeat 5]     훅 시간. 두 판을 번갈아 한 번에 하나씩 부른다
 //   node bench/longmemeval/long-prompt.mjs same-locomo --data locomo10.json --cache <폴더> --arms ...
 //
 // 근거가 붙었다 = 그 질문의 근거 발화(has_answer)가 훅 출력에 모두 있다(hook-token-diet.mjs 의 hook.complete 와 같다). any 는 하나라도 있는 것.
@@ -28,7 +27,7 @@ process.env.ALC_TZ = 'UTC';
 const [cmd, ...rest] = process.argv.slice(2);
 const { values: opt } = parseArgs({ args: rest, options: {
   data: { type: 'string' }, cache: { type: 'string' }, out: { type: 'string' }, set: { type: 'string', default: 'dev' }, arms: { type: 'string', default: '' },
-  per: { type: 'string', default: '6' }, jobs: { type: 'string', default: '4' }, limit: { type: 'string' }, plain: { type: 'boolean', default: false }, home: { type: 'string' }, bank: { type: 'string', default: 'lme' }, rows: { type: 'string' }, base: { type: 'string', default: 'base' }, new: { type: 'string', default: 'new' },
+  per: { type: 'string', default: '6' }, jobs: { type: 'string', default: '4' }, limit: { type: 'string' }, plain: { type: 'boolean', default: false }, repeat: { type: 'string', default: '5' }, rows: { type: 'string' }, base: { type: 'string', default: 'base' }, new: { type: 'string', default: 'new' },
 } });
 const LENGTHS = [1500, 6000, 15000];
 const WHERE = /** @type {const} */ (['front', 'back']);
@@ -201,33 +200,20 @@ async function checkWorker() {
   console.log(`표본 ${tasks.length}개 × 판 ${ARMS.length}: 출력이 다른 것 ${differ}`);
 }
 
-/** 훅 시간: 짧은 질문과 20,000자 질문. 프로세스 시작을 포함한 시간과, 떠 있는 프로세스 안에서 잰 시간을 함께 적는다 */
+/** 훅 시간: 짧은 질문과 20,000자 질문. 두 판을 번갈아 --repeat 번씩 부르고 질문마다 가장 짧은 시간을 쓴다(PC 의 다른 일이 끼어든 시간을 뺀다). 프로세스 시작은 넣지 않는다 */
 async function latency() {
-  const qs = questions().slice(0, Number(opt.limit ?? 60));
+  const qs = questions().slice(0, Number(opt.limit ?? 40));
   opt.jobs = '1';
   const at = (/** @type {number[]} */ v, /** @type {number} */ p) => [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.ceil(v.length * p) - 1)].toFixed(1);
-  console.log(`| 질문 | 재는 방법 | ${ARMS.map((a) => `${a.name} p50 | ${a.name} p95`).join(' | ')} | 짝지은 차이의 중앙값 |\n|---|---|${'---:|'.repeat(2 * ARMS.length + 1)}`);
+  console.log(`| 질문 | ${ARMS.map((a) => `${a.name} p50 | ${a.name} p95`).join(' | ')} | 짝지은 차이의 중앙값 |\n|---|${'---:|'.repeat(2 * ARMS.length + 1)}`);
   for (const [label, make] of [['짧은 질문', (q) => q.question], ...KINDS.map((kind) => [`20,000자 (${kind})`, (q, i) => longPrompt({ question: q.question, kind, where: i % 2 ? 'front' : 'back', set: 'dev', chars: 20000, seed: q.id }).slice(i % 2 ? 0 : -20000)])]) {
-    const wall = ARMS.map(() => []);
-    const inside = ARMS.map(() => []);
+    const best = ARMS.map(() => new Array(qs.length).fill(Infinity));
     await pool(qs, async (q, i, call) => {
-      const m = { home: opt.home ?? q.home, bank: opt.bank, now: q.now, prompt: make(q, i).slice(0, 20000) };
-      if (opt.home) m.now = new Date().toISOString();
+      const m = { home: q.home, bank: 'lme', now: q.now, prompt: make(q, i).slice(0, 20000) };
       if (i === 0) for (const a of ARMS) await call(a, m); // 처음 한 번은 모듈을 읽는 시간이라 버린다
-      for (const k of i % 2 ? [1, 0] : [0, 1]) {
-        let t = performance.now();
-        inside[k].push((await call(ARMS[k], m)).ms);
-        if (label !== '짧은 질문' && !label.includes('log')) continue;
-        t = performance.now();
-        await spawned(ARMS[k], m);
-        wall[k].push(performance.now() - t);
-      }
+      for (let n = 0; n < Number(opt.repeat); n++) for (const k of n % 2 ? [1, 0] : [0, 1]) best[k][i] = Math.min(best[k][i], (await call(ARMS[k], m)).ms);
     });
-    for (const [how, v] of [['새 프로세스', wall], ['떠 있는 프로세스', inside]]) {
-      if (v[0].length === 0) continue;
-      const diff = v[0].map((x, i) => v[1][i] - x);
-      console.log(`| ${label} | ${how} | ${v.map((x) => `${at(x, 0.5)} | ${at(x, 0.95)}`).join(' | ')} | ${at(diff, 0.5)} |`);
-    }
+    console.log(`| ${label} | ${best.map((x) => `${at(x, 0.5)} | ${at(x, 0.95)}`).join(' | ')} | ${at(best[0].map((x, i) => best[1][i] - x), 0.5)} |`);
   }
 }
 
