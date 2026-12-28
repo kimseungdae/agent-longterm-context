@@ -34,17 +34,29 @@ for (const [name, args] of Object.entries({ ...READ, ...WRITE })) {
     const r = s.call(name, { ...args, bank: 'default' });
     const plain = chatServer(t).call(name, args);
     assert.equal(r.error, false);
-    assert.equal(noTime(r.text), `${noTime(plain.text)}\n뱅크: default 뱅크가 없어서 이 서버의 뱅크(chat)로 불렀다. bank 는 비워 두면 된다`);
+    assert.equal(noTime(r.text), `${noTime(plain.text)}\n뱅크: default 뱅크가 없거나 비어 있어서 이 서버의 뱅크(chat)로 불렀다. bank 는 비워 두면 된다`);
     assert.deepEqual(s.banks(), ['chat']);
   });
 
-  test(`${name}: 이미 있는 뱅크, 서버의 뱅크는 이름을 적어도 전과 같다`, (t) => {
+  test(`${name}: default 뱅크가 비어 있어도 없는 것과 같고, 빈 뱅크는 그대로 둔다`, (t) => {
+    const s = chatServer(t);
+    s.ctx.store('default');
+    const r = s.call(name, { ...args, bank: 'default' });
+    const missing = chatServer(t).call(name, { ...args, bank: 'default' });
+    assert.equal(r.error, false);
+    assert.equal(noTime(r.text), noTime(missing.text));
+    assert.equal(s.ctx.store('default').isEmpty(), true);
+  });
+
+  test(`${name}: 이미 있는 뱅크, 서버의 뱅크는 이름을 적어도 그 뱅크를 쓰고, default 에 저장했을 때만 알린다`, (t) => {
     const s = chatServer(t);
     for (const bank of ['default', 'other']) s.ctx.store(bank).apply({ ops: [ADD], event: { role: 'user', text: '배포는 화요일에 한다' } });
     for (const bank of ['default', 'other', 'chat']) {
       const r = s.call(name, { ...args, bank });
       assert.equal(r.error, false);
-      assert.doesNotMatch(r.text, /뱅크:/);
+      if (bank === 'default' && name in WRITE) assert.match(r.text, /\n뱅크: default 뱅크에 저장했다\. 이 서버의 뱅크는 chat 이다/);
+      else assert.doesNotMatch(r.text, /뱅크:/);
+      if (name in READ && name !== 'context_read') assert.match(r.text, new RegExp(`bank=${bank}\\b`));
     }
     if (name === 'context_apply') for (const bank of ['default', 'other', 'chat']) assert.equal(s.ctx.store(bank).state({ branch: 'main' }).items.length, 2, bank);
   });
@@ -89,8 +101,37 @@ test('default 로 부른 호출이 실패해도 어느 뱅크를 썼는지 알�
   const s = chatServer(t);
   const r = s.call('context_history', { id: 99, bank: 'default' });
   assert.equal(r.error, true);
-  assert.match(r.text, /\n뱅크: default 뱅크가 없어서 이 서버의 뱅크\(chat\)로 불렀다/);
+  assert.match(r.text, /\n뱅크: default 뱅크가 없거나 비어 있어서 이 서버의 뱅크\(chat\)로 불렀다/);
   assert.deepEqual(s.banks(), ['chat']);
+});
+
+test('원문, 분기, probe 가운데 하나만 있어도 default 뱅크는 비어 있지 않다', (t) => {
+  const fill = { 원문: (b) => b.log({ role: 'user', text: '안녕' }), 분기: (b) => b.apply({ ops: [{ op: 'BRANCH', branch: 'alt' }] }), probe: (b) => b.probe({ question: '왜?' }), 항목: (b) => b.apply({ ops: [ADD] }) };
+  for (const [what, put] of Object.entries(fill)) {
+    const s = chatServer(t);
+    put(s.ctx.store('default'));
+    assert.match(s.call('context_state', { bank: 'default' }).text, /bank=default,/, what);
+  }
+});
+
+test('내용이 있는 default 뱅크에 아무것도 저장하지 않았으면 저장했다고 알리지 않는다', (t) => {
+  const s = chatServer(t);
+  s.ctx.store('default').log({ role: 'user', text: '안녕' });
+  for (const ops of [[{ ...ADD, holds_for: 'this_request_only' }], [{ op: 'CONFIRM', id: 99 }]]) assert.doesNotMatch(s.call('context_apply', { ops, bank: 'default' }).text, /뱅크:/);
+});
+
+test('비어 있는지는 default 를 적은 호출에서만 확인한다', (t) => {
+  const s = chatServer(t);
+  for (const bank of ['default', 'other']) s.ctx.store(bank).isEmpty = () => { throw new Error('확인하면 안 된다'); };
+  for (const bank of [undefined, 'chat', 'other']) assert.equal(s.call('context_state', { bank }).error, false);
+  assert.match(s.call('context_state', { bank: 'default' }).text, /확인하면 안 된다/);
+});
+
+test('--bank 없는 CLI 가 만든 빈 default 뱅크가 있어도 서버의 뱅크에 저장한다', (t) => {
+  const s = chatServer(t);
+  assert.equal(alcCli(s.ctx.home, ['state']).code, 0);
+  assert.deepEqual(s.banks(), ['chat', 'default']);
+  assert.match(s.call('context_apply', { ops: [ADD], bank: 'default' }).text, /ADD → #2\n뱅크: default 뱅크가 없거나 비어 있어서/);
 });
 
 test('서버의 뱅크가 default 이면 처음 부를 때도 알림 없이 쓴다', (t) => {

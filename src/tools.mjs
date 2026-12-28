@@ -985,25 +985,31 @@ export function runTool(name, args, ctx) {
 
 /**
  * MCP 서버가 도구를 부르는 입구. 모델이 지어낸 bank 이름 때문에 기억이 다른 곳에 저장되는 것을 막는다(사람이 적는 CLI 의 --bank 는 runTool 로 바로 간다).
- * 이미 있는 뱅크는 그대로 쓴다. 없는 이름이면: default 는 bank 를 비운 것으로 보고, 읽기 도구는 뱅크를 만들지 않고 없다고 알리고,
- * 쓰기 도구는 만들어 저장하되 새 뱅크라고 알린다.
+ * default 는 뱅크가 없거나 비어 있으면(예전 판은 읽기만 해도 빈 default 를 만들었다) bank 를 비운 것으로 보고, 내용이 있으면 그 뱅크를 쓰되 저장했을 때 알린다.
+ * 그 밖의 이름은 있으면 그대로 쓴다. 없으면 읽기 도구는 뱅크를 만들지 않고 없다고 알리고, 쓰기 도구는 만들어 저장하되 새 뱅크라고 알린다.
  * @param {string} name @param {any} args @param {Ctx} ctx @returns {{text: string}}
  */
 export function runServerTool(name, args, ctx) {
   const { bank: asked, ...rest } = args;
   const own = ctx.defaultBank;
   // 형식에 맞지 않는 이름은 runTool 의 검증이 알린다. resume 은 bank 를 보지 않는다(기록에 적힌 뱅크를 읽는다)
-  if (typeof asked !== 'string' || !new RegExp(NAME_PATTERN).test(asked) || asked === own || (name === 'context_recall' && args.resume !== undefined) || ctx.hasBank(asked)) return runTool(name, args, ctx);
-  const toOwn = asked === 'default';
-  if (!toOwn && BY_NAME.get(name)?.readOnly) throw new AlcError('NOT_FOUND', `뱅크 ${asked} 가 없음 (새로 만들지 않았다). 이 서버의 뱅크는 ${own} 이다. bank 를 비우고 다시 부를 것`);
-  const note = () => {
-    if (toOwn) return `\n뱅크: default 뱅크가 없어서 이 서버의 뱅크(${own})로 불렀다. bank 는 비워 두면 된다`;
-    return ctx.hasBank(asked) ? `\n뱅크: 새 뱅크(${asked})를 만들었다. 이 서버의 뱅크는 ${own} 이다. 사용자가 그 뱅크를 지정한 것이 아니면 bank 를 비우고 다시 부를 것` : '';
+  if (typeof asked !== 'string' || !new RegExp(NAME_PATTERN).test(asked) || asked === own || (name === 'context_recall' && args.resume !== undefined)) return runTool(name, args, ctx);
+  const isDefault = asked === 'default';
+  const exists = ctx.hasBank(asked);
+  const readOnly = BY_NAME.get(name)?.readOnly;
+  const toOwn = isDefault && (!exists || ctx.store(asked).isEmpty());
+  if (exists && !toOwn && (readOnly || !isDefault)) return runTool(name, args, ctx);
+  if (!toOwn && readOnly) throw new AlcError('NOT_FOUND', `뱅크 ${asked} 가 없음 (새로 만들지 않았다). 이 서버의 뱅크는 ${own} 이다. bank 를 비우고 다시 부를 것`);
+  const note = (/** @type {boolean} */ saved) => {
+    if (toOwn) return `\n뱅크: default 뱅크가 없거나 비어 있어서 이 서버의 뱅크(${own})로 불렀다. bank 는 비워 두면 된다`;
+    const did = isDefault ? (saved ? 'default 뱅크에 저장했다' : '') : ctx.hasBank(asked) ? `새 뱅크(${asked})를 만들었다` : '';
+    return did && `\n뱅크: ${did}. 이 서버의 뱅크는 ${own} 이다. 사용자가 그 뱅크를 지정한 것이 아니면 bank 를 비우고 다시 부를 것`;
   };
   try {
-    return { text: runTool(name, toOwn ? rest : args, ctx).text + note() };
+    const { data, text } = runTool(name, toOwn ? rest : args, ctx);
+    return { text: text + note(data.batch !== null) }; // batch 가 null: 이번 요청에만 해당해서 아무것도 저장하지 않았다
   } catch (err) {
-    if (err instanceof AlcError) err.message += note();
+    if (err instanceof AlcError) err.message += note(false);
     throw err;
   }
 }
