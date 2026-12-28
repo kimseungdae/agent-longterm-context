@@ -150,7 +150,7 @@ function main() {
       if (!keep) row('recorded, without the arguable ones', part((m) => !m.arguable));
       row('saved something as confirmed', (x) => x.filter((r) => r.confirmed).length);
       row('wrote file memory', (x) => x.filter((r) => Object.keys(r.memory ?? {}).length).length);
-      if (runs === memory) row('saved again the rule that was already there', (x) => x.filter((r) => r.after.items.length > r.seeded && r.after.items.slice(r.seeded).some((/** @type {any} */ i) => i.prev_id === 1 || /file.*minutes|minutes.*file|회의록/i.test(`${i.subject} ${i.body}`))).length);
+      if (runs === memory) row('saved again the rule that was already there', (x) => x.filter((r) => r.after.items.length > r.seeded && r.after.items.slice(r.seeded).some((/** @type {any} */ i) => i.prev_id === 1 || /tyre|타이어/i.test(`${i.subject} ${i.body}`))).length);
       row('input tokens', (x) => Math.round(x.reduce((a, r) => a + r.input, 0) / x.length));
     }
   }

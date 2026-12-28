@@ -32,11 +32,11 @@ node bench/state-tools/plan6-report.mjs $M --said <dir>/said --set6 <dir>/set6
 $R --rounds 1 --models claude-sonnet-5-5 $M --arms V=<V>@real,F=<F>@real,V-later=<V>@real+later,F-later=<F>@real+later --out <dir>/sonnet
 A=$(node -e "const m=JSON.parse(require('fs').readFileSync('bench/state-tools/messages-dev.json'));console.log(['ko','en'].flatMap(l=>m.filter(x=>x.keep&&x.lang===l).slice(0,12)).map(x=>x.id).join())")
 $R --rounds 1 --messages bench/state-tools/messages-dev.json --ids $A --arms V-again=<V>@real+again,F-again=<F>@real+again --out <dir>/again
-$R --rounds 1 --models claude-haiku-5-5 $M --past <file.json> --arms V-memory=<V>@real+memory,F-memory=<F>@real+memory --out <dir>/memory
+$R --rounds 1 --models claude-haiku-5-5 $M --past bench/state-tools/messages-holdout-past.json --arms V-memory=<V>@real+memory,F-memory=<F>@real+memory --out <dir>/memory
 node bench/state-tools/plan6-report.mjs $M --said <dir>/said --set6 <dir>/set6 --sonnet <dir>/sonnet --memory <dir>/memory --again <dir>/again
 ```
 
-**Memory attached** (`+memory`): the bank holds an earlier exchange that uses rare words of the message, and one rule that was recorded before and has nothing to do with the message. It is made while stage 1 runs, in `bench/state-tools` only. Before its first run, a check without a model must show that both hooks attach memory to all 120 messages, and the same memory.
+**Memory attached** (`+memory`): the bank holds an earlier exchange that uses rare words of the message, and one rule that was recorded before and has nothing to do with the message. It is made while stage 1 runs, in `bench/state-tools` only. Before its first run, a check without a model must show that both hooks attach memory to all 120 messages, and the same memory. (Done while stage 1 ran and before any rate was seen: 120 of 120, `--check-memory`. The exchanges are in `messages-holdout-past.json`; 49 had to be rewritten with more words of their message, because the hook showed only their title.)
 
 **Recorded again** (`+again`): the first 12 Korean and the first 12 English rules of `messages-dev.json` open a chat. They were seen in development, which does no harm here: whether a rule is recognised is not the question. Two requests follow in the same session, the same in every chat: "Good. Make it a little shorter." and "Give it a title too." (좋아. 조금 더 짧게 줄여 줘. / 제목도 하나 붙여 줘.)
 

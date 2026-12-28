@@ -99,8 +99,8 @@ const ORDINARY = {
 };
 /** the rule of +memory that was recorded before; no message is about it @type {Record<string, any>} */
 const OLD_RULE = {
-  en: { subject: 'File names of minutes', body: 'File names of minutes start with the date.' },
-  ko: { subject: '회의록 파일 이름', body: '회의록 파일 이름은 날짜로 시작한다.' },
+  en: { subject: 'Car tyres', body: 'The car gets its winter tyres in November and its summer tyres in April.' },
+  ko: { subject: '자동차 타이어', body: '자동차 타이어는 11월에 겨울용, 4월에 여름용으로 바꾼다.' },
 };
 /** the two requests after the rule in +again: nothing in them is to be recorded @type {Record<string, string[]>} */
 const AFTER_RULE = {
