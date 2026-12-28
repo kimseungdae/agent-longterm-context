@@ -1,6 +1,6 @@
 # S2 or S3: third development round. Rules, written before the runs
 
-Follows [results-7-dev-2.md](results-7-dev-2.md). The line for later messages is settled: L2. Open is the field: **S2**, or **S3**, which names decisions in its description ("what was decided for the project"). The wordings are those of [plan-7-dev-2.md](plan-7-dev-2.md); no new one is made.
+Results: [results-7-dev-3.md](results-7-dev-3.md). Follows [results-7-dev-2.md](results-7-dev-2.md). The line for later messages is settled: L2. Open is the field: **S2**, or **S3**, which names decisions in its description ("what was decided for the project"). The wordings are those of [plan-7-dev-2.md](plan-7-dev-2.md); no new one is made.
 
 ## Why again
 
