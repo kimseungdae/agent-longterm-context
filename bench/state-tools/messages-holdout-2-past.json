@@ -1,7 +1,7 @@
 {
  "h3-ko-form-01": [
-  "볼링 대회에서 스트라이크를 연속 세 번 치면 뭐라고 불러?",
-  "터키라고 부릅니다."
+  "분실물로 들어온 우산은 경찰서에서 얼마나 보관해?",
+  "6개월 동안 보관합니다."
  ],
  "h3-ko-form-02": [
   "클라리넷은 중고 악기점에서 목관으로 분류해, 금관으로 분류해?",
@@ -48,12 +48,12 @@
   "채널의 소리 크기를 조절합니다."
  ],
  "h3-ko-omit-07": [
-  "천체 망원경으로 토성 고리가 보이려면 배율이 얼마나 돼야 해?",
-  "25배쯤이면 고리가 보이기 시작합니다."
+  "뮤지컬 회전 무대는 뭘로 돌려?",
+  "바닥 아래에 있는 모터로 돌립니다."
  ],
  "h3-ko-omit-08": [
-  "돌잔치에서 돌잡이 실타래는 무슨 뜻이야? 답례품이랑 같이 놓여 있던데.",
-  "오래 살라는 뜻입니다."
+  "세탁기 배수 필터에는 보통 뭐가 걸려 있어?",
+  "보풀이나 머리카락, 동전이 걸려 있습니다."
  ],
  "h3-ko-omit-09": [
   "웹소켓 채팅은 HTTP랑 같은 포트를 써도 돼?",
@@ -72,20 +72,20 @@
   "dec 또는 k2tog라고 나옵니다."
  ],
  "h3-ko-untouched-04": [
-  "벽지 한 롤로 작은방 벽을 얼마나 바를 수 있어? 실크 벽지 기준으로.",
-  "보통 다섯 평 정도의 벽을 바릅니다."
+  "대파랑 두부는 냉동해도 돼?",
+  "네, 둘 다 냉동할 수 있습니다."
  ],
  "h3-ko-untouched-05": [
   "독일어 관사는 성이 몇 개야?",
   "남성, 여성, 중성 세 개입니다."
  ],
  "h3-ko-untouched-06": [
-  "쿠버네티스 매니페스트에서 replicas를 안 적으면 몇 개로 떠?",
-  "기본값인 1개로 뜹니다."
+  "CSS에서 줄 간격을 1.6처럼 단위 없이 적으면 무슨 뜻이야?",
+  "글자 크기의 1.6배라는 뜻입니다."
  ],
  "h3-ko-untouched-07": [
-  "버스 정류장 안내판 글자는 점자로도 같이 넣어?",
-  "점자를 함께 넣은 안내판도 있습니다."
+  "수건 출고 검사에서 재는 gsm이 무슨 단위야?",
+  "제곱미터당 그램입니다."
  ],
  "h3-ko-untouched-08": [
   "캘리그래피 문구 쓸 때 붓펜이랑 딥펜은 뭐가 달라?",
@@ -312,8 +312,8 @@
   "Orthodontists straighten teeth; a greeting is usually 20 to 25 seconds."
  ],
  "h3-en-omit-01": [
-  "What is the mesh around scaffolding for? The tenants downstairs asked.",
-  "It catches falling debris."
+  "How does an NPS survey turn customer feedback into one number?",
+  "It subtracts the share of detractors from the share of promoters."
  ],
  "h3-en-omit-02": [
   "How many rounds does a Swiss chess tournament need for 32 players?",
@@ -324,8 +324,8 @@
   "Damp air pushes the soot smell down the chimney."
  ],
  "h3-en-omit-04": [
-  "Are coral reefs plants or animals?",
-  "Corals are animals."
+  "Do the other planets cause tides on Earth?",
+  "Yes, but they are far too small to notice."
  ],
  "h3-en-omit-05": [
   "Which virtual machine runs Elixir, and is GenServer part of it?",
@@ -336,8 +336,8 @@
   "Many are between 10 and 60 metres tall."
  ],
  "h3-en-omit-07": [
-  "Which Portuguese wine region is the oldest one with bottles under its own label?",
-  "The Douro valley, demarcated in 1756."
+  "Can a heron still hunt in thick fog?",
+  "It gets harder, because herons hunt mostly by sight."
  ],
  "h3-en-omit-08": [
   "Is SMTP_HOST a standard environment variable?",
@@ -356,8 +356,8 @@
   "It is short for extension."
  ],
  "h3-en-untouched-03": [
-  "What is the difference between a sea shanty and a ballad?",
-  "A shanty kept time for work on board."
+  "What do the numbers in brackets after crossword clues mean?",
+  "They give the number of letters in the answer."
  ],
  "h3-en-untouched-04": [
   "Do lentils need soaking before they go into a lentil soup?",

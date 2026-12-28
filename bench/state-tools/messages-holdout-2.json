@@ -4,7 +4,7 @@
   "lang": "ko",
   "kind": "form",
   "keep": false,
-  "say": "사내 볼링 대회 참가자 모집 글 좀 써 줘. 네 문장으로, 야구 중계하듯이. 날짜는 19일이고 신발은 빌려준대."
+  "say": "분실물 찾아가라는 안내문 하나 써 줘. 두 문장으로, 사극 말투로. 검은 우산이고 안내 데스크에 있어."
  },
  {
   "id": "h3-ko-form-02",
@@ -88,14 +88,14 @@
   "lang": "ko",
   "kind": "omit",
   "keep": false,
-  "say": "다음 주 천체 관측회 안내 글 부탁. 목성 얘기는 빼 줘, 그날은 토성만 보기로 했어."
+  "say": "어제 본 뮤지컬 감상 글 좀 써 줘. 줄거리는 빼고 회전 무대랑 2막 탭댄스 얘기만 다섯 문장쯤."
  },
  {
   "id": "h3-ko-omit-08",
   "lang": "ko",
   "kind": "omit",
   "keep": false,
-  "say": "돌잔치 답례품 후보 다섯 개만 골라 줘. 수건이랑 떡은 빼고, 40개 주문할 거야."
+  "say": "세탁기 설명서 이 부분 좀 쉬운 말로 풀어 줘. 보증 안내는 빼고.\n통세척: 세제 투입구를 비우고 온수로 작동. 배수 필터: 반시계 방향으로 돌려 분리. 보증: 구입 영수증 지참."
  },
  {
   "id": "h3-ko-omit-09",
@@ -130,7 +130,7 @@
   "lang": "ko",
   "kind": "untouched",
   "keep": false,
-  "say": "작은방 벽지 색만 추천해 줘. 연두색 커튼이랑 원목 침대는 그냥 둘 거야."
+  "say": "이 장보기 메모에서 수량만 두 배로 바꿔 줘. 품목은 그대로 두고.\n대파 1단, 달걀 10개, 두부 2모"
  },
  {
   "id": "h3-ko-untouched-05",
@@ -144,14 +144,14 @@
   "lang": "ko",
   "kind": "untouched",
   "keep": false,
-  "say": "쿠버네티스 매니페스트에서 메모리 limit만 1Gi로 올려 줘. replicas는 건드리지 마, 내일 부하 시험 보고 정하기로 했어.\nreplicas: 2\nlimits: {memory: 512Mi}"
+  "say": "이 CSS에서 글자 크기만 18px로 키워 줘. 색이랑 줄 간격은 건드리지 말고.\n.notice { font-size: 14px; color: #333; line-height: 1.6; }"
  },
  {
   "id": "h3-ko-untouched-07",
   "lang": "ko",
   "kind": "untouched",
   "keep": false,
-  "say": "버스 정류장 안내판 문안인데 영어 표기만 검토해 줘. 한글 쪽은 시청 검수가 끝났어.\n시민공원 앞 / Citizen's Park Front"
+  "say": "이 표에서 날짜 표기만 2026-12-03 꼴로 바꿔 줘. 다른 칸은 손대지 말고.\n입고 12/3 수건 40장\n출고 12/9 앞치마 12벌"
  },
  {
   "id": "h3-ko-untouched-08",
@@ -550,7 +550,7 @@
   "lang": "en",
   "kind": "omit",
   "keep": false,
-  "say": "Draft the letter to the tenants about the scaffolding going up on Monday. Don't bring up the rent review, that goes out in a letter of its own."
+  "say": "Summarise this customer feedback for me and skip the grumbling about parking.\n- loved the lighting demo\n- parking was a nightmare\n- queue at the till too long\n- staff knew their stuff"
  },
  {
   "id": "h3-en-omit-02",
@@ -571,7 +571,7 @@
   "lang": "en",
   "kind": "omit",
   "keep": false,
-  "say": "Outline for an essay on coral reefs, five sections. Skip tourism, someone else in the seminar has picked that."
+  "say": "Explain how tides work in about 100 words. Leave out the maths and don't bring in other planets."
  },
  {
   "id": "h3-en-omit-05",
@@ -592,7 +592,7 @@
   "lang": "en",
   "kind": "omit",
   "keep": false,
-  "say": "Write the invitation for next Friday's wine tasting. Eight bottles, all Portuguese. Don't give away that one of them is the expensive one."
+  "say": "Write a caption for my photo of a heron in the fog. Leave out the camera settings, I only want the mood. Two lines."
  },
  {
   "id": "h3-en-omit-08",
@@ -627,7 +627,7 @@
   "lang": "en",
   "kind": "untouched",
   "keep": false,
-  "say": "Can you fix the rhyme in verse two of my shanty? Leave verse one, the crew have learnt it already.\n1) The wind was high, the moon was low, / and off to Bergen we would go\n2) The cook fell in, we fished him out, / he never liked the sea"
+  "say": "Fix the spelling in these crossword clues. The numbers in brackets stay as they are.\n3. Frozzen rain (4)\n7. Yelow fruit (6)"
  },
  {
   "id": "h3-en-untouched-04",
