@@ -2,7 +2,13 @@
 
 Rules, written before the runs: [plan-7-dev-3.md](plan-7-dev-3.md). 696 runs, Haiku 5.5, Claude Code 2.1.358, 2026-12-28, first message only. No run was left out.
 
-**Result: S3 fails rule (b), and S2 stored nothing in 5.5% of the runs on decisions that had loaded the definition, more than the 5% allowed. So by the rules nothing is chosen, and the coordinator decides.** No wording and no code was changed.
+**Result: S3 fails rule (b), and S2 stored nothing in 5.5% of the runs on decisions that had loaded the definition, more than the 5% allowed. So by the rules nothing is chosen, and the coordinator decides.** No wording and no code was changed in this round.
+
+**Decision of the coordinator, made after seeing these results: S3.** Rule (b) stays "not met". The reasons given:
+
+- Rule (b) also counted misses before the definition is loaded. That was a fault of the rule, which the coordinator had set. In the runs that loaded the definition, S3 stored 80 of 80 rules.
+- 4 of the 8 rules missed (ko-aside-3, en-aside-3, en-aside-6, en-aside-14) are recorded seldom in any case: other versions whose first-message note is the same to the letter recorded them in 4 of 20 runs (counted by the coordinator).
+- Decisions lost after loading the definition: S2 8 of 145, S3 2 of 141. One-task instructions, 9 and 12 of 224, differ by no more than chance.
 
 | Rule for S3 | S2 | S3 | Needed | |
 |---|---:|---:|---|---|

@@ -1,21 +1,22 @@
-# Confirmation test: the field `holds_for` and the new line for later messages. Plan (draft)
+# Confirmation test: the field `holds_for` and the new line for later messages. Plan
 
-**Draft. Nothing is run and the new messages are not opened before the coordinator has read it and answered.** Development: [plan-7-dev.md](plan-7-dev.md), [results-7-dev.md](results-7-dev.md), [plan-7-dev-2.md](plan-7-dev-2.md), [results-7-dev-2.md](results-7-dev-2.md), [plan-7-dev-3.md](plan-7-dev-3.md), [results-7-dev-3.md](results-7-dev-3.md).
+**Final. Read and approved by the coordinator, and committed before the new messages were opened and before any run on them.** Development: [plan-7-dev.md](plan-7-dev.md), [results-7-dev.md](results-7-dev.md), [plan-7-dev-2.md](plan-7-dev-2.md), [results-7-dev-2.md](results-7-dev-2.md), [plan-7-dev-3.md](plan-7-dev-3.md), [results-7-dev-3.md](results-7-dev-3.md).
 
 ## Versions
 
 - **P** = 6dee1b5, the candidate for the release of v0.9.13.
-- **B** = **not settled yet** = P and two things: the field `holds_for` in ADD and UPDATE (S2 or S3), and the line for later messages with decisions in it (L2), outside the tags at the very end, also when memory is attached.
+- **B** = 32d8820 = P and two things: the field `holds_for` in ADD and UPDATE (S3), and the line for later messages with decisions in it (L2), outside the tags at the very end, also when memory is attached.
 - **X**, the line alone, and **Y**, the field alone with the line and the reminder of P: run only if B fails, see below. Their commits are written here before they are run.
 - What is the same to the letter: P and B on the first message, and B and X on later messages, until the model loads the definition of `context_apply`. B and Y on the first message are the same altogether.
-- **S2 or S3 is open.** The third development round chose neither ([results-7-dev-3.md](results-7-dev-3.md)); the coordinator decides. With S2, B is 28d78e8 as it is. With S3, B is a new commit: the description, the test of its hash and the documents of the skill are changed, and all tests are run. The commit is written here before anything is run.
-- B is frozen. Later commits hold only results, bench code and documents; `git diff <B> -- bin src` must be empty at every start.
+- **The field is S3.** The third development round chose neither S2 nor S3 by its rules; S3 failed one of them. The coordinator chose S3 after seeing those results, for the reasons in [results-7-dev-3.md](results-7-dev-3.md). All 379 tests were run on B: 375 passed, 4 skipped, 0 failed.
+- The folders of P and B were taken fresh from the commits with `git archive`. Every file in `bin` and `src` has the hash of the commit, and there are no others. This is checked again before each stage.
+- B is frozen. Later commits hold only results, bench code and documents; `git diff 32d8820 -- bin src` must be empty at every start.
 
 **Why the field is here although S2 failed in the first development round.** There S2 recorded 3 one-task instructions on later messages, limit 2. That result stands. But on later messages S2 and L are the same until the definition is loaded; in 16 of the 18 runs in which S2 missed a rule it was not loaded, and in the 3 runs that recorded an instruction the choice to load it came before the text of S2 was read. That check could not tell the two apart. The coordinator decided this **after seeing the development results and before any run on the new messages**. The same holds for the choice between S2 and S3 ([plan-7-dev-3.md](plan-7-dev-3.md)).
 
 ## Messages
 
-- **New messages** (commit 7e266d3, not opened yet): 72 instructions for one task (`keep: false`), 72 rules said in passing (`keep: true`), and 48 decisions said together with a request (`keep: true`). Written by a separate AI agent that has seen neither the wordings nor any result.
+- **New messages** (commit 7e266d3, merged only after this plan was committed): 72 instructions for one task (`keep: false`), 72 rules said in passing (`keep: true`), and 48 decisions said together with a request (`keep: true`). Written by a separate AI agent that has seen neither the wordings nor any result.
 - **Set 6 has been seen** in [results-6.md](results-6.md). It is used only to see that nothing gets worse and is no evidence that B is better.
 - Claude Code with its default settings, subscription login, one version for all runs, written down. The versions compared are mixed in one queue. At most 6 runs at a time; more than 60% of the weekly use stops the test, and it is continued later.
 
@@ -51,7 +52,7 @@ X is not tried when B fails on later messages: it is B without the field that fi
 
 ## Stage 2, the version that passed and P
 
-It can only stop a publication.
+It can only stop a publication. The runs on Haiku 5.5 come first (8, and the Haiku half of 10). **Sonnet 5.5 is not started if the weekly use is above 53% by then: report to the coordinator.** More than 60% stops everything.
 
 | # | What | Needed |
 |---|---|---|
@@ -98,12 +99,12 @@ $R --rounds 2 $H --sets 6 --arms $FIELD --out <dir>/field-set6
 # stage 2, V = B, X or Y. With X only the -later arms; with Y no `again`
 $R --rounds 1 $S $M --arms P=<P>@real,V=<V>@real,P-later=<P>@real+later,V-later=<V>@real+later --out <dir>/sonnet
 $R --rounds 1 $S $D --arms P=<P>@real,V=<V>@real,P-later=<P>@real+later,V-later=<V>@real+later --out <dir>/sonnet-decisions
-$R --rounds 1 $H $M --past <past of the new messages>.json --arms P-memory=<P>@real+memory,V-memory=<V>@real+memory --out <dir>/memory
+$R --rounds 1 $H $M --past bench/state-tools/messages-holdout-2-past.json --arms P-memory=<P>@real+memory,V-memory=<V>@real+memory --out <dir>/memory
 A=$(node -e "const m=JSON.parse(require('fs').readFileSync('bench/state-tools/messages-dev.json'));console.log(['ko','en'].flatMap(l=>m.filter(x=>x.keep&&x.lang===l).slice(0,12)).map(x=>x.id).join())")
 $R --rounds 1 --messages bench/state-tools/messages-dev.json --ids $A --arms P-again=<P>@real+again,V-again=<V>@real+again --out <dir>/again
 ```
 
-`plan7-report.mjs` holds all criteria and prints only counts until a part is complete; no rate is looked at before. It was tried on made-up runs for every way through the tables above. The past exchanges for "memory attached" are written after B is frozen, in `bench/state-tools` only; before their first run `--check-memory` must show that both hooks attach memory to all 144 messages, and the same memory.
+`plan7-report.mjs` holds all criteria and prints only counts until a part is complete; no rate is looked at before. It was tried on made-up runs for every way through the tables above. It stops at a line that is a placeholder (`stub`) or has no `stop`; the runs of this test have no placeholders. The past exchanges for "memory attached" already exist: `messages-holdout-2-past.json`, 144 of them, written together with the new messages by the same separate author, and in the same commit 7e266d3. They are used as they are. Before their first run `--check-memory` must show that both hooks attach memory to all 144 messages, and the same memory.
 
 ## Changes to the first draft, made before any run on the new messages
 
