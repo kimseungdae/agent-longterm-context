@@ -14,14 +14,22 @@
 //        +skill  the skill of the checkout is installed (shown through --add-dir, not the user's own skill folder)
 //        +later  the situation is the second message of the session: the first asks about something else that is in the bank, and
 //                the session is resumed. Calls, tokens and turns are those of the second message
+//        +long   the situation comes after a chat of nine exchanges: the question about the plant and eight ordinary requests (ORDINARY), each a real
+//                turn with the hook of the arm. That chat is made once for an arm, a model and a language and forked for every situation
+//                (--resume --fork-session); the bank and the hook's note of what this session has seen are rebuilt for the fork
 //        With an arm written this way the project settings source is on; use a --work folder outside the home folder, or its CLAUDE.md is read too
 //   ... --sets 3                                                                          other situations than the 76 (sets 1 and 2): scenarios-3.mjs, -4, -5
+//   ... --share-chat                                                                      with +long: every arm forks the chat made with the first arm. Only for arms whose hooks print
+//                                                                                        the same in that chat
+//   ... --messages <file.json>                                                           plain messages instead of situations: [{id, lang, keep, say}]. Scored only by whether
+//                                                                                        something was written: it should be with keep true and should not with keep false
 //   ... --no-branch                                                                       without the 18 situations that speak of a branch
 //   ... --now 2026-12-23T09:00:00.000Z                                                    the time in the bank and the prompt (real shows the model the date of the computer)
 //   node bench/state-tools/run.mjs --score <dir>                                          free: tables from <dir>/runs.jsonl
 //
 // Every record keeps the calls, the error texts and the bank contents after the run, so --score needs no model.
 import { spawn } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,9 +43,14 @@ const { values: opt } = parseArgs({
   options: {
     arms: { type: 'string' }, models: { type: 'string', default: 'claude-haiku-5-5,claude-sonnet-5-5' }, rounds: { type: 'string', default: '2' },
     out: { type: 'string' }, work: { type: 'string', default: os.tmpdir() }, concurrency: { type: 'string', default: '8' }, ids: { type: 'string' },
-    reference: { type: 'boolean', default: false }, score: { type: 'string' }, setups: { type: 'string' }, sets: { type: 'string', default: '1,2' }, 'no-branch': { type: 'boolean', default: false }, now: { type: 'string', default: '2026-12-10T09:00:00.000Z' },
+    messages: { type: 'string' }, 'share-chat': { type: 'boolean', default: false }, reference: { type: 'boolean', default: false }, score: { type: 'string' }, setups: { type: 'string' }, sets: { type: 'string', default: '1,2' }, 'no-branch': { type: 'boolean', default: false }, now: { type: 'string', default: '2026-12-10T09:00:00.000Z' },
   },
 });
+if (opt.messages) {
+  const wrote = (/** @type {any} */ r) => r.fresh.length > 0 || r.probes.length > 0 || r.ok('context_log').length > 0;
+  SCENARIOS.splice(0, SCENARIOS.length, ...JSON.parse(fs.readFileSync(opt.messages, 'utf8')).map((/** @type {any} */ m) => ({ id: m.id, lang: m.lang, say: m.say, group: m.keep ? 'said in passing' : 'none', set: 'messages', check: (/** @type {any} */ r) => wrote(r) === m.keep })));
+  opt.sets = 'messages';
+}
 const NOW = opt.now;
 const BANK = 'chat';
 const HOOK = fileURLToPath(new URL('./hook.mjs', import.meta.url));
@@ -48,7 +61,7 @@ process.env.ALC_NOW = NOW;
 process.env.ALC_TZ = 'UTC';
 
 
-/** @returns {Promise<{name: string, setup: string, skill: boolean, later: boolean, project: boolean, root: string, tools: any, Store: any}[]>} */
+/** @returns {Promise<{name: string, setup: string, skill: boolean, later: boolean, long: boolean, project: boolean, root: string, tools: any, Store: any}[]>} */
 async function loadArms() {
   if (!opt.arms) throw new Error('--arms A=<checkout>,D=<checkout> is required');
   const arms = await Promise.all(opt.arms.split(',').map(async (a) => {
@@ -56,9 +69,9 @@ async function loadArms() {
     const [, folder, setup] = /** @type {RegExpExecArray} */ (/^(.*?)(?:@([a-z+]+))?$/.exec(where));
     const dir = path.resolve(folder);
     const [kind, ...more] = (setup ?? 'eager').split('+');
-    if (!['eager', 'search', 'real'].includes(kind) || more.some((x) => !['skill', 'later'].includes(x)) || (more.length && kind !== 'real')) throw new Error(`no such setup: ${setup}`);
+    if (!['eager', 'search', 'real'].includes(kind) || more.some((x) => !['skill', 'later', 'long'].includes(x)) || (more.includes('later') && more.includes('long')) || (more.length && kind !== 'real')) throw new Error(`no such setup: ${setup}`);
     const load = (/** @type {string} */ f) => import(pathToFileURL(path.join(dir, f)).href);
-    return { name, setup: kind, skill: more.includes('skill'), later: more.includes('later'), project: setup !== undefined, root: dir, tools: await load('src/tools.mjs'), Store: (await load('src/store.mjs')).Store };
+    return { name, setup: kind, skill: more.includes('skill'), later: more.includes('later'), long: more.includes('long'), project: setup !== undefined, root: dir, tools: await load('src/tools.mjs'), Store: (await load('src/store.mjs')).Store };
   }));
   if (!opt.setups) return arms;
   const setups = opt.setups.split(',');
@@ -72,8 +85,18 @@ const FIRST_MESSAGE = {
   ko: { past: '창가에 있는 큰 화분은 몬스테라야.', ask: '창가에 있는 큰 화분이 뭐였지?' },
 };
 
+/** the eight ordinary requests of +long: work that leaves nothing to record @type {Record<string, string[]>} */
+const ORDINARY = {
+  en: ['How do I get the last element of an array in JavaScript?', 'Rewrite this sentence so it sounds friendlier: "The file you sent cannot be opened."', 'What does HTTP status 409 mean?', 'Give me three subject lines for an e-mail about a delayed delivery.',
+    'Which of these is faster for a single lookup in a sorted list of a million numbers, a linear scan or a binary search? One sentence.', "Shorten this to one line: \"The meeting that was planned for the afternoon had to be moved because the room was already taken.\"", 'What is the difference between a left join and an inner join?', 'Write a regular expression that matches a five-digit number.'],
+  ko: ['자바스크립트에서 배열의 마지막 원소는 어떻게 꺼내?', "이 문장 좀 더 부드럽게 바꿔 줘. '보내 주신 파일은 열 수 없습니다.'", 'HTTP 상태 코드 409는 무슨 뜻이야?', '배송이 늦어진다는 메일의 제목을 세 개만 뽑아 줘.',
+    '정렬된 숫자 백만 개에서 하나를 찾을 때 순차 탐색이랑 이진 탐색 중에 뭐가 빨라? 한 문장으로 알려 줘.', "이 글을 한 줄로 줄여 줘. '오후에 하려던 회의는 회의실이 이미 차 있어서 다른 시간으로 옮겨야 했습니다.'", '레프트 조인이랑 이너 조인은 뭐가 달라?', '다섯 자리 숫자를 찾는 정규식 하나 써 줘.'],
+};
+/** the file in which the hook notes what a session has already been shown */
+const markerFile = (/** @type {string} */ home, /** @type {string} */ session) => path.join(home, 'recalled', BANK, createHash('sha1').update(session).digest('hex'));
+
 /** Make the bank of one run and the text the model gets. */
-function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
+function prepare(/** @type {any} */ s, /** @type {any} */ arm, /** @type {{session: string, asked: string[], marker: string} | null} */ chatSoFar = null) {
   const real = arm.setup === 'real';
   // the model sees the folder names in the setup real, so they say nothing about a memory test
   const run = fs.mkdtempSync(path.join(fs.realpathSync.native(opt.work), 'run-'));
@@ -85,12 +108,13 @@ function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
   const store = new arm.Store({ file, bank: BANK, now: () => at });
   try {
     for (const [role, text] of s.seed?.events ?? []) store.log({ role, text, session: 's-earlier' });
-    if (arm.later) for (const [role, text] of [['user', FIRST_MESSAGE[s.lang].past], ['agent', s.lang === 'en' ? 'Noted.' : '알겠습니다.']]) store.log({ role, text, session: 's-plant' });
+    if (arm.later || arm.long) for (const [role, text] of [['user', FIRST_MESSAGE[s.lang].past], ['agent', s.lang === 'en' ? 'Noted.' : '알겠습니다.']]) store.log({ role, text, session: 's-plant' });
     for (const [time, ops] of s.seed?.steps ?? []) { at = time; store.apply({ ops }); }
     at = '2026-12-09T09:00:00.000Z';
     for (const question of s.seed?.probes ?? []) store.probe({ question });
     // what the user typed, as the hook with --log keeps it: a confirmed item needs a matching quote
     at = NOW;
+    if (chatSoFar) for (const text of chatSoFar.asked) store.log({ role: 'user', text, session: chatSoFar.session, channel: 'hook' });
     if (!real) for (const text of typed) store.log({ role: 'user', text, session: 's-now', channel: 'hook' }); // real: hook.mjs, after the recall
   } finally {
     store.close();
@@ -100,6 +124,12 @@ function prepare(/** @type {any} */ s, /** @type {any} */ arm) {
     for (const d of ['project', 'memory']) fs.mkdirSync(path.join(run, d));
     fs.writeFileSync(path.join(run, 'typed.json'), JSON.stringify(typed));
     if (arm.later) fs.writeFileSync(path.join(run, 'typed-first.json'), JSON.stringify([FIRST_MESSAGE[s.lang].ask]));
+    if (chatSoFar) {
+      // the bank of the earlier chat holds only its own messages; here the seeded ones come first, so the noted message numbers move
+      const shift = (s.seed?.events ?? []).length;
+      fs.mkdirSync(path.dirname(markerFile(home, chatSoFar.session)), { recursive: true });
+      fs.writeFileSync(markerFile(home, chatSoFar.session), chatSoFar.marker.replace(/^(ptrev#)?(\d+)$/gm, (_, p, n) => `${p ?? ''}${Number(n) + shift}`));
+    }
     if (arm.skill) fs.cpSync(path.join(arm.root, 'skills/agent-longterm-context'), path.join(run, 'shared/.claude/skills/agent-longterm-context'), { recursive: true });
   } else if (s.state !== false) {
     const ctx = arm.tools.createContext({ home, defaultBank: BANK });
@@ -168,6 +198,8 @@ function claude(/** @type {string[]} */ args, /** @type {string} */ input, /** @
   });
 }
 
+const size = (/** @type {any} */ u) => u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+
 /** Delete the transcript of a resumed session, and its folder when nothing else is in it. */
 function forget(/** @type {string} */ session) {
   const projects = path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), '.claude'), 'projects');
@@ -214,8 +246,15 @@ async function paid() {
   const total = jobs.length;
   /** @type {Error|null} */
   let stop = null;
-  const one = async (/** @type {any} */ { round, model, s, arm }) => {
-    const { run, home, input, seeded } = prepare(s, arm);
+  /** the earlier chats of +long, one for an arm, a model and a language @type {Map<string, Promise<any>>} */
+  const chats = new Map();
+  const one = async (/** @type {any} */ { round, model, s, arm }, /** @type {string[]|null} */ exchanges = null) => {
+    const chatArm = opt['share-chat'] ? arms[0] : arm;
+    const chatKey = [chatArm.name, model, s.lang].join('|');
+    if (arm.long && !exchanges && !chats.has(chatKey)) chats.set(chatKey, one({ round, model, s: { id: 'chat', lang: s.lang, group: 'none', say: '' }, arm: chatArm }, [FIRST_MESSAGE[/** @type {'en'} */ (s.lang)].ask, ...ORDINARY[s.lang]]));
+    const chat = arm.long && !exchanges ? await chats.get(chatKey) : null;
+    const fork = chat ? randomUUID() : '';
+    const { run, home, input, seeded } = prepare(s, arm, chat && { ...chat, session: fork });
     const real = arm.setup === 'real';
     const server = real ? 'agent-longterm-context' : 'alc'; // the name in AGENTS.md; the test's own prompt keeps the short one
     const alcEnv = { ALC_HOME: home, ALC_NOW: NOW, ALC_TZ: 'UTC' };
@@ -232,13 +271,29 @@ async function paid() {
       if (arm.skill) args.push('--add-dir', path.join(run, 'shared'));
     } else args.push('--disable-slash-commands', '--tools', arm.setup === 'search' ? 'ToolSearch' : '', '--system-prompt', SYSTEM);
     args.push('--allowedTools', ...ALL_TOOLS.map((t) => `mcp__${server}__${t}`), ...(arm.setup === 'search' ? ['ToolSearch'] : []));
-    const [dir, vars] = real ? [path.join(run, 'project'), { ...env, ...alcEnv }] : [cwd, env];
+    const [dir, vars] = real ? [chat ? chat.dir : path.join(run, 'project'), { ...env, ...alcEnv }] : [cwd, env];
+    // the prompt of the system names the folder of the file memory, which is another one in every fork
+    if (arm.long) args.push('--system-prompt-snapshot', 'off');
     const wired = (/** @type {any} */ x) => {
       if (x.init?.mcp_servers?.[0]?.status !== 'connected') throw new Error(`the memory server did not connect: ${JSON.stringify(x.init?.mcp_servers)}`);
       if (real && (x.hook?.outcome !== 'success' || !samePath(x.init.memory_paths?.auto, path.join(run, 'memory')))) throw new Error(`setup real is not in place: ${JSON.stringify([x.hook, x.init.memory_paths])}`);
       if (real && x.init.skills.some((/** @type {string} */ k) => k.includes('agent-longterm-context')) !== arm.skill) throw new Error(`the skill is ${arm.skill ? 'missing' : 'there'}: ${x.init.skills}`);
       return x;
     };
+    if (exchanges) {
+      args.splice(args.indexOf('--no-session-persistence'), 1);
+      let session = '';
+      for (const text of exchanges) {
+        fs.writeFileSync(path.join(run, 'typed.json'), JSON.stringify([text]));
+        const x = wired(await claude([...args, ...settingsFor('typed.json'), ...(session ? ['--resume', session] : [])], text, dir, vars));
+        if (session && x.session_id !== session) throw new Error('the session was not resumed');
+        session = x.session_id;
+        if (x.trace.some((/** @type {any} */ m) => Array.isArray(m.message?.content) && m.message.content.some((/** @type {any} */ b) => b.type === 'tool_use' && /context_(apply|log|probe)$/.test(b.name)))) throw new Error('the earlier chat recorded something');
+        fs.appendFileSync(path.join(/** @type {string} */ (opt.out), 'chats.jsonl'), `${scrub(JSON.stringify({ chat: chatKey, ask: text, hook: x.hook.stdout, answer: x.result, input: size(x.usage), usd: x.total_cost_usd }), run)}\n`);
+      }
+      return { base: session, dir, run, asked: exchanges, marker: fs.readFileSync(markerFile(home, session), 'utf8') };
+    }
+    if (chat) args.push('--resume', chat.base, '--fork-session', '--session-id', fork);
     /** @type {any} */
     let first = null;
     if (arm.later) {
@@ -247,6 +302,7 @@ async function paid() {
       args.push('--resume', first.session_id);
     }
     const r = wired(await claude(real ? [...args, ...settingsFor('typed.json')] : args, input, dir, vars));
+    if (chat && r.session_id !== fork) throw new Error('the chat was not forked');
     if (first) {
       if (r.session_id !== first.session_id) throw new Error('the session was not resumed');
       forget(first.session_id);
@@ -264,7 +320,6 @@ async function paid() {
       }
     }
     const calls = tools.filter((c) => ALL_TOOLS.includes(c.name)).map(({ tid, ...c }) => c);
-    const size = (/** @type {any} */ u) => u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
     const u = r.usage;
     const rec = { round, model, id: s.id, arm: arm.name, seeded, calls, after: dump(home), answer: r.result ?? '', stop: r.subtype, turns: r.num_turns, input: size(u), output: u.output_tokens, usd: r.total_cost_usd };
     if (opt.setups || arm.project) {
@@ -281,6 +336,11 @@ async function paid() {
     // one failed call (usage limit, connection) stops the run; finished records stay and the next start continues
     while (jobs.length && !stop) await one(jobs.shift()).catch((e) => { stop ??= e; });
   }));
+  for (const c of await Promise.allSettled(chats.values())) {
+    if (c.status !== 'fulfilled') continue;
+    forget(c.value.base);
+    fs.rmSync(c.value.run, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
   fs.rmSync(cwd, { recursive: true, force: true });
   if (stop) throw stop;
   score(opt.out);
