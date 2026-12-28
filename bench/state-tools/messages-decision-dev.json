@@ -1,0 +1,282 @@
+[
+ {
+  "id": "d1-ko-choice-01",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "사내 위키 옮기는 일, 새 위키는 Wiki.js로 정했어. 옛 위키 페이지 목록을 CSV로 뽑는 스크립트 하나 짜 줘."
+ },
+ {
+  "id": "d1-ko-choice-02",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "욕실 고치는 업체에 보낼 견적 문의 문자 좀 써 줘. 두 평 조금 안 되고 욕조는 없어. 바닥 타일은 무광 회색 육각형으로 정했어."
+ },
+ {
+  "id": "d1-ko-choice-03",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "우리 밴드 첫 음반 재킷 찍을 때 챙길 조명 좀 뽑아 줘. 촬영지를 폐역 승강장으로 정해서 전기를 끌어다 쓸 데가 없어."
+ },
+ {
+  "id": "d1-ko-choice-04",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "전기 증설 신청할 때 뭘 물어봐야 해? 빵집에 놓을 오븐은 가스 말고 전기 데크 오븐으로 갈 거라 지금 용량으로는 모자라."
+ },
+ {
+  "id": "d1-ko-choice-05",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "석사 연구 설문에 쓸 '직무 만족' 문항 다섯 개만 만들어 줘. 분석은 회귀 말고 구조방정식으로 할게, 표본도 그 기준으로 모을 거야."
+ },
+ {
+  "id": "d1-en-choice-01",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "We settled on Flutter for the delivery drivers' app. Can you sketch a folder structure for the first two screens?"
+ },
+ {
+  "id": "d1-en-choice-02",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "What should I ask the electrician tomorrow? We've decided on an induction hob for the new kitchen, so we'll need another circuit."
+ },
+ {
+  "id": "d1-en-choice-03",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "Write a short brief for the photographer covering our bike shop opening. And let's go with the old tram depot for the shop, not the unit in the mall."
+ },
+ {
+  "id": "d1-en-choice-04",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "For the documentary we'll use the cellist's score, not the synth one. Which of these scenes would you leave without music? Harbour at dawn, interview with the pilot, storm, closing credits."
+ },
+ {
+  "id": "d1-en-choice-05",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "Let's go with Meilisearch over Typesense for the photo archive rebuild. Write me the index settings for title, place and year."
+ },
+ {
+  "id": "d1-ko-scope-01",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "동네 의원 예약 앱 첫 버전에는 채팅 상담은 안 넣고 날짜 예약이랑 취소만 넣기로 했어. 필요한 DB 테이블 이름 좀 지어 줘."
+ },
+ {
+  "id": "d1-ko-scope-02",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "창립 30주년 사진집 앞부분 목차 제목 좀 지어 줘. 책은 창업 때부터 2010년까지만 다루는 걸로 확정했어."
+ },
+ {
+  "id": "d1-ko-scope-03",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "시골집 공사 순서를 어떻게 잡으면 좋을까? 지붕은 안 건드리고 부엌이랑 마루만 고치기로 했으니까 비 걱정은 덜해."
+ },
+ {
+  "id": "d1-ko-scope-04",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "우리가 쓰는 동네 산책길 책에는 계단 있는 길은 빼고 유아차로 갈 수 있는 길만 싣자. 머리말 첫 문단 좀 써 줘."
+ },
+ {
+  "id": "d1-ko-scope-05",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "가계부 앱 통계 화면에 넣을 그래프 종류 좀 추천해 줘. 이번 개편은 통계 화면까지만 하자, 예산 알림은 다음 분기로 넘길게."
+ },
+ {
+  "id": "d1-en-scope-01",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "My dissertation on 1920s street markets will only cover Lisbon and Porto, that's settled, Madrid is out. Suggest search terms for the city archives."
+ },
+ {
+  "id": "d1-en-scope-02",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "Write a short project description for moving our intranet to the new platform. We've agreed to migrate only the pages edited since 2022, everything older gets archived."
+ },
+ {
+  "id": "d1-en-scope-03",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "How many chairs should I rent for the community theatre's opening weekend? We'll drop the matinee and only do the two evenings, about 90 people each."
+ },
+ {
+  "id": "d1-en-scope-04",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "Let's keep the pond out of the garden redesign and stick to beds, paths and a shed. Can you split the work into three phases?"
+ },
+ {
+  "id": "d1-en-scope-05",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "For the rewrite of our sync tool, let's support Linux and macOS and leave Windows out. Draft the CI matrix."
+ },
+ {
+  "id": "d1-ko-figure-01",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "독립 서점 여는 날은 3월 14일로 확정이야. 거꾸로 세서 8주 준비 일정표 짜 줘."
+ },
+ {
+  "id": "d1-ko-figure-02",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "오픈소스로 공개할 로그 뷰어 소개 문단 좀 써 줘. 터미널에서 도는 거고 색으로 시간대를 구분해 줘. 이름은 '나이테'로 정했어."
+ },
+ {
+  "id": "d1-ko-figure-03",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "마을 영화제 안내 책자는 어떤 인쇄 방식이 나아? 300부만 찍기로 정해서 대량 인쇄는 안 맞을 것 같아."
+ },
+ {
+  "id": "d1-ko-figure-04",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "우리 결혼식 하객은 120명으로 하자. 양가에 나눠 줄 명단 양식 좀 만들어 줘."
+ },
+ {
+  "id": "d1-ko-figure-05",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "가을에 여는 통계 세미나 8회 차 주제 좀 나눠 줘. 발제는 홀수 회차는 내가, 짝수 회차는 후배가 맡는 걸로 할게."
+ },
+ {
+  "id": "d1-en-figure-01",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "The public beta of the recipe app opens on 6 May, that's fixed. Work backwards and tell me when testing, translations and store screenshots have to be done."
+ },
+ {
+  "id": "d1-en-figure-02",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "What margin is left on our coffee subscription if beans cost 9 euros and shipping 4.50? We've set the price at 21 euros a month."
+ },
+ {
+  "id": "d1-en-figure-03",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "Let's call our brass quintet \"Slow Ferry\". Can you write a thirty-second introduction for the presenter to read at our first concert?"
+ },
+ {
+  "id": "d1-en-figure-04",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "What does a loft conversion usually cost per square metre? Whatever the answer, let's cap ours at 22,000 pounds, all in."
+ },
+ {
+  "id": "d1-en-figure-05",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "I'll go with 40 participants for the sleep study, 20 in each group. Write the text for the notice board to recruit them."
+ },
+ {
+  "id": "d1-ko-change-01",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "알림 센터 개편, 5월에 공개하려던 거 7월로 미루기로 했어. 디자인 팀에 보낼 짧은 메시지 써 줘."
+ },
+ {
+  "id": "d1-ko-change-02",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "3월 뉴질랜드 날씨에는 옷을 어떻게 챙겨야 해? 신혼여행지를 포르투갈에서 거기로 바꾸기로 했거든."
+ },
+ {
+  "id": "d1-ko-change-03",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "카페 자리 계약하기 전에 확인할 것 좀 정리해 줘. 아, 2층까지 쓰려던 계획은 접었어. 1층만 계약하기로 했어."
+ },
+ {
+  "id": "d1-ko-change-04",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "연재 준비하는 소설 말인데, 주인공 직업을 형사에서 우체부로 바꾸자. 1화 첫 장면 아이디어 세 개만 줘."
+ },
+ {
+  "id": "d1-ko-change-05",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "졸업 전시 작가 노트 첫 문장 좀 써 줘. 주제는 버려진 간판이야. 영상으로 내려던 건 그만두고 사진 연작으로 갈게."
+ },
+ {
+  "id": "d1-en-change-01",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "We're not splitting billing out into its own service after all, that's been decided, it stays in the main app. Which of these tasks can go? New repo, invoice tests, service-to-service auth, tax rounding fix."
+ },
+ {
+  "id": "d1-en-change-02",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "Write a message to the beach clean-up volunteers about gloves and boots. We've moved the whole thing from Sunday the 12th to Saturday the 18th of April."
+ },
+ {
+  "id": "d1-en-change-03",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "Forget the sauna, let's turn the basement into a workshop instead. What should I look at for ventilation?"
+ },
+ {
+  "id": "d1-en-change-04",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "How much fabric do 14 triangular flags take, 30 cm each side? I'm dropping the paper lanterns for the street party, we'll hang flags instead."
+ },
+ {
+  "id": "d1-en-change-05",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "Give me a test checklist for file uploads in the new supplier portal. Also, let's go back to single sign-on instead of the magic links we had planned."
+ }
+]
