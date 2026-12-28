@@ -123,6 +123,8 @@ args = ["<REPO>/src/mcp.mjs", "--bank", "<BANK>"]
 
 Codex 훅(`~/.codex/hooks.json`)도 같은 명령을 쓴다. UserPromptSubmit 은 JSON 출력으로 맥락을 붙이므로 `auto-recall ... --hook-json` 을, Stop 에는 `import-transcript --bank <BANK>` 를 건다. Codex 는 바뀐 훅을 처음 실행할 때 신뢰 여부를 묻는다.
 
+0.9.13 의 기록 안내는 Codex CLI 0.180.0(gpt-6.3-astra)에서도 확인했다. 이후 프롬프트의 안내가 말하는 `ToolSearch` 도구는 Codex 에 없지만, 모델이 도구 정의를 스스로 찾아 읽고 규칙과 결정을 64회 모두 기록했다. 이번 일에만 해당하는 지시도 32회 중 4회 기록했고, 그중 2회는 메시지가 아니라 전역 `AGENTS.md` 의 지시를 저장한 것이다([결과](../bench/perf/results/state-tools-default/results-7-codex.md)).
+
 ## Cursor
 
 프로젝트 `.cursor/mcp.json` 또는 사용자 `~/.cursor/mcp.json` 예 ([examples/mcp.json](../examples/mcp.json)):

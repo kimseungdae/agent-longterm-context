@@ -30,6 +30,8 @@ Measured from 2026-12-28 to 2026-12-29 with new messages, Claude Code's default 
 | Sonnet 5.5, later message, rules | 62/72 | **72/72** | 0.002 |
 | Sonnet 5.5, later message, decisions | 41/48 | 46/48 | 0.063 |
 
+Also checked in Codex (CLI 0.180.0, gpt-6.3-astra, effort medium) with 48 of these messages, 192 runs in all ([results](bench/perf/results/state-tools-default/results-7-codex.md)). Both versions recorded all rules and decisions, 32 of 32 on first and 32 of 32 on later messages; task-only instructions went from 4 to 3 of 16 on first and from 3 to 1 of 16 on later messages. This shows only that nothing got much worse in Codex. The new line names a tool `ToolSearch`, which Codex does not have; the model still found and read the definitions by itself and recorded.
+
 Unfavourable results:
 
 - **The model still records some instructions meant for one task only**: 3 of 216 first messages with Haiku 5.5, all stored as confirmed, so they can be attached in later sessions. Take such an item out with `REJECT` in `context_apply`. `recall.reminder: false` or `--no-reminder` turns off the recording lines, and the reminder to search with them.
@@ -37,6 +39,7 @@ Unfavourable results:
 - For rules and decisions on the first message the test shows only that they did not get worse by more than the margin set beforehand. Decisions went from 186 to 182.
 - Recording more often costs input tokens: on later messages with a rule, 76,557 → 88,880 on average (Haiku 5.5).
 - On later prompts near the size limit the line takes room, so the attached memory changes a little: 31 of the 1,187 real prompts.
+- In Codex, v0.9.13 still recorded task-only instructions in 4 of 32 runs. In 2 of the 4 it stored rules from the user's global `AGENTS.md`, not anything the message said.
 - The messages were written for the test by an AI agent, so these are not rates of real conversations.
 
 ### Long prompts with pasted text
@@ -114,7 +117,7 @@ This happened once in the recording test above: Haiku 5.5 stored a decision from
 
 - `swap.mjs` no longer contains the Agent Memory Benchmark's answer prompt and schema text, because AMB has no license. It downloads them from a fixed AMB commit before the first model call and checks their SHA-256, so a comparison run now needs an internet connection; if the download or the check fails, no model is called. The text sent to the models is unchanged, so the published comparison results still apply. Links to AMB now use its new address, `hindsightai/agent-memory-benchmark`.
 - New scripts, both without model calls: `bench/longmemeval/long-prompt.mjs` (long prompts, and whether the hook output of two versions is the same) and `bench/state-tools/replay-calls.mjs` (recorded calls against two versions).
-- For the recording test: `bench/state-tools/plan7-report.mjs`, which checks the results against the criteria, and the messages in `messages-holdout-2.json`, `messages-holdout-2-past.json` and `messages-decision.json`.
+- For the recording test: `bench/state-tools/plan7-report.mjs`, which checks the results against the criteria, and the messages in `messages-holdout-2.json`, `messages-holdout-2-past.json` and `messages-decision.json`. For the check in Codex: `codex-run.mjs`, `codex-report.mjs` and `codex-hook.mjs` in the same folder.
 
 ## [0.9.12] — 2026-12-28
 

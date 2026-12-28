@@ -463,7 +463,7 @@ Caveats. In Hindsight's own run Gemini read the JSON of Hindsight's recall respo
 | | |
 |---|---|
 | Implemented | SQLite store (events, items, operations, relations, branches, probes). Ranked search and the user ledger. Auto-recall hook. Atomic application of all 7 state operations. Confirmed/inferred split. Past state and diff. Korean and English lexical search. Approximate token budget. MCP stdio server (no SDK). CLI. Install doctor |
-| Verified | 324 tests. LongMemEval-S on all 500 questions with Haiku 5.5: 16k and 8k ledgers, the shipped hook command and the whole history, two or three runs each. GPT (Codex CLI) on all 500, Sonnet 5.5 on a 100-question sample, the same reader with Hindsight and an embedding baseline, LongMemEval-M on 100, multi-turn LoCoMo, retrieval metrics on S and M without an LLM. Recall time up to 199,508 messages and the schema upgrade on a 182,000-message bank |
+| Verified | 423 tests. LongMemEval-S on all 500 questions with Haiku 5.5: 16k and 8k ledgers, the shipped hook command and the whole history, two or three runs each. GPT (Codex CLI) on all 500, Sonnet 5.5 on a 100-question sample, the same reader with Hindsight and an embedding baseline, LongMemEval-M on 100, multi-turn LoCoMo, retrieval metrics on S and M without an LLM. Recall time up to 199,508 messages and the schema upgrade on a 182,000-message bank |
 | Not yet verified | Whether the state operations improve judgment over raw-history search on real long-term conversations. The benchmark stores raw history only |
 | Left out | Semantic search, automatic extraction, multi-hop CAUSE/EFFECT, an operator DSL, nested branches, a raw-event retention policy ([details](docs/implementation.md)) |
 
