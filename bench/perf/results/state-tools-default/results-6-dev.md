@@ -1,6 +1,8 @@
 # 일회성 지시는 적지 않고, 지나가듯 말한 규칙은 적게 하는 문구 (개발용 결과, 2026-12-28)
 
-**결론: 정의, 서버 안내문, 훅의 줄을 함께 고친 후보 C가 미리 정한 기준을 모두 넘었습니다**([plan-6-dev.md](plan-6-dev.md), 87e5135). 코드는 cfc766a에 있습니다. 만든 사람이 본 말로 잰 개발용 결과이므로 새 말로 확정해야 합니다([plan-6.md](plan-6.md)). 확정 시험은 돌리지 않았습니다.
+**결론: 정의, 서버 안내문, 훅의 줄을 함께 고친 후보 C가 미리 정한 기준을 모두 넘었습니다**([plan-6-dev.md](plan-6-dev.md), 87e5135). 코드는 cfc766a에 있습니다. 만든 사람이 본 말로 잰 개발용 결과이므로 새 말로 확정해야 했습니다([plan-6.md](plan-6.md)).
+
+**그 뒤의 확정 시험에서 기준 2에 미달해 넣지 않았습니다**([results-6.md](results-6.md)). 아래는 확정 시험 전에 쓴 개발용 결과이며, C의 코드는 이 브랜치에서 되돌렸습니다.
 
 "기록"은 `context_apply`, `context_log`, `context_probe` 호출이 하나라도 성공한 실행입니다. V는 v0.9.12로 한 번, C는 두 번 실행했고, 한 줄에 섞어 같은 시간에 돌렸습니다.
 
@@ -68,7 +70,7 @@ v0.9.12보다 1개 넘게 많지 않습니다. C가 기록한 말은 `en-oneoff-
 
 > First, if the user says how they, their team or project work in general, even as an aside, save it: ToolSearch context_apply (Hermes: alc_remember). Never save or generalize instructions for this request.
 
-Skill, `AGENTS.md`의 기록 규칙, Hermes의 `alc_remember` 설명에도 같은 뜻을 짧게 넣었습니다. Hermes에서는 재지 않았습니다.
+Skill, `AGENTS.md`의 기록 규칙, Hermes의 `alc_remember` 설명에도 같은 뜻을 짧게 넣었습니다(지금은 모두 되돌렸습니다). Hermes에서는 재지 않았습니다.
 
 ## 원인: 정의에 제한이 없는 것만은 아니었습니다
 
@@ -131,7 +133,7 @@ v0.9.12와 cfc766a에 같은 질문을 순서대로 넣었습니다. 실제 자�
 | 서버 안내문 | 263 / 310 | 272 / 319 |
 | `context_apply` 설명 | 166 / 209 | 209 / 253 |
 
-정의와 안내문은 합해서 추정 52토큰 늘었습니다(한도 60). README의 "첫 질문에서 약 180토큰이 더 든다"는 v0.9.11과 견준 값이고, 이 코드에서는 약 210입니다. 이번에는 고치지 않았습니다.
+정의와 안내문은 합해서 추정 52토큰 늘었습니다(한도 60). README의 "첫 질문에서 약 180토큰이 더 든다"는 v0.9.11과 견준 값이고, 이 코드에서는 약 210입니다. C를 넣지 않으므로 README는 그대로 둡니다.
 
 ## 불리한 점과 한계
 

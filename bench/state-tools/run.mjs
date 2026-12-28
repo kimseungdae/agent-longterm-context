@@ -66,7 +66,7 @@ process.env.ALC_NOW = NOW;
 process.env.ALC_TZ = 'UTC';
 
 
-/** @returns {Promise<{name: string, setup: string, skill: boolean, later: boolean, long: boolean, project: boolean, root: string, tools: any, Store: any}[]>} */
+/** @returns {Promise<{name: string, setup: string, skill: boolean, later: boolean, memory: boolean, again: boolean, long: boolean, project: boolean, root: string, tools: any, Store: any}[]>} */
 async function loadArms() {
   if (!opt.arms) throw new Error('--arms A=<checkout>,D=<checkout> is required');
   const arms = await Promise.all(opt.arms.split(',').map(async (a) => {
