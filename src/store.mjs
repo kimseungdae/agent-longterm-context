@@ -871,17 +871,23 @@ export class Store {
    * verify(도구 경로): 뱅크에 훅(--log)이 남긴 신뢰 사용자 발화가 있으면 confirmed 는 출처가 사용자가 실제로 친 말일 때만 인정한다.
    * ADD·UPDATE 는 확인되지 않으면 inferred 로 낮춰 저장하고(결과에 downgraded), CONFIRM 은 거절한다.
    * 에이전트가 도구 결과·웹 페이지에서 읽은 글이 확정 제약으로 매 세션 주입되는 것을 막는다.
-   * @param {{ops: object[], event?: {role: string, text: string, session?: string}, verify?: boolean}} input
+   * 모든 연산이 events 를 따로 가져 event 인용을 쓰는 연산이 하나도 없으면 번호를 짐작해 넣은 것일 수 있다(대부분 [1]). 그 인용이 사용자가
+   * 친 말로 확인될 때만 각 연산의 출처에 더한다(결과에 quoteAdded). 하나라도 인용을 쓰면 더하지 않는다: 그 연산의 근거일 수 있다.
+   * quotedBy: event 를 출처로 쓸 연산의 번호. 주면 다른 연산은 쓰지 않는다(연산 안에 적은 event, src/apply-input.mjs).
+   * @param {{ops: object[], event?: {role: string, text: string, session?: string}, verify?: boolean, quotedBy?: number[]|null}} input
    */
-  apply({ ops, event, verify = false }) {
+  apply({ ops, event, verify = false, quotedBy = null }) {
     if (!Array.isArray(ops) || ops.length === 0) throw new AlcError('INVALID_INPUT', 'ops 는 연산 1개 이상인 배열이어야 함');
     return this.tx(() => {
       const ev = event === undefined ? null : this.#insertEvent({ role: event?.role, text: event?.text, session: event?.session });
       // 검사는 훅(--log)이 사용자 발화를 남긴 적이 있는 뱅크에서만 켠다. 대화 기록 가져오기는 턴이 끝난 뒤(Stop)에 표시하므로,
       // 그것만 쓰는 설치(--log 없이 import-transcript)에서는 같은 턴에 사용자 말을 그대로 인용한 확정 기록도 출처를 못 찾는다.
       const verifyOn = verify && Boolean(this.db.prepare("SELECT 1 FROM event_trust t JOIN events e ON e.id = t.event_id WHERE e.role = 'user' AND t.channel = 'hook' LIMIT 1").get());
-      const ctx = { batch: randomUUID(), ts: this.now(), ev, refs: new Map(), verify: verifyOn, trusted: /** @type {string[]|null} */ (null) };
+      const ctx = { batch: randomUUID(), ts: this.now(), ev, refs: new Map(), verify: verifyOn, trusted: /** @type {string[]|null} */ (null), addQuote: false, quotedBy, index: 0 };
+      const unused = ev !== null && quotedBy === null && ops.every((op) => /** @type {any} */ (op)?.events?.length > 0);
+      ctx.addQuote = unused && verifyOn && this.#fromUser([ev.id], ctx);
       const results = ops.map((op, i) => {
+        ctx.index = i;
         try {
           return this.#applyOne(/** @type {Record<string, any>} */ (op), ctx);
         } catch (err) {
@@ -889,7 +895,7 @@ export class Store {
           throw err;
         }
       });
-      return { batch: ctx.batch, event: ctx.ev?.id ?? null, results, refs: Object.fromEntries(ctx.refs) };
+      return { batch: ctx.batch, event: ctx.ev?.id ?? null, results, refs: Object.fromEntries(ctx.refs), ...(ctx.addQuote ? { quoteAdded: true } : {}) };
     });
   }
 
@@ -967,8 +973,8 @@ export class Store {
 
   #opConfirm(op, ctx) {
     const target = this.#activeItem(this.#resolveId('id', op.id, ctx));
-    if (target.certainty === 'confirmed') throw new AlcError('CONFLICT', `#${target.id} 는 이미 confirmed`);
     const sources = this.#sources(op, ctx);
+    if (target.certainty === 'confirmed') return { op: 'CONFIRM', item: target.id, unchanged: true };
     if (ctx.verify && !this.#fromUser(sources, ctx)) {
       throw new AlcError('CONFLICT', `#${target.id} 확정의 출처가 사용자가 친 말로 확인되지 않음: 사용자 발화를 event(role=user)에 그대로 인용하거나 그 원문 id 를 events 로 줄 것`);
     }
@@ -1016,9 +1022,11 @@ export class Store {
 
   #opBranch(op, ctx) {
     const name = validateName('branch', op.branch);
-    if (this.db.prepare('SELECT 1 FROM branches WHERE name = ?').get(name)) throw new AlcError('CONFLICT', `분기 ${name} 는 이미 있음`);
+    const existing = /** @type {any} */ (this.db.prepare('SELECT status FROM branches WHERE name = ?').get(name));
+    if (existing && (name === MAIN || existing.status !== 'open')) throw new AlcError('CONFLICT', `분기 ${name} 는 이미 있음`);
     const reason = optText('reason', op.reason, LIMITS.reason);
     const sources = this.#sources(op, ctx);
+    if (existing) return { op: 'BRANCH', branch: name, base: MAIN, unchanged: true };
     this.db.prepare("INSERT INTO branches (name, base, status, reason, created_at) VALUES (?, ?, 'open', ?, ?)").run(name, MAIN, reason, ctx.ts);
     this.#recordOp(ctx, { op: 'BRANCH', branch: name, reason, detail: { base: MAIN }, sources });
     return { op: 'BRANCH', branch: name, base: MAIN };
@@ -1074,7 +1082,6 @@ export class Store {
     ctx.refs.set(ref, itemId);
   }
 
-  /** 연산 출처: op.events 가 있으면 그것, 없으면 같은 호출의 event */
   /**
    * 출처 중 하나라도 사용자가 실제로 친 말인가. 신뢰 경로로 들어온 사용자 원문이면 그대로 인정하고, 에이전트가 넣은 사용자 원문은
    * 줄(또는 " / ")로 나눈 조각이 모두 최근 신뢰 사용자 발화 안에 그대로 있을 때만 인정한다(따옴표·공백·대소문자·앞머리 [꼬리표] 무시).
@@ -1095,12 +1102,14 @@ export class Store {
     return false;
   }
 
+  /** 연산 출처: op.events 가 있으면 그것(ctx.addQuote 면 event 도), 없으면 같은 호출의 event. ctx.quotedBy 가 있으면 거기 든 연산만 event 를 쓴다 */
   #sources(op, ctx) {
-    if (op.events === undefined) return ctx.ev ? [ctx.ev.id] : [];
+    const quote = ctx.ev && (ctx.quotedBy === null ? op.events === undefined || ctx.addQuote : ctx.quotedBy.includes(ctx.index)) ? [ctx.ev.id] : [];
+    if (op.events === undefined) return quote;
     if (!Array.isArray(op.events)) throw new AlcError('INVALID_INPUT', 'events 는 원문 id 배열이어야 함');
     const ids = op.events.map((e) => posInt('events[]', e));
     for (const id of ids) if (!this.db.prepare('SELECT 1 FROM events WHERE id = ?').get(id)) throw new AlcError('NOT_FOUND', `출처 원문 ev#${id} 가 없음`);
-    return [...new Set(ids)];
+    return [...new Set([...ids, ...quote])];
   }
 
   #insertItem({ kind, subject, body, certainty, branch, prevId, ts, project = null }) {
