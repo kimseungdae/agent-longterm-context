@@ -93,7 +93,7 @@ const kind = { type: 'string', enum: KINDS, description: 'constraint = a rule to
 const certainty = { type: 'string', enum: CERTAINTIES, description: 'confirmed = the user said or confirmed it, inferred = your guess' };
 const subject = { type: 'string', minLength: 1, maxLength: LIMITS.subject, description: 'Short topic, at most 200 characters' };
 const body = { type: 'string', minLength: 1, maxLength: LIMITS.body, description: 'One or two sentences with conditions, reasons and exceptions, at most 4000 characters. Shorten longer text; the full text goes in event' };
-const holdsFor = { type: 'string', enum: HOLDS_FOR, description: 'Always set. other_requests = the user said it as something that goes beyond this task: how they, their team or project work, what they always or never do, a fact about them. this_request_only = an instruction for the text, file, plan or message asked for now, even with a reason or if it could be useful later; not stored. Judge the words of the user, not your rewording: do not turn such an instruction into a general rule' };
+const holdsFor = { type: 'string', enum: HOLDS_FOR, description: 'Always set. other_requests = the user said it as something that goes beyond this task: how they, their team or project work, what was decided for the project, what they always or never do, a fact about them. this_request_only = an instruction for the text, file, plan or message asked for now, even with a reason or if it could be useful later; not stored. Judge the words of the user, not your rewording: do not turn such an instruction into a general rule' };
 const eventInput = {
   type: 'object',
   additionalProperties: false,

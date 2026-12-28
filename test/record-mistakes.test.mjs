@@ -200,7 +200,7 @@ test('도구 정의와 서버 안내문의 의도하지 않은 변경을 막는�
   server.handleLine(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
   const sha = (/** @type {string} */ s) => createHash('sha256').update(s).digest('hex');
   assert.equal(sha(out[0].result.instructions), '64cc7a7edde4ecb9d4caba686cb58cc35c8cb8d658220fb38fa6b3c1368ad102');
-  assert.equal(sha(JSON.stringify(out[1].result.tools)), '79ca87553d502fee23bc26ea0813f43c07bf866ea10dded80ecfd9100b50e472');
+  assert.equal(sha(JSON.stringify(out[1].result.tools)), '6410f0ca54636a59da72ed950b33fbbcae20fe4c6c71d90b1db85566057bffff');
 });
 
 test('MCP 와 CLI 는 같은 입력에 같은 결과를 낸다', (t) => {
