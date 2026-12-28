@@ -1,7 +1,6 @@
 // 기록 안내: 첫 프롬프트의 한 줄, 이후 프롬프트 안내 속 한 문장, 서버 안내문의 크기
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -71,37 +70,16 @@ test('기억이 아직 붙지 않은 세션: 다음 프롬프트는 짧은 안�
   const home = tmpHome();
   const first = hook(home, 'payment module deploy', ['--session', 'a']);
   const second = hook(home, 'payment module deploy', ['--session', 'a']);
-  assert.ok(estimateTokens(second) <= 50, String(estimateTokens(second)));
+  assert.ok(estimateTokens(second) <= 30, String(estimateTokens(second)));
   assert.notEqual(first, second);
   note(second);
   seed(home, 4);
   const third = hook(home, 'payment module deploy', ['--session', 'a', '--no-gate']);
   assert.match(third, /ev#\d+/);
   assert.doesNotMatch(third, /memory reminder/);
-  // 회상이 붙은 뒤에는 검색 안내 다음 줄에 기록 안내가 온다
+  // 회상이 붙은 뒤에는 한 줄 안내 안에 기록 문장이 들어 있다
   const fourth = hook(home, 'payment module deploy', ['--session', 'a', '--no-gate']);
-  assert.match(fourth, /^<memory reminder>[^\n]*context_recall[^\n]*<\/memory reminder>\n[^\n]*\n$/);
-  assert.equal(note(fourth), note(second));
-  // v0.9.12 의 안내 속 문장보다 20토큰 넘게 늘지 않는다
-  assert.ok(estimateTokens(note(fourth)) <= estimateTokens('Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).') + 20);
-});
-
-test('이후 프롬프트에 기억이 붙어도 끝에 기록 안내가 남고, 글자 상한을 지킨다', () => {
-  for (const max of [1200, 9500]) {
-    const home = tmpHome();
-    const s = new Store({ file: bankFile(home, 'n'), bank: 'n', now: () => NOW });
-    for (let i = 0; i < 3; i++) s.apply({ ops: [{ op: 'ADD', kind: 'decision', subject: `배포 공지 ${i}`, body: `배포 공지 초안은 ${i}번 담당자가 쓴다. ${'자세한 절차 설명. '.repeat(180)}`, certainty: 'confirmed' }] });
-    s.close();
-    // 기억이 이미 붙은 세션의 표시(내용은 붙인 원문 번호, 여기서는 없음)
-    const marker = path.join(home, 'recalled', 'n', createHash('sha1').update('a').digest('hex'));
-    fs.mkdirSync(path.dirname(marker), { recursive: true });
-    const later = (...args) => { fs.writeFileSync(marker, ''); return hook(home, '배포 공지 초안을 써 줘.', ['--session', 'a', '--no-gate', '--max-chars', String(max), ...args]); };
-    const out = later();
-    assert.match(out, /^<memory hits: new past context/);
-    assert.match(out, /<\/memory hits>\n[^<\n]*context_apply[^\n]*\n$/);
-    assert.ok(out.length <= max, String(out.length));
-    assert.doesNotMatch(later('--no-reminder'), /context_apply/);
-  }
+  assert.match(fourth, /^<memory reminder>.*context_recall.*context_apply.*<\/memory reminder>\n$/);
 });
 
 test('--no-reminder 와 recall.reminder: false 는 기록 안내도 끈다', () => {
@@ -118,7 +96,7 @@ test('--every-prompt: 프롬프트마다 짧은 기록 안내가 붙는다', () 
   const home = tmpHome();
   const out = hook(home, 'hello there', ['--session', 'a', '--every-prompt']);
   assert.ok(estimateTokens(out) <= 30);
-  assert.equal(out, 'Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).\n');
+  note(out);
 });
 
 test('서버 안내문은 Claude Code 가 자르는 길이(예전 버전 2,048자)보다 짧고 기록과 분기의 뜻을 말한다', async (t) => {

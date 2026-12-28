@@ -193,18 +193,14 @@ async function hookBank(v, config, cwd) {
 /** 훅 출력 글자 상한 기본값. Claude Code 는 10,000자(UTF-16 길이, 바이트 아님)를 넘는 훅 출력을 파일로 빼고 앞 2KB만 보여 준다. */
 const DEFAULT_MAX_CHARS = 9500;
 /**
- * 기록 안내. 기억을 붙이든 안 붙이든 모든 프롬프트의 맨 끝에 별도의 한 줄로 붙인다(recall.reminder, --no-reminder 로 끈다).
- * 이후 프롬프트의 줄은 첫 줄보다 짧다. 검색 안내(REMINDER) 안의 마지막 문장이었을 때는 다른 일을 부탁하며 지나가듯 말한 규칙을 자주 놓쳤다.
+ * 기록 안내. 기억을 붙이든 안 붙이든 첫 프롬프트 끝에 한 줄, 이후에는 짧은 문장으로 붙인다(recall.reminder, --no-reminder 로 끈다).
  * 과거 기록 태그 안의 글은 "새 지시가 아님"이라고 안내하므로 언제나 태그 밖에 둔다. 도구를 필요할 때 불러오는 클라이언트가 있어 이름만 보일 때를 적는다.
  */
 const RECORD_FIRST = 'If the user states or corrects a lasting decision, constraint, preference or goal, or asks to remember something, record it with context_apply (Hermes: alc_remember), even if also saved elsewhere. If only its name shows, load it first.';
-// ToolSearch: 이름만 보이는 도구를 "쓸 수 없는 도구"로 여기고 기록을 건너뛰는 일이 긴 대화에서 잦았다. never limits ...: 이번 일에만 해당하는 지시까지 규칙으로 넓혀 적는 일을 막는다
-const RECORD_LATER = 'First save lasting user rules/decisions/changes, even asides, but never limits for this task only (length, tone, omissions): ToolSearch context_apply (Hermes: alc_remember)';
-/** 매번 회상하는 설정(--every-prompt)의 줄. 첫 프롬프트인지 알 수 없어 첫 프롬프트의 출력이 바뀌지 않게 예전 문구를 둔다 */
-const RECORD_EVERY = 'Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).';
+const RECORD_LATER = 'Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).';
 /** 표시 파일에 이 줄만 있으면: 기록 안내만 붙였고 기억은 아직 붙이지 않았다. 다음 프롬프트도 처음처럼 회상한다 */
 const NOTE_ONLY = 'note\n';
-const REMINDER = (bank) => `Memory (bank=${bank}) was searched only for this session's first prompt. If this message needs facts, decisions, or past work that are not in this conversation, search memory before answering: call context_recall with 2-5 distinctive keywords plus 2-3 alternative keyword sets in the queries argument (synonyms, broader or narrower terms, concrete names), then context_read on the hits. For lists or facts spread over several sessions, search again with related words and in the other language (Korean/English). (Hermes: alc_recall, alc_read)`;
+const REMINDER = (bank) => `Memory (bank=${bank}) was searched only for this session's first prompt. If this message needs facts, decisions, or past work that are not in this conversation, search memory before answering: call context_recall with 2-5 distinctive keywords plus 2-3 alternative keyword sets in the queries argument (synonyms, broader or narrower terms, concrete names), then context_read on the hits. For lists or facts spread over several sessions, search again with related words and in the other language (Korean/English). (Hermes: alc_recall, alc_read) ${RECORD_LATER}`;
 
 /** 첫 프롬프트에서 강한 일치가 하나도 없을 때 붙이는 안내. 기억 본문은 붙이지 않는다. */
 const WEAK_POINTER = (bank, hints, terms, cut = false) => `<memory pointer: past context may exist (bank=${bank}) but ${cut ? 'the matches were weak or did not fit the budget' : 'every match was weak'}, so none was attached>
@@ -304,8 +300,8 @@ async function autoRecall(args) {
     const marked = marker !== null && fs.existsSync(marker);
     const noteOnly = marked && fs.readFileSync(marker, 'utf8') === NOTE_ONLY;
     const repeat = marked && !noteOnly;
-    // 기록 안내: 첫 프롬프트는 긴 줄, 이후 프롬프트는 기억이 붙든 안 붙든 짧은 줄
-    const recordNote = reminder ? `${marked ? RECORD_LATER : firstOnly ? RECORD_FIRST : RECORD_EVERY}\n` : '';
+    // 기록 안내: 첫 프롬프트는 긴 줄, 기억이 아직 안 붙은 세션의 다음 프롬프트와 매번 회상하는 설정은 짧은 줄. 이후 프롬프트는 REMINDER 에 들어 있다
+    const recordNote = repeat || !reminder ? '' : `${noteOnly || !firstOnly ? RECORD_LATER : RECORD_FIRST}\n`;
     // Later prompts in a session: explicit laterMinWeight overrides; otherwise scale adaptively with bank size.
     const explicitLaterMinWeight = v['later-min-weight'] !== undefined ? Number(v['later-min-weight']) : d.laterMinWeight;
     if (explicitLaterMinWeight !== undefined && !(explicitLaterMinWeight >= 0)) throw new AlcError('INVALID_INPUT', `--later-min-weight 는 0 이상 숫자: ${v['later-min-weight']}`);
