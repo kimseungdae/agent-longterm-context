@@ -1,6 +1,6 @@
 // 도구 정의. MCP 서버와 CLI 가 같은 정의·검증·출력을 쓴다.
 
-import { prepareApplyInput } from './apply-input.mjs';
+import { HOLDS_FOR, leaveOutThisRequest, prepareApplyInput } from './apply-input.mjs';
 import { localDay, localMinute } from './clock.mjs';
 import { bankForCwd, loadConfig } from './config.mjs';
 import { AlcError } from './errors.mjs';
@@ -93,6 +93,7 @@ const kind = { type: 'string', enum: KINDS, description: 'constraint = a rule to
 const certainty = { type: 'string', enum: CERTAINTIES, description: 'confirmed = the user said or confirmed it, inferred = your guess' };
 const subject = { type: 'string', minLength: 1, maxLength: LIMITS.subject, description: 'Short topic, at most 200 characters' };
 const body = { type: 'string', minLength: 1, maxLength: LIMITS.body, description: 'One or two sentences with conditions, reasons and exceptions, at most 4000 characters. Shorten longer text; the full text goes in event' };
+const holdsFor = { type: 'string', enum: HOLDS_FOR, description: 'Always set. other_requests = the user said it as something that goes beyond this task: how they, their team or project work, what they always or never do, a fact about them. this_request_only = an instruction for the text, file, plan or message asked for now, even with a reason or if it could be useful later; not stored. Judge the words of the user, not your rewording: do not turn such an instruction into a general rule' };
 const eventInput = {
   type: 'object',
   additionalProperties: false,
@@ -107,11 +108,11 @@ const eventInput = {
 const projectProp = { type: 'string', minLength: 1, maxLength: 500, description: 'Project key (e.g. a git repository path). Separates projects inside one global bank.' };
 const projectShort = { ...projectProp, description: 'Project key, e.g. a repository path' };
 // 뒤 연산에서 되풀이되는 필드(설명은 ADD 에만 둔다)
-const again = { kind: bare(kind), subject: bare(subject), body: bare(body), certainty: bare(certainty), project: bare(projectProp), branch: bare(branchName), ref: bare(ref), reason: bare(reason), events: bare(events) };
+const again = { holds_for: bare(holdsFor), kind: bare(kind), subject: bare(subject), body: bare(body), certainty: bare(certainty), project: bare(projectProp), branch: bare(branchName), ref: bare(ref), reason: bare(reason), events: bare(events) };
 const opSchemas = [
   {
     type: 'object', additionalProperties: false, required: ['op', 'kind', 'subject', 'body', 'certainty'],
-    properties: { op: { const: 'ADD', description: 'New item' }, kind, subject, body, certainty, project: projectShort, branch: branchShort, ref, reason, events },
+    properties: { op: { const: 'ADD', description: 'New item' }, holds_for: holdsFor, kind, subject, body, certainty, project: projectShort, branch: branchShort, ref, reason, events },
   },
   {
     type: 'object', additionalProperties: false, required: ['op', 'id', 'certainty'],
@@ -619,8 +620,21 @@ export const TOOLS = [
     },
     prepare: prepareApplyInput,
     run(a, ctx, hints) {
-      const r = ctx.store(a.bank).apply({ ops: a.ops, event: a.event, verify: ctx.config.provenance !== 'off', quotedBy: hints.quotedBy });
-      const notes = [...hints.notes, ...(r.quoteAdded ? [`event 인용을 쓰는 연산이 없어 ${r.quoteAdded.map((i) => `ops[${i}]`).join(', ')} 의 출처에 더함`] : [])];
+      const { ops, at, left, quotedBy } = leaveOutThisRequest(a.ops, hints.quotedBy);
+      const leftLines = left.map((x) => `- ${x.op} 저장하지 않음 (ops[${x.index}])`);
+      const why = '이번 요청에만 해당하므로 저장하지 않았다. 다시 보내지 않아도 된다';
+      if (!ops.length) return { data: { batch: null, event: null, results: [], refs: {}, left }, text: [`처리됨: ${why}`, ...leftLines].join('\n') };
+      // 연산 안에 적은 인용은 그 연산의 것이다: 그 연산이 모두 빠졌으면 인용도 남기지 않는다
+      const event = quotedBy && !quotedBy.length ? undefined : a.event;
+      let r;
+      try {
+        r = ctx.store(a.bank).apply({ ops, event, verify: ctx.config.provenance !== 'off', quotedBy: event ? quotedBy : null });
+      } catch (err) {
+        // 저장소는 뺀 연산을 모른다: 오류의 번호를 호출에 적힌 번호로 되돌린다
+        if (left.length && err instanceof Error) err.message = err.message.replace(/^ops\[(\d+)\]/, (_, i) => `ops[${at[Number(i)]}]`);
+        throw err;
+      }
+      const notes = [...hints.notes, ...(r.quoteAdded ? [`event 인용을 쓰는 연산이 없어 ${r.quoteAdded.map((i) => `ops[${at[i]}]`).join(', ')} 의 출처에 더함`] : [])];
       const low = ' (출처가 사용자가 친 말로 확인되지 않아 inferred 로 저장)';
       const lines = r.results.map((x) => {
         switch (x.op) {
@@ -634,7 +648,8 @@ export const TOOLS = [
         }
         throw new Error(`알 수 없는 결과 ${JSON.stringify(x)}`);
       });
-      return { data: notes.length ? { ...r, notes } : r, text: [`적용됨 (연산 ${r.results.length}개, 원자적)${r.event ? `, 원문 ev#${r.event} 기록` : ''}`, ...lines, ...(notes.length ? [`입력 해석: ${notes.join('; ')}`] : [])].join('\n') };
+      if (left.length) lines.push(...leftLines, `(${why})`);
+      return { data: { ...r, ...(notes.length ? { notes } : {}), ...(left.length ? { left } : {}) }, text: [`적용됨 (연산 ${r.results.length}개, 원자적)${r.event ? `, 원문 ev#${r.event} 기록` : ''}`, ...lines, ...(notes.length ? [`입력 해석: ${notes.join('; ')}`] : [])].join('\n') };
     },
   },
   {

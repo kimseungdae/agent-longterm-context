@@ -118,7 +118,7 @@
 | `MERGE` | `branch` | 분기 항목을 main 에 새 버전으로 합침. 대체되던 main 항목은 `superseded`, 분기 항목은 `merged`. 분기 이후 main 쪽이 바뀌었으면 충돌 오류 |
 
 `kind`: `constraint` `goal` `decision` `preference` `fact` `intent` `question`. `certainty`: `confirmed` `inferred`.
-모든 연산에 `reason`(궤적에 남음), `events`(출처 원문 id 목록)를 줄 수 있다. ADD/UPDATE 의 `ref` 로 같은 호출 안의 뒤 연산이 `"$ref"` 로 새 항목을 가리킨다.
+모든 연산에 `reason`(궤적에 남음), `events`(출처 원문 id 목록)를 줄 수 있다. ADD/UPDATE 에는 `holds_for` 를 항상 채운다: 사용자가 이번 작업을 넘어서는 것으로 말했으면 `other_requests`, 지금 부탁한 글·파일·계획에 대한 지시이면 `this_request_only`. 뒤의 것은 저장하지 않고 성공으로 답하며, 필드가 없으면 저장한다. ADD/UPDATE 의 `ref` 로 같은 호출 안의 뒤 연산이 `"$ref"` 로 새 항목을 가리킨다.
 
 ## 4. 사용 규칙 (에이전트가 지킬 것)
 

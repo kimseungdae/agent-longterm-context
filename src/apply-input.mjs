@@ -6,8 +6,8 @@
  *  UPDATE 의 subject·body·project(내용이나 프로젝트를 비우려는 뜻), REJECT 의 id(빼면 분기 전체를 버리는 연산이 된다),
  *  bank(비어 있는 변수를 넘긴 것이면 다른 뱅크에 쓰게 된다). @type {Record<string, string[]>} */
 const BLANK_OK = {
-  ADD: ['project', 'branch', 'ref', 'reason', 'events'],
-  UPDATE: ['kind', 'branch', 'ref', 'reason', 'events'],
+  ADD: ['holds_for', 'project', 'branch', 'ref', 'reason', 'events'],
+  UPDATE: ['holds_for', 'kind', 'branch', 'ref', 'reason', 'events'],
   CONFIRM: ['reason', 'events'],
   REJECT: ['branch', 'events'],
   LINK: ['note', 'reason', 'events'],
@@ -16,6 +16,7 @@ const BLANK_OK = {
 };
 /** 맨 위에 잘못 적은 필드 → 넣어 줄 연산. REJECT 와 MERGE 에는 넣지 않는다: REJECT 의 branch 는 분기 전체를 버린다는 뜻이다. @type {Record<string, string[]>} */
 const MISPLACED = {
+  holds_for: ['ADD', 'UPDATE'],
   branch: ['ADD', 'UPDATE'],
   project: ['ADD', 'UPDATE'],
   reason: ['ADD', 'UPDATE', 'CONFIRM', 'LINK', 'BRANCH'],
@@ -33,6 +34,36 @@ function cleanEvent(e) {
   if (!isObject(e) || e.session !== '') return e;
   const { session: _blank, ...rest } = e;
   return rest;
+}
+
+/** ADD·UPDATE 의 holds_for 값: 다른 요청에서도 유효함, 이번 요청에만 해당함. 없으면 저장한다(예전 클라이언트) */
+export const HOLDS_FOR = ['other_requests', 'this_request_only'];
+
+/**
+ * 모델이 이번 요청에만 해당한다고 고른 ADD·UPDATE 와, 그 항목을 "$ref" 로 가리키는 뒤 연산을 뺀다. 저장소는 holds_for 를 모른다.
+ * @param {any[]} ops @param {number[]|null} quotedBy
+ * @returns {{ops: any[], at: number[], left: {index: number, op: string}[], quotedBy: number[]|null}} at: 남은 연산의 원래 번호
+ */
+export function leaveOutThisRequest(ops, quotedBy) {
+  const gone = new Set();
+  /** @type {{index: number, op: string}[]} */
+  const left = [];
+  /** @type {any[]} */
+  const kept = [];
+  /** @type {number[]} */
+  const at = [];
+  ops.forEach((op, index) => {
+    const { holds_for: holds, ...rest } = op;
+    if (holds === HOLDS_FOR[1] || [op.id, op.from, op.to].some((v) => gone.has(v))) {
+      if (op.ref !== undefined) gone.add(`$${op.ref}`);
+      left.push({ index, op: op.op });
+      return;
+    }
+    if (op.ref !== undefined) gone.delete(`$${op.ref}`);
+    kept.push(rest);
+    at.push(index);
+  });
+  return { ops: kept, at, left, quotedBy: quotedBy && quotedBy.flatMap((i) => (at.includes(i) ? [at.indexOf(i)] : [])) };
 }
 
 /**
@@ -64,8 +95,9 @@ export function prepareApplyInput(args) {
       // 빈 목록은 쓸 event 가 있을 때만 결과가 달라진다
       if (!list || args.event !== undefined || op.event !== undefined || top.events !== undefined) notes.push(`ops[${i}] 의 빈 ${f} 는 없는 것으로 봄`);
     }
-    if (op.op === 'UPDATE' && op.certainty === 'confirmed' && Object.keys(op).every((k) => CONFIRM_ONLY.has(k))) {
+    if (op.op === 'UPDATE' && op.certainty === 'confirmed' && op.holds_for !== HOLDS_FOR[1] && Object.keys(op).every((k) => k === 'holds_for' || CONFIRM_ONLY.has(k))) {
       op.op = 'CONFIRM';
+      delete op.holds_for;
       delete op.certainty;
       notes.push(`ops[${i}] 은 바꿀 내용이 없는 UPDATE 라 CONFIRM 으로 처리함`);
     }

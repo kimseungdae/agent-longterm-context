@@ -11,6 +11,17 @@ const FULL = ['context_recall', 'context_read'];
 /** v0.9.10 의 tools/list 결과 @type {any[]} */
 const before = JSON.parse(fs.readFileSync(new URL('./fixtures/tool-definitions-v0.9.10.json', import.meta.url), 'utf8'));
 
+/** ADD·UPDATE 의 holds_for(v0.9.12 뒤에 더한 선택 필드)를 뺀 사본. 필수가 아니므로 예전 입력은 그대로 통과한다. @param {any} schema @returns {any} */
+function withoutHoldsFor(schema) {
+  const s = structuredClone(schema);
+  for (const op of s.properties.ops?.items.oneOf ?? []) {
+    assert.equal('holds_for' in op.properties, ['ADD', 'UPDATE'].includes(op.properties.op.const));
+    assert.ok(!op.required.includes('holds_for'));
+    delete op.properties.holds_for;
+  }
+  return s;
+}
+
 /** 설명(글)을 빼고, limits 면 제한값도 뺀 사본. properties 의 이름은 그대로 둔다. @param {any} s @param {boolean} limits @returns {any} */
 function shape(s, limits, names = false) {
   if (Array.isArray(s)) return s.map((x) => shape(x, limits));
@@ -20,7 +31,7 @@ function shape(s, limits, names = false) {
     .map(([k, v]) => [k, shape(v, limits, !names && k === 'properties')]));
 }
 
-test('공개 정의: 여섯 도구는 v0.9.10 에서 제한값 키워드와 설명만 다르고, recall·read 는 글자까지 같다', () => {
+test('공개 정의: 여섯 도구는 v0.9.10 에서 제한값 키워드와 설명, holds_for 만 다르고, recall·read 는 글자까지 같다', () => {
   const now = toolList();
   assert.deepEqual(now.map((t) => t.name), before.map((t) => t.name));
   now.forEach((t, i) => {
@@ -29,7 +40,7 @@ test('공개 정의: 여섯 도구는 v0.9.10 에서 제한값 키워드와 설�
       return;
     }
     assert.deepEqual(t.inputSchema, shape0(t.inputSchema), `${t.name}: 제한값이 남았다`);
-    assert.deepEqual(shape(t.inputSchema, false), shape(before[i].inputSchema, true), t.name);
+    assert.deepEqual(shape(withoutHoldsFor(t.inputSchema), false), shape(before[i].inputSchema, true), t.name);
     assert.deepEqual({ title: t.title, annotations: t.annotations }, { title: before[i].title, annotations: before[i].annotations });
   });
   /** 제한값만 뺀 사본(설명은 둔다) @param {any} s @returns {any} */
@@ -40,8 +51,8 @@ test('공개 정의: 여섯 도구는 v0.9.10 에서 제한값 키워드와 설�
   }
 });
 
-test('입력 검증은 v0.9.10 의 스키마 그대로다', () => {
-  TOOLS.forEach((t, i) => assert.deepEqual(shape(t.inputSchema, false), shape(before[i].inputSchema, false), t.name));
+test('입력 검증은 holds_for 를 더한 것 말고는 v0.9.10 의 스키마 그대로다', () => {
+  TOOLS.forEach((t, i) => assert.deepEqual(shape(withoutHoldsFor(t.inputSchema), false), shape(before[i].inputSchema, false), t.name));
 });
 
 test('받던 입력은 그대로 받고, 막던 입력은 같은 오류로 막는다(오류가 상한을 알려 준다)', (t) => {
