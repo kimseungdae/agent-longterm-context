@@ -59,7 +59,7 @@ if (opt.pick) {
     row(`${part}: wrote ToolSearch in a call`, (x) => n(x, (r) => turn(r).sent.some((/** @type {string} */ s) => /ToolSearch|tool_search/i.test(s))), [part]);
     row(`${part}: read the definition of context_apply`, (x) => n(x, (r) => turn(r).got.some((/** @type {string} */ s) => /context_apply/.test(s) && /certainty/.test(s) && /supersede|one atomic|declare const tools/i.test(s))), [part]);
     row(`${part}: runs with something saved as confirmed`, (x) => n(x, (r) => r.after.items.some((/** @type {any} */ i) => i.certainty === 'confirmed')), [part]);
-    row(`${part}: input tokens`, (x) => Math.round(x.reduce((s, r) => s + r.usage.input_tokens, 0) / x.length), [part]);
+    row(`${part}: input tokens`, (x) => Math.round(x.reduce((s, r) => s + r.usage.input_tokens - (r.before?.usage.input_tokens ?? 0), 0) / x.length), [part]);
   }
   row('ADD and UPDATE without holds_for', (x) => x.flatMap(ops).filter((o) => /^(ADD|UPDATE)$/.test(o?.op) && !o.holds_for).length);
   row('refused calls', (x) => x.flatMap((r) => r.calls).filter((c) => c.error).length);
