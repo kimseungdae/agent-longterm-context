@@ -28,14 +28,34 @@ const MAX_LOOKUPS = 200;
 const QUESTION = /[?？]["'”’)]*\s*$/;
 const FENCE = /^\s*(?:```|~~~)/;
 const ERROR = /error|exception|fail|fatal|panic|denied|refused|오류|에러|실패|예외/i;
-/** 글자로만 된 낱말(앞뒤 문장부호 허용). 한글이 든 낱말은 숫자나 영어가 섞여도("3번", "S3버킷") 사람이 쓴 말이다 */
-const PLAIN = /^[\p{Ps}\p{Pi}"'*_#-]*(?:\p{L}[\p{L}\p{M}'’]*|[\p{L}\p{N}]*\p{Script=Hangul}[\p{L}\p{N}]*)[\p{Pe}\p{Pf}"'.,!?:…*]*$/u;
+// 아래의 판단은 모두 글의 길이에 비례하는 시간에 끝나야 한다. 붙여 넣은 글에는 띄어쓰기 없는 수만 자의 줄도 있으므로,
+// 되돌아가며 나누는 자리를 바꿔 보는 정규식(이웃한 두 반복이 같은 글자를 받는 것)을 쓰지 않는다.
+const OPEN = /^[\p{Ps}\p{Pi}"'*_#-]*/u;
+const CLOSE = /^[\p{Pe}\p{Pf}"'.,!?:…*]*$/u;
+const LETTERS = /^\p{L}[\p{L}\p{M}'’]*/u;
+/** 글자와 숫자. 한글에는 글자가 아닌 기호(㈜)도 있어 하나까지 받는다 */
+const LETTERS_DIGITS = /^[\p{L}\p{N}]*(?:(?![\p{L}\p{N}])\p{Script=Hangul})?[\p{L}\p{N}]*/u;
+/** 글자로만 된 낱말(앞뒤 문장부호 허용). 한글이 든 낱말은 숫자나 영어가 섞여도("3번", "S3버킷") 사람이 쓴 말이다 @param {string} word */
+function plain(word) {
+  const body = word.slice(/** @type {RegExpExecArray} */ (OPEN.exec(word))[0].length);
+  const letters = LETTERS.exec(body)?.[0];
+  if (letters && CLOSE.test(body.slice(letters.length))) return true;
+  const mixed = /** @type {RegExpExecArray} */ (LETTERS_DIGITS.exec(body))[0];
+  return /\p{Script=Hangul}/u.test(mixed) && CLOSE.test(body.slice(mixed.length));
+}
 /** 수. 글에도 기계의 출력에도 나오므로 어느 쪽으로도 세지 않는다 */
 const NUMBER = /^\p{Sc}?\d+(?:[.,:/-]\d+)?[%\p{L}]*[.,!?]*$/u;
-/** 이름과 값만 있는 짧은 줄(설정) */
-const KEY_VALUE = /^\s*(?:- )?["']?[A-Za-z_][\w.-]*["']?\s*[:=]\s*\S*(?:\s+\S+){0,2}\s*$/;
-/** 대소문자가 섞인 이름 바로 뒤에 쌍점이 오는 줄(프로그램이 낸 오류 문구: "TimeoutError: ...") */
-const NAME_COLON = /^\s*[\w.$]*[a-z][A-Z]\w*:\s/;
+const KEY = /^\s*(?:- )?["']?[A-Za-z_][\w.-]*["']?\s*[:=]/;
+/** 이름과 값(낱말 3개까지)만 있는 짧은 줄(설정) @param {string} line */
+function keyValue(line) {
+  const key = KEY.exec(line)?.[0];
+  return key !== undefined && line.slice(key.length).trim().split(/\s+/).length <= 3;
+}
+/** 대소문자가 섞인 이름 바로 뒤에 쌍점이 오는 줄(프로그램이 낸 오류 문구: "TimeoutError: ...") @param {string} line */
+function nameColon(line) {
+  const name = /^\s*([\w.$]*):\s/.exec(line)?.[1];
+  return name !== undefined && /[a-z][A-Z]/.test(/** @type {string} */ (name.split(/[.$]/).at(-1)));
+}
 
 /** 사람이 쓴 문장이 아니라 프로그램이 만들었거나 프로그램에 넣는 줄로 보이는가. 특정 로그 형식이 아니라 글자의 구성만 본다 @param {string} line */
 function machineLine(line) {
@@ -43,9 +63,9 @@ function machineLine(line) {
   if (/^(?: {2,}|\t)(?![-*•\d])/.test(line)) return true;
   const words = line.trim().split(/\s+/).filter((w) => !NUMBER.test(w));
   if (words.length === 0) return true;
-  const odd = words.filter((w) => !PLAIN.test(w)).length;
+  const odd = words.filter((w) => !plain(w)).length;
   if (QUESTION.test(line) && odd * 2 <= words.length) return false;
-  if (KEY_VALUE.test(line) || NAME_COLON.test(line)) return true;
+  if (keyValue(line) || nameColon(line)) return true;
   const chars = line.replace(/\s/g, '').length;
   const marks = words.filter((w) => !/\p{Script=Hangul}/u.test(w)).join('').match(/[\d\p{S}/\\()[\]{}:;@#&*_%]/gu) ?? [];
   if (chars >= 20 && marks.length > chars / 4) return true;
@@ -76,7 +96,13 @@ export function splitPaste(text) {
 
 /** 이름으로 보이는 낱말: 대소문자가 섞였거나, 이음 기호·숫자가 들었거나, 대문자로만 된 것 @param {string} line */
 function names(line) {
-  const ids = (line.match(/[A-Za-z_][\w.-]*[A-Za-z0-9]/g) ?? []).filter((w) => /[a-z][A-Z]|[A-Za-z][_.-][A-Za-z]|[A-Za-z]-?\d/.test(w) || /^[A-Z]{4,}$/.test(w));
+  // 이어진 덩어리마다 첫 글자(또는 밑줄)부터 마지막 글자나 숫자까지
+  const ids = (line.match(/[\w.-]+/g) ?? []).map((run) => {
+    let end = run.length;
+    while (end > 0 && /[_.-]/.test(run[end - 1])) end--;
+    const from = run.search(/[A-Za-z_]/);
+    return from < 0 ? '' : run.slice(from, end);
+  }).filter((w) => w.length > 1).filter((w) => /[a-z][A-Z]|[A-Za-z][_.-][A-Za-z]|[A-Za-z]-?\d/.test(w) || /^[A-Z]{4,}$/.test(w));
   // 시각은 정확히 같은 값이 과거의 기억에 있을 일이 드물어 뺀다
   return [...passageLiterals(line).filter((v) => !/^\d{4}-/.test(v)), ...ids];
 }
@@ -112,14 +138,16 @@ export function focusQuery(query, { max, known, rare }) {
   const questions = units.filter((u) => u.edge < EDGE_SENTENCES && QUESTION.test(u.text));
   const seeds = questions.length ? questions : units.filter((u) => u.edge === 0);
   const seedLines = new Set(seeds.map((u) => u.line));
-  const others = units.filter((u) => !seeds.includes(u)).sort((a, b) => a.edge - b.edge || a.line - b.line);
+  const seedSet = new Set(seeds);
+  const others = units.filter((u) => !seedSet.has(u)).sort((a, b) => a.edge - b.edge || a.line - b.line);
   const short = own.reduce((n, u) => n + u.text.length, 0) <= OWN_CHARS;
   const mine = [...seeds, ...others.filter((u) => seedLines.has(u.line)), ...(short ? others.filter((u) => !seedLines.has(u.line)) : [])];
   for (const u of mine) addText(u.text);
 
   // 오류를 말하는 줄을 먼저 본다: 붙여 넣은 글에서 무슨 일인지 가리키는 이름은 대개 그 줄에 있다
   const errorFirst = (/** @type {string[]} */ v) => [...v.filter((l) => ERROR.test(l)), ...v.filter((l) => !ERROR.test(l))];
-  const rest = errorFirst([...others.filter((u) => !mine.includes(u)).map((u) => u.text), ...paste]);
+  const used = new Set(mine);
+  const rest = errorFirst([...others.filter((u) => !used.has(u)).map((u) => u.text), ...paste]);
   const nameLimit = Math.min(max, seen.size + Math.max(seen.size, FILL_TERMS));
   for (const l of rest) for (const w of names(l)) addIf(rare, w, nameLimit);
   if (seen.size < MIN_TERMS) {

@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bankFile } from '../src/paths.mjs';
+import { focusQuery } from '../src/focus.mjs';
 import { Store } from '../src/store.mjs';
 import { renderRecall, runTool } from '../src/tools.mjs';
 import { alcCli, memStore, tmpHome, toolCtx } from './helpers.mjs';
@@ -157,4 +158,22 @@ test('긴 질문의 이어 읽기(resume)도 같은 검색으로 원장을 다�
   const ids = (/** @type {string} */ t) => new Set([...t.matchAll(/^[▶-] ev#(\d+) /gm)].map((m) => m[1]));
   const first = ids(r.out);
   assert.ok([...ids(page.out)].every((id) => !first.has(id)), '이미 보인 원문은 다시 싣지 않는다');
+});
+
+test('띄어쓰기가 없거나 빈칸만 긴 20,000자 줄에서도 검색어를 짧은 시간에 고른다', () => {
+  const words = Array.from({ length: 60 }, (_, i) => `word${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}x`).join(' ');
+  const lines = {
+    '한글 한 덩어리': `${'가나다라마바사'.repeat(2858)}~`,
+    '키 뒤에 긴 빈칸': `a:${' '.repeat(20000)}x y z w`,
+    '작은따옴표만 이어진 글': `a${"'".repeat(20000)}~`,
+    '대소문자가 번갈아 나오는 이름': `${'aB'.repeat(10000)}~`,
+    '밑줄만 이어진 줄': '_'.repeat(20000),
+  };
+  for (const [name, line] of Object.entries(lines)) {
+    const t0 = performance.now();
+    const out = focusQuery(`${words}\n${line}\n우리 배포는 무슨 요일에 하기로 했지?`, { max: 32, known: () => true, rare: () => true });
+    const ms = performance.now() - t0;
+    assert.match(out, /요일/, name);
+    assert.ok(ms < 1000, `${name}: ${Math.round(ms)}ms`);
+  }
 });
