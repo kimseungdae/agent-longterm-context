@@ -1,5 +1,7 @@
 # Confirmation test: the field `holds_for` and the new line for later messages. Plan
 
+Results: [results-7.md](results-7.md).
+
 **Final. Read and approved by the coordinator, and committed before the new messages were opened and before any run on them.** Development: [plan-7-dev.md](plan-7-dev.md), [results-7-dev.md](results-7-dev.md), [plan-7-dev-2.md](plan-7-dev-2.md), [results-7-dev-2.md](results-7-dev-2.md), [plan-7-dev-3.md](plan-7-dev-3.md), [results-7-dev-3.md](results-7-dev-3.md).
 
 ## Versions
