@@ -1,4 +1,4 @@
-// 기록 안내: 첫 프롬프트의 한 줄, 이후 프롬프트의 짧은 한 줄, 서버 안내문의 크기
+// 기록 안내: 첫 프롬프트의 한 줄, 이후 프롬프트 안내 속 한 문장, 서버 안내문의 크기
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -37,11 +37,11 @@ function note(out) {
   return line;
 }
 
-test('붙일 기억이 없어도 첫 프롬프트에 기록 안내 한 줄이 나오고, 80토큰을 넘지 않는다', () => {
+test('붙일 기억이 없어도 첫 프롬프트에 기록 안내 한 줄이 나오고, 60토큰을 넘지 않는다', () => {
   const home = tmpHome();
   const out = hook(home, 'hello there', ['--session', 'a']);
   assert.equal(out, `${note(out)}\n`);
-  assert.ok(estimateTokens(out) <= 80, String(estimateTokens(out)));
+  assert.ok(estimateTokens(out) <= 60, String(estimateTokens(out)));
   const json = JSON.parse(hook(home, 'hello there', ['--session', 'b', '--hook-json']));
   assert.equal(json.hookSpecificOutput.additionalContext, out);
 });
@@ -70,45 +70,16 @@ test('기억이 아직 붙지 않은 세션: 다음 프롬프트는 짧은 안�
   const home = tmpHome();
   const first = hook(home, 'payment module deploy', ['--session', 'a']);
   const second = hook(home, 'payment module deploy', ['--session', 'a']);
-  assert.ok(estimateTokens(second) <= 55, String(estimateTokens(second)));
+  assert.ok(estimateTokens(second) <= 30, String(estimateTokens(second)));
   assert.notEqual(first, second);
   note(second);
   seed(home, 4);
   const third = hook(home, 'payment module deploy', ['--session', 'a', '--no-gate']);
   assert.match(third, /ev#\d+/);
   assert.doesNotMatch(third, /memory reminder/);
-  // 회상이 붙은 뒤에는 한 줄 안내 다음, 태그 밖에 기록 안내가 온다
+  // 회상이 붙은 뒤에는 한 줄 안내 안에 기록 문장이 들어 있다
   const fourth = hook(home, 'payment module deploy', ['--session', 'a', '--no-gate']);
-  assert.match(fourth, /^<memory reminder>(?!.*context_apply).*context_recall.*<\/memory reminder>\n[^<\n]*context_apply[^<\n]*\n$/);
-  assert.equal(note(fourth), note(second));
-});
-
-test('이후 프롬프트에 기억이 붙어도 기록 안내가 맨 끝에 오고, 상한을 넘을 때만 기억을 줄인다', () => {
-  const home = tmpHome();
-  seed(home, 80);
-  let n = 0;
-  // 첫 회상을 이미 받은 세션(표시 파일이 있음)에 새 기억이 붙는 프롬프트
-  const later = (max, extra = []) => {
-    const session = `later${n++}`;
-    hook(home, 'payment module deploy', ['--session', session, '--no-gate', '--budget', '200']);
-    return hook(home, 'payment module deploy check', ['--session', session, '--no-gate', '--later-min-weight', '0', '--later-budget', '1500', '--max-chars', String(max), ...extra]);
-  };
-  const plain = later(9500, ['--no-reminder']);
-  assert.match(plain, /<\/memory hits>\n$/);
-  const roomy = later(9500);
-  const line = `${note(roomy)}\n`;
-  assert.equal(roomy, plain + line, '상한 안이면 기억은 그대로다');
-  // 기억과 안내가 상한에 꼭 맞으면 그대로, 한 글자라도 넘으면 기억을 줄여 상한을 지킨다
-  assert.equal(later(plain.length + line.length), plain + line);
-  const tight = later(plain.length + line.length - 1);
-  assert.ok(tight.length < plain.length + line.length, String(tight.length));
-  assert.match(tight, /<\/memory hits>\n[^<\n]*context_apply[^<\n]*\n$/);
-  assert.match(tight, /ev#\d+/);
-});
-
-test('기록 안내는 이번 요청에만 해당하는 지시를 기록하지 말라고 한다', () => {
-  const home = tmpHome();
-  for (let i = 0; i < 2; i++) assert.match(note(hook(home, 'hello there', ['--session', 'a'])), /Never save or generalize instructions for this request/);
+  assert.match(fourth, /^<memory reminder>.*context_recall.*context_apply.*<\/memory reminder>\n$/);
 });
 
 test('--no-reminder 와 recall.reminder: false 는 기록 안내도 끈다', () => {
@@ -124,7 +95,7 @@ test('--no-reminder 와 recall.reminder: false 는 기록 안내도 끈다', () 
 test('--every-prompt: 프롬프트마다 짧은 기록 안내가 붙는다', () => {
   const home = tmpHome();
   const out = hook(home, 'hello there', ['--session', 'a', '--every-prompt']);
-  assert.ok(estimateTokens(out) <= 55);
+  assert.ok(estimateTokens(out) <= 30);
   note(out);
 });
 
@@ -136,8 +107,8 @@ test('서버 안내문은 Claude Code 가 자르는 길이(예전 버전 2,048�
   for await (const d of p.stdout) { buf += d; if (buf.includes('\n')) break; }
   const text = JSON.parse(buf.split('\n')[0]).result.instructions;
   assert.ok(text.length < 2048, String(text.length));
-  // v0.9.11 의 안내문은 169토큰, v0.9.12 는 그보다 100토큰까지 늘었다. '이번 요청을 넘어 이어지는' 조건을 넣으며 10토큰을 더 준다
-  assert.ok(estimateTokens(text) <= 169 + 110, String(estimateTokens(text)));
+  // v0.9.11 의 안내문은 169토큰. 늘어난 양은 100토큰까지
+  assert.ok(estimateTokens(text) <= 169 + 100, String(estimateTokens(text)));
   assert.match(text, /load their definitions first/);
   assert.match(text, /not a git branch/);
 });

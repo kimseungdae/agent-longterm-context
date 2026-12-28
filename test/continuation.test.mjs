@@ -232,9 +232,9 @@ test('auto-recall: 이어하기 칸과 검색 결과를 합쳐 budget 을 넘지
   for (const line of ['결제 모듈 다음 단계 진행', '결제 모듈 첫 단계 완료']) assert.equal(big.out.split(line).length - 1, 1, line);
   const small = hook('n2', 200);
   assert.equal(small.code, 0, small.err);
-  // 기록 안내 한 줄(80토큰 이하)은 기억의 예산 밖이다
+  // 기록 안내 한 줄(60토큰 이하)은 기억의 예산 밖이다
   const recalled = small.out.replace(/[^\n]*context_apply[^\n]*\n$/, '');
-  assert.ok(estimateTokens(small.out) - estimateTokens(recalled) <= 80);
+  assert.ok(estimateTokens(small.out) - estimateTokens(recalled) <= 60);
   assert.ok(estimateTokens(recalled) <= 200 + 20, String(estimateTokens(recalled)));
 });
 
