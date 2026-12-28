@@ -53,3 +53,30 @@ Haiku 5.5, default settings of Claude Code, empty bank for first messages, arms 
 - At most 1,400 paid runs in all.
 
 Without a model, for the chosen one: all tests pass; no hook output over 9,500 characters; the hook output on later messages grows by at most 40 estimated tokens on average; definitions and instructions together by at most 60. **S is over that last limit (98)**: a field must be described where the model fills it in, and it stands in two ops. The definition is read only after it is loaded, in runs that are about to record.
+
+## After the first round: none passed, and what is changed (written before the second round)
+
+Every candidate reached 10 one-task instructions and was stopped there (runs already under way were finished and counted):
+
+| First message, one run | One-task instructions | Rules |
+|---|---:|---:|
+| G | 11 of 110 | 37 of 40 |
+| S | 10 of 58 | 36 of 40 |
+| M | 10 of 80 | 36 of 40 |
+
+The messages of `messages-dev.json` ran first and are the harder ones, so the shares of the three are not to be compared with each other.
+
+The field of S was always filled in, but in only 3 of 13 calls with a one-task instruction was it `this_request_only`. In the other 10 the model had first rewritten the instruction as a general rule ("when writing ..., do not ...") and then judged its own rewording. The question "does this still hold on another day" invites that. So the description of the field now asks about the words of the user:
+
+> Always set. other_requests = the user said it as something that goes beyond this task: how they, their team or project work, what they always or never do, a fact about them. this_request_only = an instruction for the text, file, plan or message asked for now, even with a reason or if it could be useful later; not stored. Judge the words of the user, not your rewording: do not turn such an instruction into a general rule
+
+Second round, first message, 200 messages once each, the one-task instructions first, same rule and same points for stopping:
+
+| | | Estimated tokens above v0.9.12 |
+|---|---|---:|
+| **S2** | S with this description | 148 |
+| **SG** | S2 and the definition and instructions of G | 200 |
+
+Both are far over the limit of 60: the description stands in two ops (ADD and UPDATE). M showed no effect and is dropped; G is not changed by itself. There is no third round: if neither passes, only L goes on.
+
+The new wording was written after seeing these messages, so a pass here is weak evidence; the new messages of the confirmation test decide.
