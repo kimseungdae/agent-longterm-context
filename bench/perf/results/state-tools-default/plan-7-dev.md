@@ -54,7 +54,7 @@ Haiku 5.5, default settings of Claude Code, empty bank for first messages, arms 
 - A candidate that can no longer pass (10 one-task instructions recorded, or 7 rules missed) may be stopped there.
 - At most 1,400 paid runs in all.
 
-Without a model, for the chosen one: all tests pass; no hook output over 9,500 characters; the hook output on later messages grows by at most 40 estimated tokens on average; definitions and instructions together by at most 60. **S is over that last limit (98)**: a field must be described where the model fills it in, and it stands in two ops. The definition is read only after it is loaded, in runs that are about to record.
+Without a model, for the chosen one: all tests pass; no hook output over 9,500 characters; the hook output on later messages grows by at most 40 estimated tokens on average; definitions and instructions together by at most 60. **S is over that last limit (98)**: a field must be described where the model fills it in. (Corrected later: the description stands once, in ADD; UPDATE only lists the two values. The tokens are the length of that one description.) The definition is read only after it is loaded, in runs that are about to record.
 
 ## After the first round: none passed, and what is changed (written before the second round)
 
@@ -79,6 +79,6 @@ Second round, first message, 200 messages once each, the one-task instructions f
 | **S2** | S with this description | 148 |
 | **SG** | S2 and the definition and instructions of G | 200 |
 
-Both are far over the limit of 60: the description stands in two ops (ADD and UPDATE). M showed no effect and is dropped; G is not changed by itself. There is no third round: if neither passes, only L goes on.
+Both are far over the limit of 60: the description is long. (Corrected later: this said that it stands in ADD and in UPDATE. It stands once, in ADD; UPDATE only lists the two values.) M showed no effect and is dropped; G is not changed by itself. There is no third round: if neither passes, only L goes on.
 
 The new wording was written after seeing these messages, so a pass here is weak evidence; the new messages of the confirmation test decide.

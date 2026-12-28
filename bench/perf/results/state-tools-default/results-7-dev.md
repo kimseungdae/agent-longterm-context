@@ -51,7 +51,7 @@ Later message, all candidates have the same line in the hook output:
 - L = commit db103ea. `bin` and `src` of the arm that was run and of the branch are the same.
 - All tests: 344, of these 340 pass, 4 are skipped, 0 fail.
 - The line for later messages and the code around it are those of F, and the first message is that of v0.9.12, so the measurements of F on real questions hold for L and were not made again: later messages grow by 25.5 estimated tokens on average (limit 40), the longest output is 9,489 characters, none is over 9,500 ([results-6-dev.md](results-6-dev.md)). The first message does not grow.
-- Definitions and server instructions of L: +0. Estimated tokens of the others above v0.9.12: G 52, S 98, S2 148, SG 200, M 0 and 10 in the line. S, S2 and SG are over the limit of 60 because the description stands in both ADD and UPDATE.
+- Definitions and server instructions of L: +0. Estimated tokens of the others above v0.9.12: G 52, S 98, S2 148, SG 200, M 0 and 10 in the line. S, S2 and SG are over the limit of 60 because of the length of the description. It stands once, in ADD; UPDATE only lists the two values. (An earlier version of this file said that it stands in both.)
 
 ## The wordings
 
