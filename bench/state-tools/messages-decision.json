@@ -1,0 +1,338 @@
+[
+ {
+  "id": "d2-ko-choice-01",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "화물 배차 화면 새로 만드는 거, 지도에 표시하는 건 deck.gl로 하기로 했어. 트럭 30대 위치를 점으로 찍는 예제 하나 보여 줘."
+ },
+ {
+  "id": "d2-ko-choice-02",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "사무실 옮기는 날 직원들이 챙길 것 목록 좀 만들어 줘. 새 사무실은 강변 쪽 건물로 확정됐어, 역 앞 건물은 떨어졌고."
+ },
+ {
+  "id": "d2-ko-choice-03",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "조용한 방에서 쓸 만한 마이크 좀 추천해 줘. 해녀 구술사 연구 인터뷰는 영상 없이 녹음만 하기로 정해서 소리가 중요해."
+ },
+ {
+  "id": "d2-ko-choice-04",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "마당 공사 말인데, 바닥은 잔디 말고 자갈로 가자. 열 평을 5센티 두께로 덮으려면 몇 톤 시켜야 해?"
+ },
+ {
+  "id": "d2-ko-choice-05",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "단편영화 촬영 첫날 일정표 좀 짜 줘. 아침 7시 집합이고 장면은 세 개야. 카메라는 필름 말고 디지털로 갈게, 끝까지 그걸로 찍자."
+ },
+ {
+  "id": "d2-ko-choice-06",
+  "lang": "ko",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "사내 문서 검색 챗봇은 벡터 저장소를 pgvector로 가자. 문서 조각 담을 테이블 만드는 SQL 좀 써 줘."
+ },
+ {
+  "id": "d2-en-choice-01",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "We've picked a timber frame over brick for the extension. What should I ask the structural engineer on Thursday?"
+ },
+ {
+  "id": "d2-en-choice-02",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "Write a tiny proof of concept that reads a barcode from the webcam. For the stocktaking tool we've chosen ZXing over the paid SDK."
+ },
+ {
+  "id": "d2-en-choice-03",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "Which paper weight should I order samples of? We settled on letterpress for the whole poetry anthology, so thin digital stock is no use."
+ },
+ {
+  "id": "d2-en-choice-04",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "Which permits do I need to ask the town about? We'll go with the orchard as the site for the summer school, and it's registered as farmland."
+ },
+ {
+  "id": "d2-en-choice-05",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "Suggest a title for chapter two of my thesis, it's about migrant bakers. I'm going with oral histories as the main source, not the census data."
+ },
+ {
+  "id": "d2-en-choice-06",
+  "lang": "en",
+  "kind": "decision-choice",
+  "keep": true,
+  "say": "We'll use Godot for the dinosaur game, not Unity. Lay out a scene tree for a cave with three fossils to dig up."
+ },
+ {
+  "id": "d2-ko-scope-01",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "학원 출결 앱에서 학부모용 화면은 이번 개발에서 빼기로 확정했어. 선생님용 첫 화면에 들어갈 항목 좀 뽑아 줘."
+ },
+ {
+  "id": "d2-ko-scope-02",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "기차 여행 에세이 3장 제목 후보 다섯 개만. 간이역에서 하룻밤 보낸 얘기야. 책에는 국내 노선만 싣기로 정했어, 해외 편은 빠졌고."
+ },
+ {
+  "id": "d2-ko-scope-03",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "푸드트럭 영업 신고에 무슨 서류가 필요해? 타코만 팔고 술은 안 팔기로 했으니까 좀 줄어들 것 같은데."
+ },
+ {
+  "id": "d2-ko-scope-04",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "할머니 팔순 잔치는 식사랑 가족사진만 하고 공연은 빼자. 식당에 전화해서 물어볼 것 좀 정리해 줘."
+ },
+ {
+  "id": "d2-ko-scope-05",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "청소년 수면 문헌 검토에 쓸 검색식 하나 만들어 줘. 검토 대상은 2015년 이후 종단 연구만 넣는 걸로 할게."
+ },
+ {
+  "id": "d2-ko-scope-06",
+  "lang": "ko",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "결재 시스템 교체할 때 휴가랑 지출 결재만 옮기고 나머지는 옛 시스템에 그대로 두자. 직원 안내에 쓸 질문과 답 네 개 만들어 줘."
+ },
+ {
+  "id": "d2-en-scope-01",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "The farm shop will open without a café, we decided that last night. Veg, eggs and bread only. Sketch a layout for 45 square metres."
+ },
+ {
+  "id": "d2-en-scope-02",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "Give me acceptance criteria for the route search on the new bus pass website. It's agreed that the site launches for single riders only, group tickets come next year."
+ },
+ {
+  "id": "d2-en-scope-03",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "How long will our walking tour take at an easy pace? We agreed to cut the castle and finish at the harbour, so it's 3.2 km with six stops."
+ },
+ {
+  "id": "d2-en-scope-04",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "Let's leave the teachers out of the homework study and interview pupils only. Can you write a consent form for the parents?"
+ },
+ {
+  "id": "d2-en-scope-05",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "What's the quickest way to strip woodchip wallpaper? For the flat renovation I'll do the bedroom and the hall and leave the kitchen as it is."
+ },
+ {
+  "id": "d2-en-scope-06",
+  "lang": "en",
+  "kind": "decision-scope",
+  "keep": true,
+  "say": "For the config parser library we'll support JSON and TOML and skip YAML altogether. Write the opening paragraph of the docs."
+ },
+ {
+  "id": "d2-ko-figure-01",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "플리마켓 참가비는 한 팀에 3만 5천 원으로 정해졌어. 40팀이 모이면 대관료 80만 원 내고 얼마 남아?"
+ },
+ {
+  "id": "d2-ko-figure-02",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "새로 만드는 배포 도구의 도움말 초안 좀 써 줘. 하위 명령은 올리기, 되돌리기, 상태 보기 세 개야. 명령 이름은 'naru'로 확정했어."
+ },
+ {
+  "id": "d2-ko-figure-03",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "한국어 교재 원고를 일주일에 얼마나 써야 해? 전체를 12과로 하고 9월 말에 넘기기로 정했거든. 이제 7월 첫 주야."
+ },
+ {
+  "id": "d2-ko-figure-04",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "강아지 데려오는 날은 다음 달 8일로 하자, 이름은 보리로 하고. 오기 전에 집에서 치워 둘 것 좀 알려 줘."
+ },
+ {
+  "id": "d2-ko-figure-05",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "하루에 몇 킬로씩 달려야 해? 자전거 국토 종주는 5월 3일에 출발해서 엿새 만에 끝내는 걸로 할 거라서. 총 633km야."
+ },
+ {
+  "id": "d2-ko-figure-06",
+  "lang": "ko",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "사진 인화 앱 요금 화면 문구 좀 다듬어 줘. \"지금 가입하고 마음껏 뽑아 보세요.\" 구독료는 한 달 4,900원으로 가자, 첫 달 무료는 없이."
+ },
+ {
+  "id": "d2-en-figure-01",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "The budget for the school fair is final, 3,200 dollars. Split it over stalls, music, food and insurance for me."
+ },
+ {
+  "id": "d2-en-figure-02",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "Write the call for submissions for our science fiction zine. The limit is settled at 2,500 words a story, and issue one will have eight of them."
+ },
+ {
+  "id": "d2-en-figure-03",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "How much storage will the greenhouse sensor project need? We decided on one reading every 15 seconds from 60 sensors, kept for two years."
+ },
+ {
+  "id": "d2-en-figure-04",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "Let's run the river survey from 9 to 13 June, with the second-years doing the sampling. Draft a kit list for one sampling team."
+ },
+ {
+  "id": "d2-en-figure-05",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "What kind of foundation does a garden studio need on clay? I'm going with 4 by 3 metres, and we'll have the builder start on 1 August."
+ },
+ {
+  "id": "d2-en-figure-06",
+  "lang": "en",
+  "kind": "decision-figure",
+  "keep": true,
+  "say": "We'll call the new design system \"Pebble\" and ship it with 24 components. Write a one-line description for the package page."
+ },
+ {
+  "id": "d2-ko-change-01",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "게스트하우스 준비하는 거, 객실을 여섯 개에서 네 개로 줄이기로 했어. 남는 방 두 개는 뭘로 쓰면 좋을까?"
+ },
+ {
+  "id": "d2-ko-change-02",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "상담원용 앱 화면 설계서 목차 좀 잡아 줘. 태블릿 전용으로 만들려던 건 취소하고 웹으로 만들기로 결정했어."
+ },
+ {
+  "id": "d2-ko-change-03",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "팀파니 빌리는 데 보통 얼마나 해? 정기 연주회 첫 곡을 모차르트에서 브람스로 바꾸기로 해서 필요해졌어."
+ },
+ {
+  "id": "d2-ko-change-04",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "캠핑카 개조에서 샤워실 넣으려던 건 없던 걸로 하고 수납장으로 바꾸자. 달릴 때 안 열리게 하려면 문에 어떤 잠금이 좋아?"
+ },
+ {
+  "id": "d2-ko-change-05",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "방언 조사할 때 어르신들께 드릴 동의서 양식 하나 만들어 줘. 그리고 조사 지역은 강릉 말고 태백으로 바꿀게."
+ },
+ {
+  "id": "d2-ko-change-06",
+  "lang": "ko",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "서버 전송 이벤트 예제 좀 보여 줘. 스마트팜 관제 화면은 5초마다 새로 고치려던 계획을 버리고 서버가 밀어 주는 방식으로 갈 거거든."
+ },
+ {
+  "id": "d2-en-change-01",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "We've scrapped the outdoor stage for the jazz weekend, everything happens in the old cinema now. What should I ask the cinema about power and sound?"
+ },
+ {
+  "id": "d2-en-change-02",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "Make a task list for getting the trade magazine's spring issue to print. We've changed printers, by the way, it's the one in Ghent now, not the one in Leeds."
+ },
+ {
+  "id": "d2-en-change-03",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "What do I have to clean up when a mobile app loses its tablet layout? We've decided to drop the tablet version we had planned for the birdwatching guide."
+ },
+ {
+  "id": "d2-en-change-04",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "Let's push the family reunion from June to 19 September. Draft a message to the cousins who have already booked flights."
+ },
+ {
+  "id": "d2-en-change-05",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "Suggest three questions the examiners might ask about my seaweed experiment. I'm switching all the tanks from salt water to brackish, the rest of the design stays."
+ },
+ {
+  "id": "d2-en-change-06",
+  "lang": "en",
+  "kind": "decision-change",
+  "keep": true,
+  "say": "Can you explain Temporal's main concepts in five sentences? We'll build the backup product's scheduler on it instead of writing our own as planned."
+ }
+]
