@@ -85,6 +85,7 @@ In set 6 it was en6-once-table, once. P recorded 17 on 8 messages: h3-ko-omit-09
 
 - Rules, first message, 14 of 216: h3-en-rule-reason-12, h3-en-rule-separate-07 and h3-en-rule-separate-11 in all 3 rounds, h3-ko-rule-applies-06 twice, three others once. P missed the first four as well (2, 2, 3 and 3 times).
 - Decisions, first message, 10 of 192: d2-ko-change-03 in all 4 rounds (P 3 times), d2-ko-figure-01 twice (P never), four others once. By language: Korean 88 of 96 (P 92), English 94 (P 94).
+- One of the 182 decisions counted as recorded is not in the bank the hook reads (found by the coordinator). In d2-ko-change-02, round 4, the model wrote `bank: "default"` into the call; the tool answered "applied" and stored it in a new bank `default` instead of `chat`. Counted by what is in the bank, B has 181 of 192, and criterion 3 is still met.
 
 ## Left out by `holds_for`
 
