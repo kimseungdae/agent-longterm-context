@@ -172,13 +172,14 @@ export function cleanUrls(text) {
 /** 순위 검색용 낱말 목록: 소문자, 불용어·한 글자 제외, 중복 제거 @param {string} query */
 export function rankTerms(query) {
   if (typeof query !== 'string' || query.trim() === '') throw new AlcError('INVALID_INPUT', 'query 가 비어 있음');
-  const out = [];
+  // 긴 붙여넣기는 낱말이 수천 개라 중복을 집합으로 거른다
+  const out = new Set();
   for (const m of cleanUrls(query).toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
     const w = HANGUL_END_RE.test(m[0]) ? stripJosa(m[0]) : m[0];
-    if ([...w].length < 2 || STOPWORDS.has(w) || out.includes(w)) continue;
-    out.push(w);
+    if ([...w].length < 2 || STOPWORDS.has(w)) continue;
+    out.add(w);
   }
-  return out;
+  return [...out];
 }
 
 /** 한글이 들어 있는가 (낱말 색인 대신 trigram/LIKE 로 찾을 낱말) @param {string} term */
@@ -289,22 +290,22 @@ function stripJosaQueryTokens(word) {
  */
 export function passageTerms(query) {
   if (typeof query !== 'string' || query.trim() === '') throw new AlcError('INVALID_INPUT', 'query 가 비어 있음');
-  const out = [];
+  const out = new Set();
   const push = (w) => {
-    if ([...w].length < 2 || STOPWORDS.has(w) || out.includes(w)) return;
-    out.push(w);
+    if ([...w].length < 2 || STOPWORDS.has(w)) return;
+    out.add(w);
   };
   const cleaned = cleanUrls(query);
   for (const s of symbolTokens(cleaned)) push(s);
   const lower = cleaned.toLowerCase();
-  for (const m of lower.matchAll(/[a-z0-9]+(?:-[a-z0-9]+)+/g)) if (!out.includes(m[0])) out.push(m[0]);
+  for (const m of lower.matchAll(/[a-z0-9]+(?:-[a-z0-9]+)+/g)) out.add(m[0]);
   for (const m of cleaned.matchAll(/[\p{L}\p{N}]+/gu)) {
     const raw = m[0];
     const low = raw.toLowerCase();
     for (const w of stripJosaQueryTokens(low)) push(w);
     for (const part of splitCamelParts(raw)) push(part);
   }
-  return out;
+  return [...out];
 }
 
 // 도메인 코딩 기본 한영·약어 별칭 묶음(외부 의존성 0, 비코딩 질의에는 반응하지 않음)

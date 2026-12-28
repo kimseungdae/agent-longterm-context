@@ -1,108 +1,132 @@
-// 긴 질문에서 검색어로 쓸 낱말 고르기 (개발 중: 방법 비교용)
-import { hasHangul, passageTerms, rankTerms } from './search.mjs';
+// 긴 글을 붙여 넣은 질문에서 검색에 쓸 글을 고른다.
+//
+// 검색은 낱말 32개까지만 쓴다(store.mjs MAX_SEARCH_TERMS). 앞에서부터 32개를 쓰면 질문이 로그 뒤에 있을 때 질문의 낱말이
+// 모두 빠지고, 질문이 앞에 있어도 로그의 낱말이 섞여 순위가 흐려진다. 그래서 낱말이 상한을 넘을 때만 다음 순서로 고른다.
+//   1. 사용자가 직접 쓴 것으로 보이는 글. 붙여 넣은 글은 질문의 앞이나 뒤에 덩어리로 오므로 질문은 글의 양 끝에 있다.
+//   2. 붙여 넣은 글의 이름(오류·함수·설정 이름, 커밋 번호) 중 뱅크에 드물게 있는 것. 과거의 같은 일을 찾는 단서가 된다.
+//      뱅크에 없는 이름은 아무것도 찾지 못하고, 곳곳에 있는 이름은 아무 기록이나 찾으므로 넣지 않는다.
+//      질문의 낱말보다 많아지지 않게 한다(질문이 아주 짧으면 FILL_TERMS 개까지).
+//   3. 1과 2가 MIN_TERMS 개보다 적을 때만("이 에러 왜 나?") 붙여 넣은 글의 보통 낱말 몇 개.
+// 붙여 넣은 글의 보통 낱말을 남는 자리에 다 채우지 않는 이유: 어느 기록에나 있는 말이라 질문과 관계없는 기록의 순위를 올린다
+// (bench/perf/results/long-prompt/README.md).
+// 낱말이 상한 이하인 질문은 받은 글을 그대로 돌려준다.
+
 import { passageLiterals } from './passages.mjs';
+import { passageTerms, rankTerms } from './search.mjs';
 
-const termsOf = (t) => (t.trim() === '' ? [] : [...new Set([...rankTerms(t), ...passageTerms(t)])]);
-const PLAIN = /^[\p{Ps}\p{Pi}"'*_#-]*\p{L}[\p{L}\p{M}'’]*[\p{Pe}\p{Pf}"'.,!?:…*]*$/u;
+/** 이보다 적게 골랐으면 붙여 넣은 글의 보통 낱말로 채운다 */
+const MIN_TERMS = 3;
+/** 붙여 넣은 글에서 언제나 넣을 수 있는 낱말 수 */
+const FILL_TERMS = 8;
+/** 직접 쓴 것으로 보이는 글이 이 글자 수 이하면 모두 쓴다. 넘으면 문서를 붙여 넣은 것일 수 있어 질문이 있는 줄(없으면 첫 줄과 끝 줄)만 쓴다 */
+const OWN_CHARS = 800;
+/** 글의 양 끝에서 몇 문장까지 질문을 찾는가. 가운데의 물음표는 붙여 넣은 문서의 것일 때가 많다 */
+const EDGE_SENTENCES = 3;
+/** 뱅크에 있는지 찾아보는 낱말 수의 상한(훅의 시간을 묶는다) */
+const MAX_LOOKUPS = 200;
+
+const QUESTION = /[?？]["'”’)]*\s*$/;
+const FENCE = /^\s*(?:```|~~~)/;
+const ERROR = /error|exception|fail|fatal|panic|denied|refused|오류|에러|실패|예외/i;
+/** 글자로만 된 낱말(앞뒤 문장부호 허용). 한글이 든 낱말은 숫자나 영어가 섞여도("3번", "S3버킷") 사람이 쓴 말이다 */
+const PLAIN = /^[\p{Ps}\p{Pi}"'*_#-]*(?:\p{L}[\p{L}\p{M}'’]*|[\p{L}\p{N}]*\p{Script=Hangul}[\p{L}\p{N}]*)[\p{Pe}\p{Pf}"'.,!?:…*]*$/u;
+/** 수. 글에도 기계의 출력에도 나오므로 어느 쪽으로도 세지 않는다 */
 const NUMBER = /^\p{Sc}?\d+(?:[.,:/-]\d+)?[%\p{L}]*[.,!?]*$/u;
-const KEY_VALUE = /^\s*(?:- )?["']?[A-Za-z_][\w.-]*["']?\s*[:=]\s*(\S*)(?:\s+\S+){0,2}\s*$/;
-const ERROR = /error|exception|fail|fatal|panic|traceback|denied|refused|오류|에러|실패|예외/i;
+/** 이름과 값만 있는 짧은 줄(설정) */
+const KEY_VALUE = /^\s*(?:- )?["']?[A-Za-z_][\w.-]*["']?\s*[:=]\s*\S*(?:\s+\S+){0,2}\s*$/;
+/** 대소문자가 섞인 이름 바로 뒤에 쌍점이 오는 줄(프로그램이 낸 오류 문구: "TimeoutError: ...") */
+const NAME_COLON = /^\s*[\w.$]*[a-z][A-Z]\w*:\s/;
 
-// 묻거나 부탁하는 문장: 영어는 문장의 첫 낱말, 한국어는 문장의 끝
-const ASK = /^\s*(?:who|whom|whose|what|when|where|which|why|how|do|does|did|is|are|was|were|has|have|can|could|would|should|will|please|tell|show|find|explain|check|fix|remind)\b|(?:줘|줘요|주세요|줄래|줄래요|까|까요|나요|가요|지|지요|죠|냐|니|는지|은지|인지|해봐|봐봐|하자|해라|부탁해|부탁해요|부탁드립니다|바랍니다)[\s.!~…)]*$/i;
-
+/** 사람이 쓴 문장이 아니라 프로그램이 만들었거나 프로그램에 넣는 줄로 보이는가. 특정 로그 형식이 아니라 글자의 구성만 본다 @param {string} line */
 function machineLine(line) {
-  const toks = line.trim().split(/\s+/);
+  // 직접 치는 글은 목록이 아니면 들여 쓰지 않는다
   if (/^(?: {2,}|\t)(?![-*•\d])/.test(line)) return true;
-  if (KEY_VALUE.test(line) && !/\?\s*$/.test(line)) return true;
-  const counted = toks.filter((t) => !NUMBER.test(t));
-  if (counted.length === 0) return true;
-  const odd = counted.filter((t) => !PLAIN.test(t)).length;
-  if (/[?？]["'”’)]*\s*$/.test(line) && odd * 2 <= counted.length) return false;
-  const chars = line.replace(/\s/g, '');
-  if (chars.length >= 20 && (line.match(/[\d\p{S}/\\()[\]{}:;@#&*_%]/gu) ?? []).length > 0.25 * chars.length) return true;
-  return odd * 2 > counted.length;
+  const words = line.trim().split(/\s+/).filter((w) => !NUMBER.test(w));
+  if (words.length === 0) return true;
+  const odd = words.filter((w) => !PLAIN.test(w)).length;
+  if (QUESTION.test(line) && odd * 2 <= words.length) return false;
+  if (KEY_VALUE.test(line) || NAME_COLON.test(line)) return true;
+  const chars = line.replace(/\s/g, '').length;
+  const marks = words.filter((w) => !/\p{Script=Hangul}/u.test(w)).join('').match(/[\d\p{S}/\\()[\]{}:;@#&*_%]/gu) ?? [];
+  if (chars >= 20 && marks.length > chars / 4) return true;
+  return odd * 2 > words.length;
 }
 
-export function split(query) {
-  const lines = query.split(/\r?\n/);
-  let fence = false;
+/** 글을 직접 쓴 문장과 붙여 넣은 줄로 나눈다 @param {string} text */
+export function splitPaste(text) {
+  const lines = text.split(/\r?\n/);
+  let fenced = false;
+  /** 줄마다 '' 빈 줄, 'own' 직접 쓴 글, 'paste' 붙여 넣은 글 */
   const kind = lines.map((l) => {
-    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; return 'm'; }
-    if (l.trim() === '') return '';
-    if (fence || /^\s*[>|]/.test(l)) return 'm';
-    return machineLine(l) ? 'm' : 'p';
+    if (FENCE.test(l)) {
+      fenced = !fenced;
+      return 'paste';
+    }
+    // 글자도 숫자도 없는 줄(빈 줄, ---, <<<)은 덩어리를 나누는 줄이다
+    if (!/[\p{L}\p{N}]/u.test(l)) return '';
+    return fenced || /^\s*[>|]/.test(l) || machineLine(l) ? 'paste' : 'own';
   });
-  // 기계가 만든 줄에 붙어 있는 줄은 같은 덩어리로 본다. 질문과 글의 첫 줄·끝 줄은 사용자가 쓴 것일 수 있어 그대로 둔다
-  const filled = lines.map((_, i) => i).filter((i) => kind[i] !== '' && !/^\s*(```|~~~)/.test(lines[i]));
-  const smooth = [...kind];
-  for (const step of [1, -1]) for (let i = step > 0 ? 0 : kind.length - 1; i >= 0 && i < kind.length; i += step) {
-    if (smooth[i] === 'p' && smooth[i - step] === 'm' && i !== filled[0] && i !== filled.at(-1) && !/[?？]["'”’)]*\s*$/.test(lines[i])) smooth[i] = 'm';
-  }
-  const own = [];
-  const pasted = [];
-  lines.forEach((l, i) => {
-    if (smooth[i] === 'p') own.push(...l.split(/(?<=[.!?。？！…])\s+/).filter((x) => x.trim()).map((text) => ({ text, line: i })));
-    else if (smooth[i] === 'm') pasted.push(l);
-  });
-  return { own, pasted };
+  // 위아래 줄이 모두 붙여 넣은 글이면 그 사이의 줄도 같은 덩어리다(코드 주석, 로그 사이의 문구)
+  const part = kind.map((k, i) => (k === 'own' && kind[i - 1] === 'paste' && kind[i + 1] === 'paste' && !QUESTION.test(lines[i]) ? 'paste' : k));
+  return {
+    own: lines.flatMap((l, line) => (part[line] === 'own' ? l.split(/(?<=[.!?。？！…])\s+/).filter((s) => s.trim() !== '').map((s) => ({ text: s, line })) : [])),
+    paste: lines.filter((_, i) => part[i] === 'paste'),
+  };
 }
 
-const IDENT = /[A-Za-z_][\w.-]*[A-Za-z0-9]/g;
-const isIdent = (w) => /[a-z][A-Z]|[A-Za-z]_[A-Za-z]|[A-Za-z][.-][A-Za-z]|[A-Za-z]-?\d/.test(w) || (/^[A-Z]{3,}$/.test(w) && w.length >= 4);
+/** 이름으로 보이는 낱말: 대소문자가 섞였거나, 이음 기호·숫자가 들었거나, 대문자로만 된 것 @param {string} line */
+function names(line) {
+  const ids = (line.match(/[A-Za-z_][\w.-]*[A-Za-z0-9]/g) ?? []).filter((w) => /[a-z][A-Z]|[A-Za-z][_.-][A-Za-z]|[A-Za-z]-?\d/.test(w) || /^[A-Z]{4,}$/.test(w));
+  // 시각은 정확히 같은 값이 과거의 기억에 있을 일이 드물어 뺀다
+  return [...passageLiterals(line).filter((v) => !/^\d{4}-/.test(v)), ...ids];
+}
 
-export function focusQuery(query, { max = 32, known = () => true, df = () => 1 } = {}) {
-  const all = termsOf(query);
-  if (rankTerms(query).length <= max && passageTerms(query).length <= max) return { main: query, rest: '' };
-  const cfg = { method: 'own', min: 3, fill: 8, ask: 1, mine: 800, noq: 1, ...JSON.parse(process.env.ALC_LP ?? '{}') };
+/**
+ * 검색에 쓸 글. 낱말이 max 개 이하면 query 그대로다.
+ * @param {string} query @param {{max: number, known: (word: string) => boolean, rare: (word: string) => boolean}} o known: 그 낱말이 뱅크에 있는가. rare: 있되 드문가
+ * @returns {string}
+ */
+export function focusQuery(query, { max, known, rare }) {
+  if (query.trim() === '' || (rankTerms(query).length <= max && passageTerms(query).length <= max)) return query;
   const seen = new Set();
+  /** @type {string[]} */
   const out = [];
-  const add = (tok, cap = max) => {
-    const fresh = termsOf(tok).filter((t) => !seen.has(t));
-    if (!fresh.length) return true;
-    if (seen.size + fresh.length > cap) return false;
+  const add = (/** @type {string} */ word, limit = max) => {
+    const fresh = [...new Set([...rankTerms(word), ...passageTerms(word)])].filter((t) => !seen.has(t));
+    if (fresh.length === 0 || seen.size + fresh.length > limit) return;
     for (const t of fresh) seen.add(t);
-    out.push(tok);
-    return true;
+    out.push(word);
   };
-  const words = query.split(/\s+/).filter(Boolean);
-  if (cfg.method === 'half') {
-    for (const w of words) if (!add(w, max / 2)) break;
-    const back = [...words].reverse();
-    for (const w of back) if (!add(w)) break;
-    return { main: out.join(' '), rest: '' };
+  const addText = (/** @type {string} */ text) => {
+    for (const w of text.split(/\s+/)) if (w !== '' && seen.size < max) add(w);
+  };
+  let lookups = 0;
+  const addIf = (/** @type {(word: string) => boolean} */ test, /** @type {string} */ word, /** @type {number} */ limit) => {
+    if (seen.size >= limit || lookups >= MAX_LOOKUPS || seen.has(word.toLowerCase())) return;
+    lookups++;
+    if (test(word)) add(word, limit);
+  };
+
+  const { own, paste } = splitPaste(query);
+  const units = own.map((u, i) => ({ ...u, edge: Math.min(i, own.length - 1 - i) }));
+  const questions = units.filter((u) => u.edge < EDGE_SENTENCES && QUESTION.test(u.text));
+  const seeds = questions.length ? questions : units.filter((u) => u.edge === 0);
+  const seedLines = new Set(seeds.map((u) => u.line));
+  const others = units.filter((u) => !seeds.includes(u)).sort((a, b) => a.edge - b.edge || a.line - b.line);
+  const short = own.reduce((n, u) => n + u.text.length, 0) <= OWN_CHARS;
+  const mine = [...seeds, ...others.filter((u) => seedLines.has(u.line)), ...(short ? others.filter((u) => !seedLines.has(u.line)) : [])];
+  for (const u of mine) addText(u.text);
+
+  // 오류를 말하는 줄을 먼저 본다: 붙여 넣은 글에서 무슨 일인지 가리키는 이름은 대개 그 줄에 있다
+  const errorFirst = (/** @type {string[]} */ v) => [...v.filter((l) => ERROR.test(l)), ...v.filter((l) => !ERROR.test(l))];
+  const rest = errorFirst([...others.filter((u) => !mine.includes(u)).map((u) => u.text), ...paste]);
+  const nameLimit = Math.min(max, seen.size + Math.max(seen.size, FILL_TERMS));
+  for (const l of rest) for (const w of names(l)) addIf(rare, w, nameLimit);
+  if (seen.size < MIN_TERMS) {
+    lookups = 0;
+    for (const l of rest) for (const w of l.match(/[\p{L}\p{N}]{2,}/gu) ?? []) addIf(known, w, FILL_TERMS);
   }
-  if (cfg.method === 'rare') {
-    for (const [w] of all.map((w) => [w, df(w)]).filter(([, n]) => n > 0).sort((a, b) => a[1] - b[1])) if (!add(w)) break;
-    return { main: out.length ? out.join(' ') : words.slice(0, max).join(' '), rest: '' };
-  }
-  const { own, pasted } = split(query);
-  const n = own.length;
-  const units = own.map((u, i) => ({ ...u, d: Math.min(i, n - 1 - i) })).map((u) => ({ ...u, q: u.d < 3 && (/[?？]["'”’)]*\s*$/.test(u.text) || (cfg.ask && ASK.test(u.text))) }));
-  const qs = units.filter((u) => u.q);
-  const ends = units.filter((u) => u.d === 0);
-  const seeds = qs.length ? (cfg.ends ? [...qs, ...ends.filter((u) => !u.q)] : qs) : ends;
-  const lines = new Set(seeds.map((u) => u.line));
-  const size = own.reduce((k, u) => k + u.text.length, 0);
-  const near = (a, b) => a.d - b.d || a.line - b.line;
-  const others = units.filter((u) => !seeds.includes(u));
-  const core = [...seeds, ...others.filter((u) => lines.has(u.line)).sort(near), ...((size <= cfg.mine || (!qs.length && cfg.noq)) ? others.filter((u) => !lines.has(u.line)).sort(near) : [])];
-  for (const u of core) for (const w of u.text.split(/\s+/)) add(w);
-  let checked = 0;
-  for (const l of [...pasted, ...units.filter((u) => !core.includes(u)).map((u) => u.text)].sort((a, b) => Number(ERROR.test(b)) - Number(ERROR.test(a)))) {
-    for (const w of [...passageLiterals(l).filter((x) => !/^\d{4}-/.test(x)), ...(l.match(IDENT) ?? []).filter(isIdent)]) {
-      if (seen.size >= max || checked >= 200) break;
-      if (seen.has(w.toLowerCase())) continue;
-      checked++;
-      if (known(w)) add(w);
-    }
-  }
-  if (seen.size < cfg.min || (cfg.errmin && seen.size < cfg.errmin)) {
-    const errOnly = seen.size >= cfg.min;
-    const left = [...units.filter((x) => !core.includes(x)).sort(near).map((u) => u.text), ...pasted].sort((a, b) => Number(ERROR.test(b)) - Number(ERROR.test(a)));
-    let looked = 0;
-    for (const l of left) if (!errOnly || ERROR.test(l)) for (const w of l.match(/[\p{L}\p{N}]{2,}/gu) ?? []) if (seen.size < cfg.fill && !seen.has(w.toLowerCase()) && looked++ < 200 && known(w)) add(w);
-  }
-  if (seen.size === 0) for (const w of words) add(w);
-  return { main: out.join(' '), rest: '' };
+  // 뱅크에 있는 말이 하나도 없으면 앞의 낱말을 그대로 쓴다(검색 결과가 없다고 알려 주는 것은 검색이 한다)
+  if (seen.size === 0) addText(query);
+  return out.length ? out.join(' ') : query;
 }
