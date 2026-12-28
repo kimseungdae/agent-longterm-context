@@ -57,7 +57,7 @@
 <!-- ============ 1. 표지 + 한 장 요약 ============ -->
 <section class="page">
   <div style="margin-top:2mm">
-    <span class="tag">kimseungdae/agent-longterm-context</span><span class="tag">v0.9.12 · 이전 버전 0ae3951</span>
+    <span class="tag">kimseungdae/agent-longterm-context</span><span class="tag">v0.9.13 · 이전 버전 4120529</span>
     <h1>agent-longterm-context<br><span style="font-size:15pt;color:#4b5563;font-weight:600">구조와 원리 — 다이어그램으로 읽기</span></h1>
     <p class="lead">한 줄 요약: <b>대화 원문은 손대지 않고 SQLite에 쌓기만 하고, 질문이 오면 낱말로 찾아서 "원장(ledger)"이라는 읽기 좋은 형태로 붙여 준다.</b> 그 위에 사용자의 결정·제약을 <b>명시적인 연산</b>으로 관리하는 "현재 이해 상태" 층이 따로 있다.</p>
   </div>
@@ -292,7 +292,7 @@
     <rect x="130" y="66" width="460" height="62" rx="8" fill="#fff" stroke="#374151"/>
     <text x="360" y="86" text-anchor="middle" font-size="11.5" font-weight="700">① 검색어 분해</text>
     <text x="360" y="104" text-anchor="middle" font-size="10">글자·숫자 묶음 → 소문자 → 불용어·한 글자 제거 → 한글 조사 떼기 → 서술어 어미 맞추기(v0.9.9)</text>
-    <rect x="152" y="109" width="250" height="14" rx="2" fill="#fef08a"/><text x="360" y="120" text-anchor="middle" font-size="10">긴 붙여넣기는 앞쪽 32개만 (141초 → 2.7초)  →  [ "db", "하기로" ]</text><g><rect x="548" y="70" width="34" height="13" rx="6" fill="#f59e0b"/><text x="565" y="80" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">NEW</text></g>
+    <rect x="152" y="109" width="250" height="14" rx="2" fill="#fef08a"/><text x="360" y="120" text-anchor="middle" font-size="10">긴 글은 질문의 낱말부터 32개 (141초 → 2.7초)  →  [ "db", "하기로" ]</text><g><rect x="548" y="70" width="34" height="13" rx="6" fill="#f59e0b"/><text x="565" y="80" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">NEW</text></g>
     <path d="M250,128 L180,152" stroke="#4b5563" marker-end="url(#ar4)"/><path d="M470,128 L540,152" stroke="#4b5563" marker-end="url(#ar4)"/>
 
     <rect x="20" y="154" width="320" height="86" rx="8" fill="#eff6ff" stroke="#2563eb"/>
@@ -316,6 +316,8 @@
   </svg>
   <figcaption>그림 4. 검색 파이프라인. 점수 크기가 아니라 <b>순위</b>만 합치므로 단위가 다른 두 점수를 맞출 필요가 없다.</figcaption>
   </figure>
+
+  <p><b>긴 글을 붙여 넣은 질문</b><span class="nb up">v0.9.13</span> 검색어가 32개를 넘을 때만 쓸 말을 고른다. ① 직접 쓴 것으로 보이는 글을 먼저 쓴다. 양 끝의 물음표 문장이 맨 앞이고, 물음표가 없으면 첫 문장과 끝 문장이 맨 앞이다. ② 붙여 넣은 글에서는 오류·함수·설정의 이름 가운데 뱅크에 드물게 있는 것만 더한다. ③ 이렇게 고른 말이 3개보다 적을 때만 붙여 넣은 글의 보통 낱말을 더한다. v0.9.12 까지는 앞쪽 32개를 써서, 로그 뒤에 적은 질문의 낱말이 모두 빠졌다(E38).</p>
 
   <h3>RRF를 숫자로 보기</h3>
   <table>
@@ -422,7 +424,8 @@
     <tr><td>0.5.0</td><td>강한 매치만 2,000 예산</td><td>14일 총 첨부 51.9M → 3.2M 자. 하지만 later 모드 정확도 74.0%로 떨어짐</td></tr>
     <tr><td>0.6.0</td><td>laterBudget 2,000 → <b>8,000</b></td><td>LongMemEval 92.0% (매번 회상 93.8%), LoCoMo 92.0% 대 92.0%. 첨부량은 매번 회상보다 약 72% 적음</td></tr>
     <tr><td>0.6.2</td><td>reminder 문구 변경: "첫 프롬프트에서만 찾았다. 대화에 없으면 답하기 전에 찾아라. 한/영 다른 낱말로도"</td><td>모델이 스스로 찾은 턴 23 → 49 / 197. LoCoMo 300문항 78.7% (매번 79.7%, p=0.74; Hindsight 66.7%)</td></tr>
-    <tr class="newup"><td>0.9.12</td><td>기록 안내: 첫 프롬프트 끝의 한 줄과 이후 안내의 한 문장(그림의 보라색 글)</td><td>제대로 기록한 실행 43 → 120 / 144 (E37). 끄기: <code>"reminder": false</code></td></tr>
+    <tr class="newup"><td>0.9.12</td><td>기록 안내: 첫 프롬프트 끝의 한 줄과 이후 안내의 한 문장(그림의 보라색 글)</td><td>제대로 기록한 실행 43 → 120 / 144 (E37). 이번 일에만 해당하는 지시도 첫 질문 144회 중 18회 적었다(E40). 끄기: <code>"reminder": false</code></td></tr>
+    <tr class="newup"><td>0.9.13</td><td>긴 글을 붙여 넣은 질문은 직접 쓴 말로 찾는다(4장). 제목 줄(<code># 회상: …</code>)은 질문이 360자를 넘거나 검색어가 24개를 넘으면 앞부분과 개수만 적고, 예산이 작으면 더 줄인다</td><td>근거가 모두 붙은 긴 질문 15.2 → 77.6%. 실제 질문에서 오류로 끝난 훅 17 → 0 / 1,367 (E38). 긴 이후 질문에 기억이 붙은 수는 150 → 140 / 225</td></tr>
   </table>
 
   <div class="key"><b>원리 ⑥</b> 문맥은 공짜가 아니다. 같은 대화에 <b>이미 있는 것은 다시 붙이지 않고</b>, 새로 강하게 맞는 것만 붙인다. 약하면 모델에게 "직접 찾아라"는 한 줄만 준다. 약점: 그 한 줄을 받고도 모델이 스스로 찾지 않는 경우가 많다(0.6.2가 줄이려는 부분).</div>
@@ -600,11 +603,12 @@
   </table>
 
   <h3>한계</h3>
-  <ul>
+  <ul style="line-height:1.48">
     <li><b>동의어를 못 찾는다.</b> "siblings" 대 "my brother"처럼 낱말이 겹치지 않으면 검색에 안 걸린다(S 470문항 중 6문항). 의미 검색은 의도적으로 넣지 않았다. 근거 낱말을 피해 바꿔 쓴 430문항에서는 8k 원장 근거 완전 52.6%(원래 90.9%)이고, WordNet 동의어 표는 원래 질문을 떨어뜨려 넣지 않았다(E29). 한국어 서술어 어미는 v0.9.9 부터 질의 쪽에서 맞춘다.</li>
     <li><b>multi-hop 약함.</b> LoCoMo multi-hop 오답은 증거 턴의 30.7%가 후보에 아예 안 들어와서다(예산 탓은 1.8%).</li>
     <li><b>기록이 길면 예산이 더 필요하다.</b> M 세트에서 16k로 잃은 문항 대부분이 multi-session이다. <mark>세션 단위 BM25 순위를 실제로 구현해 재 보니 사전 등록 기준에 못 미쳐 넣지 않았다</mark><span class="nb up">upstream 추가</span> (8k 83.4% → 84.9%, p=0.12).</li>
     <li><mark><b>안내(reminder) 경로가 약하다.</b></mark><span class="nb">포크 추가</span> 이후 프롬프트에서 한 줄 안내만 받으면 모델이 스스로 잘 찾지 않는다(LongMemEval 64.0% 대 매번 회상 88.3%).</li>
+    <li><b>이번 일에만 해당하는 지시를 규칙으로 적을 때가 있다.</b> 첫 질문 144회 중 18회(Haiku 5.5, E40).</li>
     <li><b>답변 규칙은 같은 벤치마크 오답을 보고 썼다.</b> 2%p 미만 차이는 잡음으로 봐야 한다.</li>
     <li><b>상태 연산의 효과는 미검증.</b> 저자의 코딩 기록 분석에서 "확신 있게 틀린 답의 상당수는 바뀐 규칙"인데, 그 뱅크의 상태 항목은 0개였다. 확정 규칙을 UPDATE로 기록하는 것이 다음 과제로 적혀 있다.</li>
     <li>토큰 수는 근사, 여러 프로세스의 대량 동시 쓰기는 시험하지 않음.</li>
@@ -622,7 +626,7 @@
     <tr><td>⑦</td><td>확정과 추론을 섞지 않고, 제약은 검색에 맡기지 않는다</td><td><code>certainty</code> 필수, REJECT 이유 필수, 상태 출력 맨 앞에 확정 제약</td></tr>
     <tr><td>⑧</td><td>빠진 것을 알려 준다</td><td><code>[N자 중 일부]</code>, 생략 목록, 답 못 찾은 probe</td></tr>
   </table>
-  <p class="small">자동 회상 훅이 프롬프트 맨 위에 붙이는 <code>&lt;memory hits&gt;</code> 블록("# 회상: … (bank=&lt;뱅크&gt;, 검색어 …)", "## 상태 항목")이 바로 이 저장소의 회상 출력이다(본문 280자 뒤 <code>(전문: context_history &lt;id&gt;)</code> 형식).</p>
+  <p class="small">자동 회상 훅이 프롬프트 맨 위에 붙이는 <code>&lt;memory hits&gt;</code> 블록("# 회상: … (bank=&lt;뱅크&gt;, 검색어 …)", "## 상태 항목")이 바로 이 저장소의 회상 출력이다(본문 280자 뒤 <code>(전문: context_history &lt;id&gt;)</code> 형식). 긴 질문이면 제목 줄에 질문의 앞부분과 검색어 몇 개만 적는다(v0.9.13).</p>
 </section>
 
 
@@ -678,18 +682,18 @@
     </g>
     <text x="20" y="410" font-size="9" fill="#6b7280">두 갈래는 아직 합쳐지지 않았다. 로컬 main과 upstream/main은 cd27c0b에서 갈라져 각각 커밋 24개·12개가 더 있다.</text>
   </svg>
-  <figcaption>그림 12. 버전 타임라인. 파랑 = 원조, 주황 = 포크 추가, 보라 = upstream 추가.</figcaption>
+  <figcaption>그림 12. 버전 타임라인. 파랑 = 원조, 주황 = 포크 추가, 보라 = upstream 추가. 그 뒤 v0.9.13 까지의 주요 변경은 아래 표에 적었다.</figcaption>
   </figure>
 
   <h3>무엇이 원조이고 무엇이 추가인가</h3>
   <table class="x">
     <tr><th style="width:24%">영역</th><th>원조 ALC (≤ cd27c0b)</th><th>추가</th></tr>
     <tr><td>저장</td><td>원문 덧붙이기, trigram·porter 색인, <code>auto-recall --log</code>(사용자 발화만)</td><td class="hl"><span class="nb">포크</span> Stop 훅 <code>import-transcript</code>(에이전트 답·도구 요약), 자동 실행 대화 제외, 스키마 3 passages, <code>alc migrate</code>. <span class="nb up">v0.9.5</span> 스키마 4에서 조각별 출처와 옛 식별자 검색</td></tr>
-    <tr><td>검색</td><td>BM25 + 희귀도 커버리지 → RRF</td><td class="hl"><span class="nb">포크</span> 한글 2자 묶음 BM25(실제 df), 검색어 32개 상한, 도구 줄 제외 <span class="nb up">upstream</span> 진단값 <span class="nb up">v0.9.9</span> 한국어 서술어 어미 정규화(질의 쪽)</td></tr>
+    <tr><td>검색</td><td>BM25 + 희귀도 커버리지 → RRF</td><td class="hl"><span class="nb">포크</span> 한글 2자 묶음 BM25(실제 df), 검색어 32개 상한, 도구 줄 제외 <span class="nb up">upstream</span> 진단값 <span class="nb up">v0.9.9</span> 한국어 서술어 어미 정규화(질의 쪽) <span class="nb up">v0.9.13</span> 검색어가 32개를 넘으면 직접 쓴 말을 먼저 쓰고, 붙여 넣은 글에서는 드문 이름만 더함</td></tr>
     <tr><td>원장</td><td><code>session</code> 원장, 어시스턴트 상위 답 전문</td><td class="hl"><span class="nb">포크</span> <code>hits</code>·<code>focus</code> 원장</td></tr>
-    <tr><td>자동 회상 시점</td><td>매 프롬프트 크게</td><td class="hl"><span class="nb">포크</span> 첫 프롬프트 크게 + 이후 강한 새 기억만 8k + 안내 한 줄 <span class="nb up">v0.9.9</span> 정밀도 게이트 <span class="nb up">v0.9.10</span> 상한에 잘린 원장을 도구로 이어 읽기(resume), 도구 기본 예산 8000 <span class="nb up">v0.9.11</span> 이어 읽기에서 이미 실린 에이전트 발화 제외, 게이트가 같은 주제의 최신 기억을 남김 <span class="nb up">v0.9.12</span> 기록 안내 한 줄</td></tr>
+    <tr><td>자동 회상 시점</td><td>매 프롬프트 크게</td><td class="hl"><span class="nb">포크</span> 첫 프롬프트 크게 + 이후 강한 새 기억만 8k + 안내 한 줄 <span class="nb up">v0.9.9</span> 정밀도 게이트 <span class="nb up">v0.9.10</span> 상한에 잘린 원장을 도구로 이어 읽기(resume), 도구 기본 예산 8000 <span class="nb up">v0.9.11</span> 이어 읽기에서 이미 실린 에이전트 발화 제외, 게이트가 같은 주제의 최신 기억을 남김 <span class="nb up">v0.9.12</span> 기록 안내 한 줄 <span class="nb up">v0.9.13</span> 긴 질문의 제목 줄을 줄이고, 예산이 작아도 오류로 끝나지 않음</td></tr>
     <tr><td>설치·연동</td><td>프로젝트별 MCP·훅, Claude Code·Codex·Cursor</td><td class="hl"><span class="nb">포크</span> 전역 설정 기본, 폴더→뱅크 연결, Hermes·Pi 통합, 계측 로그</td></tr>
-    <tr><td>상태 층</td><td>연산 7종, 확정/추론, 시점 복원, probe</td><td class="hl"><span class="nb up">v0.9.11</span> 도구 설명 6개를 줄임(동작은 그대로). 도구 사용 시험 240회 중 229회 통과, v0.9.10 은 231회 <span class="nb up">v0.9.12</span> 서버 안내문에 도구 정의를 먼저 불러와 기록하라는 설명 추가</td></tr>
+    <tr><td>상태 층</td><td>연산 7종, 확정/추론, 시점 복원, probe</td><td class="hl"><span class="nb up">v0.9.11</span> 도구 설명 6개를 줄임(동작은 그대로). 도구 사용 시험 240회 중 229회 통과, v0.9.10 은 231회 <span class="nb up">v0.9.12</span> 서버 안내문에 도구 정의를 먼저 불러와 기록하라는 설명 추가 <span class="nb up">v0.9.13</span> <code>context_apply</code> 가 작은 입력 실수를 받아 주고, 어떻게 읽었는지 답에 적음(E39)</td></tr>
     <tr><td>평가</td><td>LongMemEval S·M·oracle, swap(AMB)</td><td class="hl"><span class="nb">포크</span> 실코딩 69문항, 이관 40문항, 실세션 판정, LME later, LoCoMo, v0.8.0 도메인 코딩 EXP-1~10·LME 4k/6k/8k/16k(Haiku 5.5·gpt-6-luna) <span class="nb up">upstream</span> 세션 단위 순위, 익명화, Codex 오답 분석</td></tr>
     <tr class="new"><td>v0.8.0 코딩 메모리 <span class="nb">포크</span></td><td>–</td><td class="hl"><code>camelCase</code>·한영 복합어·코딩 별칭(회상 80→100%), 전역 뱅크 프로젝트 격리(오염 60.5→0%), 확정 제약 자동 주입·포착, <code>packFocus</code> 4단계 축소(LME focus @4k 66→80%, @6k 82.3→87.0%), 범용 소음 정제·실패 에러 시그니처·비신뢰 경계·<code>inferred</code> 재확인 배지</td></tr>
   </table>
@@ -1010,7 +1014,39 @@
     <tr><td>답변당 입력 토큰</td><td class="r">19,537</td><td class="r">20,190 (<b>+3.3%, 한도 3% 초과</b>)</td></tr>
     <tr><td>근거가 모두 모델에 닿음(940) / 답 없는 질문(180) / 선호 질문(60)</td><td class="r">881 / 156 / 34</td><td class="r">878 / 159 / 38</td></tr>
   </table>
-  <p class="small">상황은 문구와 결과를 보지 않은 별도의 AI 에이전트가 썼다. 대부분 기록을 직접 부탁하지 않으므로 <b>실제 대화의 비율이 아니다</b>. 이후 질문은 첫 질문보다 약하다. 정답률 시험에서는 네 기준 중 <b>입력 토큰 기준에 미달</b>했고(95% 구간 −1.6~+8.5%) 나머지 세 기준은 통과했다. 새로 검색한 답변은 1,000개 중 142 → 166개다(p=0.035, 등록하지 않은 비교). v0.9.11 의 정확도가 E36 과 다른 것은 실행한 시간과 허용한 도구가 다르기 때문이므로 같은 비교 안에서만 견준다. <b>넣지 않은 것:</b> 갈래에서 어긋난 결정을 알려 주는 기능. 새 상황 20개에서 두 결정이 함께 남은 실행을 80회 중 25회에서 12회로 줄였지만(p=0.007, v0.9.11 은 26회), 두 결정이 모두 유효한 상황에서 나빠진 실행이 2회로 한도 1회를 넘었다. 기록 시험은 이 기능이 들어 있는 후보로 했고, 그 시험에서 알림은 나오지 않았다. 모델은 Claude Code 2.1.356 에서만 실행했다. 결과 파일: <code>bench/perf/results/state-tools-default/results-3.md</code>.</p>
+  <p class="small">상황은 문구와 결과를 보지 않은 별도의 AI 에이전트가 썼다. 대부분 기록을 직접 부탁하지 않으므로 <b>실제 대화의 비율이 아니다</b>. 이후 질문은 첫 질문보다 약하다. 기록하면 안 되는 상황 24개(96회) 중 일회성 지시는 6개이고 모두 이번 한 번이라고 직접 말한 것이어서, 그렇게 말하지 않은 지시를 규칙으로 적는 문제는 드러나지 않았다(E40). 정답률 시험에서는 네 기준 중 <b>입력 토큰 기준에 미달</b>했고(95% 구간 −1.6~+8.5%) 나머지 세 기준은 통과했다. 새로 검색한 답변은 1,000개 중 142 → 166개다(p=0.035, 등록하지 않은 비교). v0.9.11 의 정확도가 E36 과 다른 것은 실행한 시간과 허용한 도구가 다르기 때문이므로 같은 비교 안에서만 견준다. <b>넣지 않은 것:</b> 갈래에서 어긋난 결정을 알려 주는 기능. 새 상황 20개에서 두 결정이 함께 남은 실행을 80회 중 25회에서 12회로 줄였지만(p=0.007, v0.9.11 은 26회), 두 결정이 모두 유효한 상황에서 나빠진 실행이 2회로 한도 1회를 넘었다. 기록 시험은 이 기능이 들어 있는 후보로 했고, 그 시험에서 알림은 나오지 않았다. 모델은 Claude Code 2.1.356 에서만 실행했다. 결과 파일: <code>bench/perf/results/state-tools-default/results-3.md</code>.</p>
+  <h3>E38. v0.9.13 긴 글을 붙여 넣은 질문 (2026-12-28, 기준을 먼저 커밋, LLM 없음)</h3>
+  <table class="x">
+    <tr><th>근거가 모두 붙은 비율 (LongMemEval-S 375문항으로 만든 긴 질문)</th><th class="r">v0.9.12</th><th class="r">v0.9.13</th><th class="r">질문만</th></tr>
+    <tr class="new"><td>전체 2,250개</td><td class="r">15.2%</td><td class="r"><b>77.6%</b></td><td class="r">79.5%</td></tr>
+    <tr><td>붙여 넣은 글 약 1,500자 / 6,000자 / 15,000자</td><td class="r">31.1 / 14.5 / 0.0%</td><td class="r">77.5 / 77.2 / 78.3%</td><td class="r">79.9 / 79.5 / 79.1%</td></tr>
+    <tr><td>로그, 질문이 앞 / 뒤</td><td class="r">23.6 / 1.8%</td><td class="r">77.8 / 79.1%</td><td class="r">78.7 / 80.9%</td></tr>
+    <tr><td>코드, 질문이 앞 / 뒤</td><td class="r">33.8 / 2.2%</td><td class="r">76.9 / 73.3%</td><td class="r">80.0 / 76.9%</td></tr>
+    <tr><td>물음표를 마침표로 바꿈, 1,125개</td><td class="r">15.0%</td><td class="r">75.8%</td><td class="r">79.5%</td></tr>
+    <tr><td>그중 일반 문서, 질문이 앞 / 뒤</td><td class="r">28.3 / 0.0%</td><td class="r">67.3 / 67.0%</td><td class="r">77.0 / 83.0%</td></tr>
+    <tr><th>한 사용자의 실제 질문 1,367개 (32낱말 초과 364개)</th><th class="r">v0.9.12</th><th class="r">v0.9.13</th><th class="r"></th></tr>
+    <tr><td>오류로 끝난 훅</td><td class="r">17</td><td class="r">0</td><td class="r"></td></tr>
+    <tr><td>기억이 붙은 긴 첫 질문(139) / 긴 이후 질문(225)</td><td class="r">122 / 150</td><td class="r">139 / 140</td><td class="r"></td></tr>
+  </table>
+  <p class="small">붙여 넣은 글은 로그·스택 추적·설정 파일·일반 문서·코드이고, 방법을 고를 때 쓰지 않은 문항과 글로 한 번만 확인했다. 등록한 네 기준을 모두 통과했다. 문항마다 조합 하나만 쓰면 17.3 → 77.3%다(새로 붙음 226, 없어짐 1, p=2.1×10⁻⁶⁶). 짧은 질문 2,486개(LongMemEval-S 500, LoCoMo 1,986)의 훅 출력은 v0.9.12 와 글자까지 같다. <b>불리한 결과:</b> 물음표가 없으면 더 낮고, 일반 문서를 붙였을 때 특히 낮다. 실제 긴 이후 질문에서는 기억이 붙은 수가 150 → 140개로 줄었고, 기억이 없어진 22개 중 5개쯤은 관계가 있어 보였다. 새로 기억이 붙은 긴 질문 29개를 이 작업을 한 에이전트가 읽어 보니 <b>12개는 관계없는 기억</b>이었다(관계있음 10, 일부 4, 판단하기 어려움 3). 훅이 붙이는 글은 평균 1,355 → 2,379토큰으로 늘어 질문만 넣었을 때(2,364)와 비슷해졌다. 20,000자 로그가 든 질문의 훅은 기억을 찾아 붙이느라 0.28초 느려졌고(중앙값 117·413ms), 다른 종류는 1.1~1.3초 빨라졌다. 51MB 뱅크에서 되풀이 없이 한 번 잰 만든 20,000자 질문은 2~3초 느렸다. 확인 질문은 모두 영어이고 붙인 글은 만든 것이다. 20,000자 뒤의 글은 여전히 검색하지 않는다. 결과 파일: <code>bench/perf/results/long-prompt/</code>.</p>
+  <h3>E39. v0.9.13 기록할 때의 작은 입력 실수 (2026-12-28, 저장된 호출을 다시 넣음, LLM 없음)</h3>
+  <table class="x">
+    <tr><th>v0.9.12 → v0.9.13</th><th class="r">공개 기록</th><th class="r">비공개 기록</th></tr>
+    <tr class="new"><td><code>events</code> 실수로 추론이 된 항목</td><td class="r">52 → <b>6</b></td><td class="r">44 → <b>0</b></td></tr>
+    <tr><td>받아 주기로 한 실수로 거절된 호출</td><td class="r">35 → 7</td><td class="r">6 → 0</td></tr>
+    <tr><td>통과한 실행</td><td class="r">2,190 → 2,207 / 2,875</td><td class="r">865 → 879 / 1,028</td></tr>
+    <tr><td>통과하다가 실패로 바뀐 실행</td><td class="r">0</td><td class="r">0</td></tr>
+  </table>
+  <p class="small">받아 주는 실수는 빈 <code>events</code>, 확인된 인용 옆의 짐작한 번호, 맨 위에 적은 연산 필드, 연산 안에 적은 <code>event</code>, 이미 확정된 항목의 <code>CONFIRM</code>, 선택 필드의 빈 문자열이다. 확인되지 않는 인용은 지금도 추론으로 저장한다. <b>불리한 결과:</b> 한 번만 쓰는 부탁을 규칙처럼 적은 비공개 기록 8개도 함께 확정되어 다음 세션에 붙을 수 있다. 출처 검사는 인용이 사용자의 말인지만 보고 내용의 범위는 보지 않는다. 짐작한 번호는 지우지 않으므로 관계없는 원문이 출처에 남는다. 받은 호출 뒤에 모델이 무엇을 했을지는 알 수 없고, 상황은 대부분 만든 것이어서 실제 사용의 비율이 아니다. <b>넣지 않은 것:</b> 이미 열린 갈래의 <code>BRANCH</code>를 받아 주는 기능. 거절된 뒤 고쳐서 통과하던 실행 4회가 실패로 바뀌었다. 결과 파일: <code>bench/perf/results/state-tools-default/record-mistakes.md</code>.</p>
+  <h3>E40. 일회성 지시를 빼는 새 기록 안내 문구 — 넣지 않음 (2026-12-28, 사전 등록)</h3>
+  <table class="x">
+    <tr><th>기록한 실행, 새 말 120개 × 2회, Haiku 5.5, Claude Code 기본 설정</th><th class="r">v0.9.12 문구</th><th class="r">새 문구</th><th class="r">p</th></tr>
+    <tr class="new"><td>첫 질문, 이번 일에만 해당하는 지시(144). 적을수록 좋음</td><td class="r"><b>18 (12.5%)</b></td><td class="r">2</td><td class="r">0.0005</td></tr>
+    <tr class="new"><td>첫 질문, 지나가듯 말한 규칙(96). 많을수록 좋음</td><td class="r">94</td><td class="r"><b>85 (기준 미달)</b></td><td class="r">0.031</td></tr>
+    <tr><td>이후 질문, 지나가듯 말한 규칙(96)</td><td class="r">54</td><td class="r">80</td><td class="r">&lt;0.0001</td></tr>
+    <tr><td>이후 질문, 이번 일에만 해당하는 지시(144)</td><td class="r">1</td><td class="r">1</td><td class="r">1.0</td></tr>
+  </table>
+  <p class="small">말은 문구와 결과를 보지 않은 별도의 AI 에이전트가 썼고, p 는 말 하나를 한 단위로 본 정확 부호 뒤집기 검정(양측)이다. <b>넣지 않은 까닭:</b> 첫 질문의 규칙은 4회 적은 것까지만 허용하기로 미리 정했는데 9회 적었다. 놓친 11회는 모두 메모리 도구를 한 번도 부르지 않았다. 기준에 미달해 2단계(Sonnet 5.5, 기억이 붙은 이후 질문, 같은 규칙을 다시 적는지)는 돌리지 않았다. <b>남은 문제:</b> v0.9.13 의 기록 안내는 v0.9.12 와 같으므로, 첫 질문에서 이번 일에만 해당하는 지시를 오래갈 규칙으로 적는 일이 그대로 남는다. 18회 중 15회가 확정으로 저장됐고, 작은 입력 실수를 받아 주는 v0.9.13 에 같은 호출을 다시 넣으면 18회가 모두 확정된다. Sonnet 5.5 는 개발용 말의 첫 질문 40회 중 1회, 이후 질문 40회 중 0회였다. 잘못 적은 항목은 <code>REJECT</code> 로 뺀다. 시험용으로 만든 말이므로 실제 대화의 비율이 아니다. 결과 파일: <code>bench/perf/results/state-tools-default/results-6.md</code>.</p>
   <p class="small"><b>E24. v0.9.7 후보 제한 SQL.</b> 합성 1만 발화에서 <code>rowid IN (json_each)</code>를 <code>INTERSECT json_each</code>로 바꾸자 회상 중앙값이 흔한 영어 질의 120.88→38.62ms, 흔한 한국어 질의(원장 focus) 96.15→33.12ms로 줄었다(질의마다 준비 3회·측정 30회, 같은 프로세스에서 교대). 희귀어는 1~2ms로 차이가 작았고, 10개 조합 모두 결과가 같았다. 같은 버전에서 도구 입력(배열의 배열 queries, id 단수)을 너그럽게 받게 했다.</p>
   <p class="small"><b>E23. v0.9.6 티켓 회상.</b> 동일 요청을 다시 실행하자 이전 세션 칸에 같은 티켓이 선택됐다. 3k 원장에서 두 장문 노트는 964→0자, 사용자·에이전트 근거는 1,478→2,365자, 표시 묶음은 4→3개였다.</p>
   <p class="small"><b>E22. v0.9.5 원문 읽기.</b> 19,200자 영문 한 건을 4k 예산으로 자르는 시간은 중앙값 1,041.861ms에서 1.201ms로 줄었다(각 5회). 원문 출력 53쌍과 공통 예산 처리 15쌍이 이전 버전과 일치했다.</p>

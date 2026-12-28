@@ -2,6 +2,90 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
+## [0.9.13] — 2026-12-28
+
+### Known issue, still open
+
+**On the first message of a session, the model can record an instruction meant only for the task at hand as a lasting rule.** v0.9.12 has this too, and the recording texts do not change in this version. Measured on 2026-12-28 with 120 new messages, each run twice as a first and twice as a later message (Haiku 5.5, Claude Code's default settings, [results](bench/perf/results/state-tools-default/results-6.md)):
+
+| Recorded, with the texts of v0.9.12 | First message | Later message |
+|---|---:|---:|
+| Instruction for one task only (144 runs each) | **18 (12.5%)** | 1 |
+| Rule said in passing (96 runs each) | 94 | 54 |
+
+- 15 of the 18 were stored as confirmed. Because this version accepts small input mistakes, all 18 are confirmed when the same calls are replayed on it. So are 94 instead of 92 of the rules on first messages, and 54 instead of 50 on later ones. Confirmed items are attached at the start of later sessions.
+- On an earlier set of 40 messages, used while developing, Sonnet 5.5 recorded such an instruction in 1 of 40 first messages and in none of 40 later ones.
+- A wrong item can be taken out of the state with `REJECT` in `context_apply`. `recall.reminder: false` or `--no-reminder` turns off the recording line, and the reminder to search with it.
+- The messages were written for the test, so these are not rates of real conversations.
+
+### Long prompts with pasted text
+
+A search uses at most 32 words. v0.9.12 took the first 32 of the prompt, so when the question came after a pasted log none of its words were searched, and when it came first the words of the log blurred the ranking. The title line of the hook output also repeated the whole prompt and every search word. With a small budget it did not fit, the hook ended with an error, and the line asking to record was lost too.
+
+- **Which words are searched.** When a prompt has more than 32 words, the search now takes what the user typed first, starting with a question at either end of the prompt, and then only names of errors, functions and settings from the pasted text that are rare in the bank. Ordinary words of the pasted text are used only if fewer than 3 words were found that way. This also applies to `query` and `queries` of `context_recall`. Prompts of up to 32 words are searched as before.
+- **Title line.** It is shortened when the prompt is longer than 360 characters or has more than 24 search words, and the hook shortens it further instead of failing when the budget is small.
+- No new settings.
+
+Measured on 2026-12-28 without a model, with criteria committed beforehand ([criteria](bench/perf/results/long-prompt/criteria.md), [results](bench/perf/results/long-prompt/README.md)): 375 LongMemEval-S questions that were not used to choose the method, each combined with 6 of 30 kinds of pasted text (log, stack trace, config file, document or code; before or after the question; three lengths), 2,250 prompts in all. All four criteria passed.
+
+| All evidence attached | v0.9.12 | v0.9.13 | question alone |
+|---|---:|---:|---:|
+| All 2,250 prompts | 15.2% | **77.6%** | 79.5% |
+| About 1,500 characters pasted | 31.1% | 77.5% | 79.9% |
+| About 6,000 | 14.5% | 77.2% | 79.5% |
+| About 15,000 | 0.0% | 78.3% | 79.1% |
+| Without a question mark (1,125 prompts) | 15.0% | 75.8% | 79.5% |
+
+With one prompt per question, 17.3% → 77.3% (226 gained, 1 lost, exact McNemar p < 0.001). The hook output for the 500 LongMemEval-S and 1,986 LoCoMo questions as they are is identical to v0.9.12. On 1,367 real prompts of one user, 364 of them longer than 32 words, hooks that ended with an error went from 17 to 0, and long first prompts with memory attached from 122 to 139 of 139.
+
+Unfavourable results:
+
+- **Without a question mark it is weaker, above all with a pasted document**: 67.3% with the request before the document and 67.0% after it, against 77.0% and 83.0% for the request alone. Little then tells the user's sentences from those of the document.
+- **On long later prompts of that user, memory was attached less often**: 150 → 140 of 225. Of the 22 that lost it, about 5 had looked related.
+- **Of the 29 long prompts that newly got memory, 12 got unrelated memory**; 10 got related and 4 partly related memory, and 3 could not be judged. The agent that made the change judged them. Cut to their first 150 characters, 11 of the 12 got memory in v0.9.12 too.
+- The hook attaches more text to these prompts, 2,379 tokens on average instead of 1,355, about as much as for the question alone (2,364).
+- **Time.** For a prompt of 20,000 characters with a pasted log, the hook takes about 0.28 s longer (medians 117 and 413 ms), because it now finds memory and attaches it. For stack traces, config files, documents and code it takes 1.1 to 1.3 s less, and short prompts are not slower. On a real bank of 51 MB, real prompts of 4,000 characters or more took 0.07 s longer. Some long prompts on a large bank can slow down more: in one run that was not repeated, on a busy machine and that bank, generated prompts of 20,000 characters took 2 to 3 s longer.
+- All test questions are English and the pasted text was generated. Korean was checked only with unit tests and the real prompts.
+- Text after the first 20,000 characters of a prompt is still not searched.
+
+### Small input mistakes when recording
+
+- `context_apply` now accepts a few small input mistakes instead of storing the user's words as inferred or refusing the call: an empty `events` list, guessed message numbers next to a verified quote, op fields written at the top level, `event` inside an op, `CONFIRM` of a confirmed item, and empty strings in optional fields. The answer says how the input was read. A quote that cannot be verified is still stored as inferred.
+- The tool definitions, the server instructions and the hook texts do not change for this.
+
+Measured by feeding the recorded calls of earlier test runs to both versions, without calling a model ([results](bench/perf/results/state-tools-default/record-mistakes.md)). The private runs are not in the repository.
+
+| | public runs: v0.9.12 → v0.9.13 | private runs: v0.9.12 → v0.9.13 |
+|---|---:|---:|
+| Items stored as inferred because of `events` | 52 → 6 | 44 → 0 |
+| Calls refused for one of the accepted mistakes | 35 → 7 | 6 → 0 |
+| Situations passed | 2,190 → 2,207 of 2,875 | 865 → 879 of 1,028 |
+
+No run that had passed failed afterwards. The 6 items still inferred have no quote, or one that does not match the user's words.
+
+Unfavourable results:
+
+- **8 private records of requests meant for one task only are now confirmed too**, some of them worded more broadly than the request, so they can be attached in later sessions. In v0.9.12 they had stayed inferred only because of the mistake in `events`. The check looks at whether the quote is the user's, not at how far the request reaches.
+- A guessed message number is not removed, so an unrelated message can stand in an item's sources next to the quote.
+- What the model would have done after an accepted call is not known, and most situations were made up, so these are not rates of real use.
+
+### Tried and left out
+
+- **New recording texts** that tell the model to leave out instructions for the current request, and that repeat the recording line at the end of every later prompt. On the same messages, one-task instructions recorded on the first message fell from 18 to 2 of 144 (p < 0.001), and rules recorded on later messages rose from 54 to 80 of 96 (p < 0.001). But rules recorded on the first message fell from 94 to 85 of 96 (p 0.031), and a loss of more than 4 had been fixed beforehand as too many, so the texts were taken out ([plan](bench/perf/results/state-tools-default/plan-6.md), [results](bench/perf/results/state-tools-default/results-6.md)). The second stage of the test (Sonnet 5.5, later messages with memory attached) was not run.
+
+### Corrected
+
+- The README said that with v0.9.12 the model "recorded nothing where it should not". That holds for the 96 runs of that test, but only 6 of its 24 situations held a one-time instruction, and each of them said outright that it was for this time only. It does not hold in general; see the known issue above.
+
+### Fixed
+
+- The help text of `import-transcript` said that using it together with `auto-recall --log` stores the user's messages twice. It does not: the import continues the session the hook has logged and skips the messages already there (since 0.8.0).
+
+### Bench
+
+- `swap.mjs` no longer contains the Agent Memory Benchmark's answer prompt and schema text, because AMB has no license. It downloads them from a fixed AMB commit before the first model call and checks their SHA-256, so a comparison run now needs an internet connection; if the download or the check fails, no model is called. The text sent to the models is unchanged, so the published comparison results still apply. Links to AMB now use its new address, `hindsightai/agent-memory-benchmark`.
+- New scripts, both without model calls: `bench/longmemeval/long-prompt.mjs` (long prompts, and whether the hook output of two versions is the same) and `bench/state-tools/replay-calls.mjs` (recorded calls against two versions).
+
 ## [0.9.12] — 2026-12-28
 
 ### Recording under Claude Code's default settings

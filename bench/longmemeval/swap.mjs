@@ -7,9 +7,13 @@
 //   - the context comes either from this repo (--memory alc: raw events, the auto-recall ledger) or from a
 //     published Agent Memory Benchmark run (--memory <outputs/longmemeval/<system>/rag/s.json.gz>), which
 //     stores, per question, the exact context that system retrieved;
-//   - every context is put into AMB's own LongMemEval answer prompt (copied verbatim below) and formatted the
-//     way AMB's rag mode does ("## Memory N"), then answered by --model with AMB's {reasoning, answer} schema;
+//   - every context is put into AMB's own LongMemEval answer prompt and formatted the way AMB's rag mode does
+//     ("## Memory N"), then answered by --model with AMB's {reasoning, answer} schema;
 //   - the answer is scored by the official LongMemEval judge prompts (judge.mjs) with --judge-model.
+//
+// AMB (github.com/hindsightai/agent-memory-benchmark) has no license, so its prompt and schema text are not kept in
+// this repository. amb-prompt.mjs downloads them from a fixed commit and checks their SHA-256 before the first model
+// call, so a run needs an internet connection; if the download or the check fails, no model is called.
 //
 // The question date in the prompt is taken from a published AMB run (--reference) for every memory, so all
 // prompts are identical except for the context. Those runs carry the date only, as midnight UTC; this repo's
@@ -28,6 +32,7 @@ import zlib from 'node:zlib';
 import { Store } from '../../src/store.mjs';
 import { renderRecall } from '../../src/tools.mjs';
 import { elements, haystackRows, lmeDate, questionIndex, SESSION_ID_SCHEME } from './data.mjs';
+import { loadAmbPrompt } from './amb-prompt.mjs';
 import { judgePrompt } from './judge.mjs';
 import { completedQuestions } from './results.mjs';
 import { sample } from './sample.mjs';
@@ -59,51 +64,6 @@ const { values: opt } = parseArgs({
 });
 if (!opt.data || !opt.reference || !opt.memory || !opt.name || !opt.out) throw new Error('--data, --reference, --memory, --name and --out are required');
 const sessionIdScheme = opt.memory === 'alc' ? SESSION_ID_SCHEME : 'published-context';
-
-// AMB LongMemEvalDataset.build_rag_prompt, copied verbatim
-// (github.com/vectorize-io/agent-memory-benchmark, src/memory_bench/dataset/longmemeval.py).
-const ragPrompt = (query, ctx, date) => `You are a helpful assistant that must answer user questions based on the previous conversations.
-
-**Answer Guidelines:**
-1. Start by scanning retrieved context to understand the facts and events that happened and the timeline.
-2. Reason about all the memories and find the right answer, considering the most recent memory as an update of the current facts.
-3. If you have 2 possible answers, just say both.
-
-In general the answer must be comprehensive and plenty of details from the retrieved context.
-
-For quantitative/counting questions ("how many..."): First list each unique item in your reasoning (1. X, 2. Y, 3. Z...), scanning ALL facts, then count them for your answer.
-If questions asks a location (where...?) make sure to include the location name.
-For recommendation questions ("can you recommend...", "suggest...", "any tips..."): DO NOT give actual recommendations. Instead, describe what KIND the user would prefer based on their context. Example answer format: "The user would prefer recommendations for [category] that focus on [their interest]. They would not prefer [what to avoid based on context]."
-For questions asking for help or instructions, consider the users' recent memories and previous interactions with the assistant to understand their current situation better (recent purchases, specific product models used..)
-For specific number/value questions, use the context to understand what is the most up-to-date number based on recency, but also include the reasoning (in the answer) on previous possible values and why you think are less relevant.
-For open questions, include as much details as possible from different sources that are relevant.
-For questions where a specific entity/role is mentioned and it's different from your memory, just say the truth, don't make up anything just to fulfill the question. For example, if the question is about a specific sport, you should consider if the memories and the question are about the same sport. (e.g. american football vs soccer, shows vs podcasts)
-For comparative questions, say you don't know the answer if you don't have information about both sides. (or more sides)
-For questions related to time/date, carefully review the question date and the memories date to correctly answer the question.
-For questions related to time/date calculation (e.g. How many days passed between X and Y?), carefully review the memories date to correctly answer the question and only provide an answer if you have information about both X and Y, otherwise say it's not possible to calculate and why.
-
-Consider assistant's previous actions (e.g., bookings, reminders) as impactful to the user experiences.
-
-
-Question: ${query}
-Question Date: ${date}
-
-Retrieved Context:
-${ctx}
-
-
-Answer:
-`;
-
-// AMB rag mode's answer schema (src/memory_bench/modes/rag.py).
-const SCHEMA = JSON.stringify({
-  type: 'object',
-  properties: {
-    reasoning: { type: 'string', description: 'Step-by-step explanation of how you used the context to arrive at the answer.' },
-    answer: { type: 'string', description: 'The final concise answer to the question. If the context lacks the information, say so.' },
-  },
-  required: ['reasoning', 'answer'],
-});
 
 /** AMB rag mode: retrieved documents joined as "## Memory N". */
 const ambFormat = (docs) => docs.map((d, i) => `## Memory ${i + 1}\n${d}`).join('\n\n');
@@ -178,7 +138,7 @@ function claude(args, input) {
 
 async function answer(q, context) {
   if (opt.reader === 'codex') {
-    const prompt = `You are a helpful assistant.\n\n${ragPrompt(q.question, context, questionDate(q))}\nReply with only a JSON object with two string fields, "reasoning" (step-by-step explanation of how you used the context) and "answer" (the final concise answer; if the context lacks the information, say so). No other text.`;
+    const prompt = `You are a helpful assistant.\n\n${ambPrompt.ragPrompt(q.question, context, questionDate(q))}\n${ambPrompt.jsonInstruction}`;
     const c = await runCodex({ model: opt.model, effort: opt['codex-effort'], prompt, memory: null });
     const m = c.text.match(/\{[\s\S]*\}/);
     let o = null;
@@ -186,8 +146,8 @@ async function answer(q, context) {
     if (!o || typeof o.answer !== 'string') throw new Error(`${q.question_id}: no JSON answer from codex: ${c.text.slice(0, 300)}`);
     return { structured_output: { reasoning: String(o.reasoning ?? ''), answer: o.answer }, total_cost_usd: 0 };
   }
-  const args = [...BASE_ARGS, '--model', opt.model, '--max-turns', '4', '--system-prompt', 'You are a helpful assistant.', '--json-schema', SCHEMA];
-  const r = await claude(args, ragPrompt(q.question, context, questionDate(q)));
+  const args = [...BASE_ARGS, '--model', opt.model, '--max-turns', '4', '--system-prompt', 'You are a helpful assistant.', '--json-schema', ambPrompt.schema];
+  const r = await claude(args, ambPrompt.ragPrompt(q.question, context, questionDate(q)));
   if (r.subtype !== 'success' || !r.structured_output) throw new Error(`${q.question_id}: no structured answer (${r.subtype}): ${String(r.result).slice(0, 300)}`);
   return r;
 }
@@ -235,6 +195,8 @@ const resultsFile = path.join(opt.out, 'results.jsonl');
 const done = completedQuestions(resultsFile, { memory: opt.name, session_id_scheme: sessionIdScheme });
 const todoCount = [...picked].filter((id) => !done.has(id)).length;
 console.log(`${picked.size} picked, ${picked.size - todoCount} already done, ${todoCount} to run (memory=${opt.name}, model=${opt.model}, judge=${opt['judge-model']})`);
+// Before any model call: a failed download or a changed file stops the run here.
+const ambPrompt = todoCount ? await loadAmbPrompt() : null;
 
 function* todoQuestions() {
   if (todoCount === 0) return;
