@@ -54,7 +54,7 @@ const HELP = `alc — agent-longterm-context CLI
         뱅크·예산(8000)·원장(focus)·maxChars(9500)·projectScope(prefer)·injectConfirmed(true)·laterMode(pointers)·firstPromptOnly·reminder·laterMinWeight·laterBudget(8000) 기본값은 <ALC_HOME>/config.json 에서 읽는다(작업 폴더 연결이 있으면 연결된 폴더에서만 동작).
   import-transcript [--file 경로] [--format claude|codex] [--cwd 폴더] [--verbose]
         대화 기록(JSONL)의 새 줄에서 사람이 쓴 글, 그 앞의 에이전트 최종 답, 대화 압축 요약만 원문으로 넣는다(도구 실행·중간 발화는 넣지 않음). --file 이 없으면 표준입력의 훅 JSON(transcript_path, cwd, session_id)을 읽는다(Stop 훅).
-        사용자 발화도 여기서 들어가므로 auto-recall 의 --log 와 같이 쓰지 말 것(세션 이름이 달라 두 번 남는다).
+        사용자 발화도 여기서 들어가므로 auto-recall 에는 --log 를 빼도 된다. 같이 써도 가져오기가 그 세션 이름을 이어 쓰고 이미 남은 사용자 발화는 다시 넣지 않는다.
   migrate <claude-memory|hindsight|transcripts|all> [--apply] [--include-automated]
         [--map <hindsight 뱅크 또는 태그>=<뱅크>]... [--hindsight-url u(기본 ALC_HINDSIGHT_URL 또는 http://127.0.0.1:8888)] [--hindsight-file f] [--claude-dir d] [--codex-dir d]
         다른 기억을 옮겨 온다. --apply 가 없으면 무엇을 옮길지만 보여 준다. 다시 실행해도 겹치지 않는다.
