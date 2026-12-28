@@ -9,8 +9,8 @@ All notable changes to this project. Every benchmark number below comes from a r
 With v0.9.12 the model could record an instruction meant only for the task at hand as a lasting rule: Haiku 5.5 did so in 18 of 144 first messages of a session ([first measurement](bench/perf/results/state-tools-default/results-6.md)). It also missed many rules and decisions said in later messages. Both happen less often now. Neither is gone.
 
 - **New field `holds_for` in `ADD` and `UPDATE` of `context_apply`.** The model chooses `other_requests` or `this_request_only`. An op with `this_request_only` is not stored, and the call is answered as a success. Without the field an op is stored as before, so older clients and Hermes keep working. Storing still calls no model.
-- **A short recording line at the very end of every later prompt**, also when memory is attached. In v0.9.12 it was one sentence in the reminder, which appears only when no memory is attached. The line also says not to record instructions for the current request. The line on the first prompt and the server instructions are unchanged.
-- **Tokens (estimated).** Later prompts grow by 35.0 on average (829.4 → 864.4, 1,187 real prompts of one user). The definition of `context_apply` grows by 148, which the model reads only when it loads the definition.
+- **A recording line at the very end of every later prompt**, also when memory is attached. In v0.9.12 it was one sentence in the reminder, which appears only when no memory is attached. The line also says not to record instructions for the current request. The line on the first prompt and the server instructions are unchanged.
+- **Tokens (estimated).** Later prompts grow by 35.0 on average (829.4 → 864.4, 1,187 real prompts of one user). The definition of `context_apply` grows by 148, which the model reads only when it loads the definition. Counted by Sonnet 5.5, the new line is 77 tokens and the sentence it replaces was 42, so a later prompt without attached memory grows by 35 and one with attached memory by 77.
 
 Measured from 2026-12-28 to 2026-12-29 with new messages, Claude Code's default settings and criteria committed beforehand; all of them were met ([plan](bench/perf/results/state-tools-default/plan-7.md), [results](bench/perf/results/state-tools-default/results-7.md)). The numbers are runs that stored something. "Task only" is an instruction for the current task, where fewer is better; for rules and decisions more is better.
 
@@ -89,6 +89,14 @@ Unfavourable results:
 - **8 private records of requests meant for one task only are now confirmed too**, some of them worded more broadly than the request, so they can be attached in later sessions. In v0.9.12 they had stayed inferred only because of the mistake in `events`. The check looks at whether the quote is the user's, not at how far the request reaches.
 - A guessed message number is not removed, so an unrelated message can stand in an item's sources next to the quote.
 - What the model would have done after an accepted call is not known, and most situations were made up, so these are not rates of real use.
+
+### Bank names made up by the model
+
+- When a model passes `bank: "default"` to an MCP server that uses another bank, and the `default` bank does not exist or is empty, the call now goes to the server's bank and the result says so. Before, the memory was stored in `default` and did not come back in later sessions. If `default` already holds records it is still used, and write tools now say that they stored there and which bank the server uses.
+- Read tools no longer create an empty bank for an unknown name: they return `NOT_FOUND` and name the server's bank. Write tools still create the bank, and the result now says that it is new and which bank the server uses.
+- Other existing banks, the CLI's `--bank`, the tool definitions and the hook output are unchanged.
+
+This happened once in the recording test above: Haiku 5.5 stored a decision from a first message in the bank `default`. It is counted in the 182 of the table ([results](bench/perf/results/state-tools-default/results-7.md)).
 
 ### Tried and left out
 

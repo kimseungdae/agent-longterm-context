@@ -7,7 +7,7 @@ node <REPO>/src/mcp.mjs [--bank <BANK>] [--home <절대 경로>]
 ```
 
 - 전송: stdio, 한 줄에 JSON-RPC 메시지 하나.
-- 기본 뱅크: `--bank` > 환경 변수 `ALC_BANK` > `default`. 도구 호출의 `bank` 인자가 있으면 그것이 우선한다.
+- 기본 뱅크: `--bank` > 환경 변수 `ALC_BANK` > `config.json` 의 작업 폴더 연결 > `default`. 도구 호출의 `bank` 인자가 있으면 그것이 우선한다(0.9.13 부터 `default` 뱅크가 없거나 비어 있으면 `bank: "default"` 는 서버의 뱅크를 쓴다).
 - 저장 위치: `--home` > 환경 변수 `ALC_HOME` > `~/.agent-longterm-context`.
 - 표시 시간대: 환경 변수 `ALC_TZ`(예: `Asia/Seoul`) > 시스템 시간대. 시각은 UTC 로 저장하고 출력의 날짜·시각·"N일 전"만 이 시간대로 보여 준다.
 - `<REPO>` 는 절대 경로로 쓴다. Windows 에서도 `node` 를 바로 실행하면 된다(`cmd /c` 불필요).
@@ -23,7 +23,7 @@ claude mcp add agent-longterm-context -- node <REPO>/src/mcp.mjs --bank <BANK>
 # 저장소에 .mcp.json 으로 기록해 팀과 공유
 claude mcp add --scope project agent-longterm-context -- node <REPO>/src/mcp.mjs --bank <BANK>
 
-# 이 사용자의 모든 프로젝트 (뱅크를 나누려면 도구 호출마다 bank 인자)
+# 이 사용자의 모든 프로젝트 (프로젝트마다 뱅크를 나누려면 <ALC_HOME>/config.json 의 banks 에 작업 폴더를 연결)
 claude mcp add --scope user agent-longterm-context -- node <REPO>/src/mcp.mjs
 
 # 저장 위치 지정
@@ -70,7 +70,7 @@ claude -p "context_state 를 불러 보라" \
 }
 ```
 
-검색할 낱말이 없거나(인사 등) 일치가 없으면 기억은 붙이지 않는다. 그때도 오래갈 결정·제약을 `context_apply` 로 기록하라는 안내 한 줄은 맨 끝에 붙는다. 첫 프롬프트에는 0.9.12 부터 붙고, 0.9.13 부터는 이후 프롬프트에도 기억이 붙든 안 붙든 더 짧은 줄이 붙는다(끄기: `"recall": {"reminder": false}`, `--no-reminder`. MCP 서버 없이 훅만 쓰면 이 줄이 부를 도구가 없으므로 꺼 둔다). 붙는 결과의 발화가 잘렸으면(`[N자 중 일부]` 표시) 모델이 `context_read` 로 펼친다. 0.9.10 부터는 9,500자 상한 때문에 원장이 잘리면 출력 끝에 `did not fit: call context_recall with resume="<키>"` 줄이 붙고, 모델이 `context_recall` 을 `resume` 으로 불러 남은 줄을 받는다(이어 읽기 전체 끄기: `"recall": {"resume": false}`). 0.9.11 부터 이 결과는 이미 실린 에이전트 발화를 빼고, 다른 에이전트 발화를 200자로 줄인다. `context_recall` 의 기본 예산은 0.9.10 부터 8,000 이다(전에는 1,500). Hermes 의 `alc_recall` 도구도 `resume` 을 받는다. Pi 연동은 훅 출력에 상한을 걸지 않으므로(`--max-chars 0`) 키가 붙지 않는다.
+검색할 낱말이 없거나(인사 등) 일치가 없으면 기억은 붙이지 않는다. 그때도 오래갈 결정·제약을 `context_apply` 로 기록하라는 안내 한 줄은 맨 끝에 붙는다. 첫 프롬프트에는 0.9.12 부터 붙고, 0.9.13 부터는 이후 프롬프트에도 기억이 붙든 안 붙든 다른 한 줄이 붙는다(끄기: `"recall": {"reminder": false}`, `--no-reminder`. MCP 서버 없이 훅만 쓰면 이 줄이 부를 도구가 없으므로 꺼 둔다). 붙는 결과의 발화가 잘렸으면(`[N자 중 일부]` 표시) 모델이 `context_read` 로 펼친다. 0.9.10 부터는 9,500자 상한 때문에 원장이 잘리면 출력 끝에 `did not fit: call context_recall with resume="<키>"` 줄이 붙고, 모델이 `context_recall` 을 `resume` 으로 불러 남은 줄을 받는다(이어 읽기 전체 끄기: `"recall": {"resume": false}`). 0.9.11 부터 이 결과는 이미 실린 에이전트 발화를 빼고, 다른 에이전트 발화를 200자로 줄인다. `context_recall` 의 기본 예산은 0.9.10 부터 8,000 이다(전에는 1,500). Hermes 의 `alc_recall` 도구도 `resume` 을 받는다. Pi 연동은 훅 출력에 상한을 걸지 않으므로(`--max-chars 0`) 키가 붙지 않는다.
 
 `--budget` 은 붙이는 결과의 토큰 예산(글자 수 기반 추정, 실제 토큰은 약 1.4배)이다. 크게 줄수록 정답 발화가 빠짐없이 실리지만 매 턴 입력이 늘어난다. LongMemEval 에서 "정답 발화가 전부 실린 문항" 비율은 다음과 같았다.
 

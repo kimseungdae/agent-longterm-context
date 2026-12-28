@@ -10,7 +10,7 @@ Before 0.5.0, the `UserPromptSubmit` hook searched memory on every prompt and at
 2. **Later prompts:** search again. Drop past context that is already in this conversation (this session's events) or was already attached (ids in the session marker). Attach the rest only when its best weight is at least `recall.laterMinWeight` (10), at `recall.laterBudget` (0.5.0: 2000, 0.6.0: 8000).
 3. **Otherwise:** a one-line `<memory reminder>` to use `context_recall` / `context_read`.
 
-Since 0.9.13 every later prompt also ends with a short line that asks the model to record lasting decisions and rules (the first prompt has had one since 0.9.12). The measurements below were made without these lines.
+Since 0.9.13 every later prompt also ends with a line that asks the model to record lasting decisions and rules (the first prompt has had one since 0.9.12). The measurements below were made without these lines.
 
 **Weight:** one past passage's weight is the sum of the rarity weights `ln(1 + passages / df)` of the prompt words it contains. In this formula, `df` is the number of passages that contain the word. Two or three fairly rare words in one passage pass 10.
 

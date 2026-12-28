@@ -1,4 +1,4 @@
-// 기록 안내: 첫 프롬프트의 한 줄, 이후 프롬프트의 짧은 한 줄, 서버 안내문의 크기
+// 기록 안내: 첫 프롬프트의 한 줄, 이후 프롬프트의 다른 한 줄, 서버 안내문의 크기
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -66,7 +66,7 @@ test('글자 상한으로 원장이 잘려도 이어 읽기 안내와 기록 안
   assert.doesNotMatch(hook(home, 'payment module deploy', ['--no-gate', '--max-chars', '600']), /context_apply/);
 });
 
-test('기억이 아직 붙지 않은 세션: 다음 프롬프트는 짧은 안내만 받고, 기억이 생기면 전체 회상을 받는다', () => {
+test('기억이 아직 붙지 않은 세션: 다음 프롬프트는 이후 프롬프트의 안내만 받고, 기억이 생기면 전체 회상을 받는다', () => {
   const home = tmpHome();
   const first = hook(home, 'payment module deploy', ['--session', 'a']);
   const second = hook(home, 'payment module deploy', ['--session', 'a']);
@@ -122,7 +122,7 @@ test('--no-reminder 와 recall.reminder: false 는 기록 안내도 끈다', () 
   assert.equal(hook(home, 'payment module deploy', ['--session', 'a', '--no-gate']), '');
 });
 
-test('--every-prompt: 프롬프트마다 짧은 기록 안내가 붙는다', () => {
+test('--every-prompt: 프롬프트마다 이후 프롬프트의 기록 안내가 붙는다', () => {
   const home = tmpHome();
   const out = hook(home, 'hello there', ['--session', 'a', '--every-prompt']);
   assert.ok(estimateTokens(out) <= 65);

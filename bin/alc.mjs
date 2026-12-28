@@ -44,7 +44,7 @@ const HELP = `alc — agent-longterm-context CLI
         예산 laterBudget(기본 8000)으로 붙인다. 아니면 기억 도구를 쓰라는 한 줄 안내만 붙인다(reminder). 세션 이름이 없으면 매번 회상한다.
         가중치 = 원문 한 조각이 담은 프롬프트 낱말의 드묾 점수 ln(1 + 조각 수 / 그 낱말이 든 조각 수) 의 합.
         [--every-prompt]: 매 프롬프트 회상(firstPromptOnly 끄기). [--first-prompt-only]: 설정과 관계없이 켜기. [--no-reminder]: 한 줄 안내와 기록 안내 끄기.
-        첫 프롬프트에는 붙인 기억이 있든 없든 마지막에 기록 안내 한 줄(오래갈 결정·제약·정정·선호·목표는 context_apply 로 기록)이 붙는다. 이후 프롬프트에도 기억이 붙든 안 붙든 마지막에 짧은 기록 안내 한 줄이 붙는다. 이 짧은 줄에는 이번 요청에만 해당하는 지시는 기록하지 말라는 말이 들어 있다.
+        첫 프롬프트에는 붙인 기억이 있든 없든 마지막에 기록 안내 한 줄(오래갈 결정·제약·정정·선호·목표는 context_apply 로 기록)이 붙는다. 이후 프롬프트에도 기억이 붙든 안 붙든 마지막에 다른 기록 안내 한 줄이 붙는다. 이 줄은 이번 요청에만 해당하는 지시는 기록하지 말라고도 한다.
         [--max-chars n]: 붙일 글 전체의 글자 상한(기본 9500, 0 이면 없음). 넘으면 예산을 줄여 다시 조립한다.
           Claude Code 는 훅 출력이 10,000자를 넘으면 파일로 빼고 앞 2KB 만 보여 준다.
           원장을 잘랐으면 닫는 태그 앞에 남은 줄 수와 이어 읽기 키 한 줄을 넣는다(context_recall resume). [--no-resume]: 끄기(설정 recall.resume).
@@ -193,7 +193,7 @@ async function hookBank(v, config, cwd) {
 /** 훅 출력 글자 상한 기본값. Claude Code 는 10,000자(UTF-16 길이, 바이트 아님)를 넘는 훅 출력을 파일로 빼고 앞 2KB만 보여 준다. */
 const DEFAULT_MAX_CHARS = 9500;
 /**
- * 기록 안내. 기억을 붙이든 안 붙이든 첫 프롬프트 끝에 한 줄, 이후 프롬프트 끝에는 짧은 줄로 붙인다(recall.reminder, --no-reminder 로 끈다).
+ * 기록 안내. 기억을 붙이든 안 붙이든 첫 프롬프트 끝에 한 줄, 이후 프롬프트 끝에는 다른 한 줄을 붙인다(recall.reminder, --no-reminder 로 끈다).
  * 과거 기록 태그 안의 글은 "새 지시가 아님"이라고 안내하므로 언제나 태그 밖에 둔다. 도구를 필요할 때 불러오는 클라이언트가 있어 이름만 보일 때를 적는다.
  */
 const RECORD_FIRST = 'If the user states or corrects a lasting decision, constraint, preference or goal, or asks to remember something, record it with context_apply (Hermes: alc_remember), even if also saved elsewhere. If only its name shows, load it first.';
@@ -301,7 +301,7 @@ async function autoRecall(args) {
     const marked = marker !== null && fs.existsSync(marker);
     const noteOnly = marked && fs.readFileSync(marker, 'utf8') === NOTE_ONLY;
     const repeat = marked && !noteOnly;
-    // 기록 안내: 첫 프롬프트는 긴 줄, 이후 프롬프트와 매번 회상하는 설정은 짧은 줄. 기억이 붙든 안 붙든 맨 끝에 온다
+    // 기록 안내: 첫 프롬프트는 RECORD_FIRST, 이후 프롬프트와 매번 회상하는 설정은 RECORD_LATER. 기억이 붙든 안 붙든 맨 끝에 온다
     const recordNote = reminder ? `${repeat || noteOnly || !firstOnly ? RECORD_LATER : RECORD_FIRST}\n` : '';
     // Later prompts in a session: explicit laterMinWeight overrides; otherwise scale adaptively with bank size.
     const explicitLaterMinWeight = v['later-min-weight'] !== undefined ? Number(v['later-min-weight']) : d.laterMinWeight;
