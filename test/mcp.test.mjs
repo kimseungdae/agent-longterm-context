@@ -111,6 +111,9 @@ test('initialize → tools/list → tools/call 왕복', async (t) => {
   const recall = await srv.request('tools/call', { name: 'context_recall', arguments: { query: '금요일에' } });
   assert.match(recall.result.content[0].text, /ev#1/);
 
+  const missing = await srv.request('tools/call', { name: 'context_state', arguments: { bank: 'other' } });
+  assert.equal(missing.result.isError, true, '없는 뱅크는 읽을 때 만들지 않는다');
+  await srv.request('tools/call', { name: 'context_log', arguments: { bank: 'other', role: 'user', text: '안녕' } });
   const other = await srv.request('tools/call', { name: 'context_state', arguments: { bank: 'other' } });
   assert.match(other.result.content[0].text, /저장된 상태 없음/, '뱅크 격리');
 });

@@ -1,10 +1,11 @@
 // 도구 정의. MCP 서버와 CLI 가 같은 정의·검증·출력을 쓴다.
 
+import fs from 'node:fs';
 import { HOLDS_FOR, leaveOutThisRequest, prepareApplyInput } from './apply-input.mjs';
 import { localDay, localMinute } from './clock.mjs';
 import { bankForCwd, loadConfig } from './config.mjs';
 import { AlcError } from './errors.mjs';
-import { NAME_PATTERN, resolveDefaultBank, resolveHome } from './paths.mjs';
+import { bankFile, NAME_PATTERN, resolveDefaultBank, resolveHome } from './paths.mjs';
 import { validate } from './schema.mjs';
 import { CERTAINTIES, KINDS, LIMITS, MAIN, MAX_QUERY_SETS, MAX_SKIP_SESSIONS, RELS, ROLES, Store } from './store.mjs';
 import { compose, checkBudget, estimateTokens, FOOTER_RESERVE, MAX_BUDGET, MIN_BUDGET } from './tokens.mjs';
@@ -57,6 +58,10 @@ export function createContext(o = {}) {
         stores.set(name, s);
       }
       return s;
+    },
+    /** 그 이름의 뱅크가 이미 있는가(만들지 않는다) @param {string} bank */
+    hasBank(bank) {
+      return stores.has(bank) || fs.existsSync(bankFile(home, bank));
     },
     close() {
       for (const s of stores.values()) s.close();
@@ -976,6 +981,31 @@ export function runTool(name, args, ctx) {
   const errors = validate(tool.inputSchema, input);
   if (errors.length) throw new AlcError('INVALID_INPUT', `입력 검증 실패:\n${errors.map((e) => `  ${e}`).join('\n')}`);
   return tool.run(input, ctx, hints);
+}
+
+/**
+ * MCP 서버가 도구를 부르는 입구. 모델이 지어낸 bank 이름 때문에 기억이 다른 곳에 저장되는 것을 막는다(사람이 적는 CLI 의 --bank 는 runTool 로 바로 간다).
+ * 이미 있는 뱅크는 그대로 쓴다. 없는 이름이면: default 는 bank 를 비운 것으로 보고, 읽기 도구는 뱅크를 만들지 않고 없다고 알리고,
+ * 쓰기 도구는 만들어 저장하되 새 뱅크라고 알린다.
+ * @param {string} name @param {any} args @param {Ctx} ctx @returns {{text: string}}
+ */
+export function runServerTool(name, args, ctx) {
+  const { bank: asked, ...rest } = args;
+  const own = ctx.defaultBank;
+  // 형식에 맞지 않는 이름은 runTool 의 검증이 알린다. resume 은 bank 를 보지 않는다(기록에 적힌 뱅크를 읽는다)
+  if (typeof asked !== 'string' || !new RegExp(NAME_PATTERN).test(asked) || asked === own || (name === 'context_recall' && args.resume !== undefined) || ctx.hasBank(asked)) return runTool(name, args, ctx);
+  const toOwn = asked === 'default';
+  if (!toOwn && BY_NAME.get(name)?.readOnly) throw new AlcError('NOT_FOUND', `뱅크 ${asked} 가 없음 (새로 만들지 않았다). 이 서버의 뱅크는 ${own} 이다. bank 를 비우고 다시 부를 것`);
+  const note = () => {
+    if (toOwn) return `\n뱅크: default 뱅크가 없어서 이 서버의 뱅크(${own})로 불렀다. bank 는 비워 두면 된다`;
+    return ctx.hasBank(asked) ? `\n뱅크: 새 뱅크(${asked})를 만들었다. 이 서버의 뱅크는 ${own} 이다. 사용자가 그 뱅크를 지정한 것이 아니면 bank 를 비우고 다시 부를 것` : '';
+  };
+  try {
+    return { text: runTool(name, toOwn ? rest : args, ctx).text + note() };
+  } catch (err) {
+    if (err instanceof AlcError) err.message += note();
+    throw err;
+  }
 }
 
 /** 답을 찾는 도구: 공개 정의를 줄이지 않는다 */

@@ -16,7 +16,7 @@ import { parseArgs } from 'node:util';
 import { AlcError } from './errors.mjs';
 import { resolveHome, validateName } from './paths.mjs';
 import { telemetry } from './telemetry.mjs';
-import { createContext, hasTool, runTool, toolList } from './tools.mjs';
+import { createContext, hasTool, runServerTool, toolList } from './tools.mjs';
 
 export const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const PKG = JSON.parse(fs.readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'));
@@ -88,7 +88,7 @@ export function createServer({ ctx, write, log = (s) => process.stderr.write(`${
         // 계측(켜져 있을 때만): 도구 이름, 낱말 묶음·뺀 세션 수, 성공 여부, 시간. 질의 원문은 남기지 않는다.
         const record = (ok) => telemetry(ctx, 'tool-calls', { tool: name, queries: Array.isArray(args.queries) ? args.queries.length : 0, skip_sessions: Array.isArray(args.skip_sessions) ? args.skip_sessions.length : 0, resume: typeof args.resume === 'string', ok, ms: Math.round(performance.now() - t0) });
         try {
-          const { text } = runTool(name, args, ctx);
+          const { text } = runServerTool(name, args, ctx);
           record(true);
           return reply(id, { content: [{ type: 'text', text }], isError: false });
         } catch (err) {
