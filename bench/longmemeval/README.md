@@ -332,10 +332,10 @@ What this says: when a later prompt needs past context that is not in the conver
 
 ## Same reader, different memory
 
-[swap.mjs](swap.mjs) compares memory systems with everything but the memory held fixed. The [Agent Memory Benchmark](https://github.com/vectorize-io/agent-memory-benchmark) (AMB) publishes one result file per system and dataset (`outputs/longmemeval/<system>/rag/s.json.gz`) holding, for every question, the context that system retrieved. For each question:
+[swap.mjs](swap.mjs) compares memory systems with everything but the memory held fixed. The [Agent Memory Benchmark](https://github.com/hindsightai/agent-memory-benchmark) (AMB) publishes one result file per system and dataset (`outputs/longmemeval/<system>/rag/s.json.gz`) holding, for every question, the context that system retrieved. For each question:
 
 1. **Context.** `--memory alc` stores every turn as a raw event (no LLM) and renders the auto-recall ledger (`--budget`, default 16000). `--memory <AMB file>` takes that system's stored `context`. Both are formatted as AMB's rag mode does (`## Memory N`).
-2. **Prompt.** AMB's LongMemEval answer prompt, copied verbatim, with AMB's `{reasoning, answer}` schema. The question date comes from a reference AMB run (`--reference`) for every memory, so all prompts differ only in the context. AMB's published runs carry the date as midnight UTC; the ledger is computed against that same instant.
+2. **Prompt.** AMB's LongMemEval answer prompt, unchanged, with AMB's `{reasoning, answer}` schema. AMB has no license, so this repository does not keep that text: [amb-prompt.mjs](amb-prompt.mjs) downloads it from a fixed AMB commit when a run starts and checks the files' SHA-256. A run therefore needs an internet connection; if the download or the check fails, it stops before any model call. The question date comes from a reference AMB run (`--reference`) for every memory, so all prompts differ only in the context. AMB's published runs carry the date as midnight UTC; the ledger is computed against that same instant.
 3. **Answer and judge.** `--model` answers (one call, structured output). The `answer` field is scored by the official LongMemEval prompts in [judge.mjs](judge.mjs) with `--judge-model`.
 
 ```bash

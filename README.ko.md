@@ -417,7 +417,7 @@ CLI 에는 훅용 `alc auto-recall` 이 더 있다. 입력 형식은 [AGENTS.md]
 |---|---|---|
 | Mem0 | LongMemEval 94.4% (472/500), LoCoMo 92.5% | Mem0 플랫폼, top-200 검색([memory-benchmarks](https://github.com/mem0ai/memory-benchmarks), [연구 페이지](https://mem0.ai/research-3)). 플랫폼 표에는 답변·채점 모델이 적혀 있지 않다. 오픈 소스를 직접 띄우고 GPT-5 로 추출·답변·채점한 결과는 91.0% |
 | Zep | LongMemEval-S 유형별 수치, 예: temporal reasoning 62.4% (대화 전체 45.1%) | GPT-4o 답변, 이름을 밝히지 않은 LLM 채점, 2025년([블로그](https://www.getzep.com/blog/state-of-the-art-agent-memory/), [논문](https://arxiv.org/abs/2501.13956)) |
-| Hindsight | LongMemEval-S 94.6% | Gemini 3.1 Pro 답변, Agent Memory Benchmark([AMB](https://github.com/vectorize-io/agent-memory-benchmark)) |
+| Hindsight | LongMemEval-S 94.6% | Gemini 3.1 Pro 답변, Agent Memory Benchmark([AMB](https://github.com/hindsightai/agent-memory-benchmark)) |
 | Letta | LongMemEval 수치를 찾지 못했다. LoCoMo 파일 시스템 실험 글은 여기서 읽지 못했다(HTTP 403) | |
 | LangMem, Claude Code 기억 | 공개한 벤치마크 수치 없음 | |
 | **이 저장소** | LongMemEval-S 90.6~91.4% (3회) | Haiku 5.5 답변, Sonnet 5.5 가 공식 프롬프트로 채점, 16k 원장을 그대로 붙임([위](#핵심-수치-v097-2026-12-17-측정)) |
