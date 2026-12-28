@@ -590,7 +590,7 @@ export function renderDiff(d, limit) {
 // ───────────────────────── 도구 ─────────────────────────
 
 /**
- * @typedef {{store: (bank?: string) => Store, home: string, config: any}} Ctx
+ * @typedef {{store: (bank?: string) => Store, home: string, config: any, defaultBank: string, hasBank: (bank: string) => boolean}} Ctx
  * @typedef {{name: string, title: string, description: string, readOnly: boolean, inputSchema: Record<string, any>, prepare?: (args: any) => {input: any, hints: any}, run: (args: any, ctx: Ctx, hints?: any) => {data: any, text: string}}} Tool
  */
 
