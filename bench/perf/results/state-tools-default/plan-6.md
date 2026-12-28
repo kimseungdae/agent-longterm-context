@@ -1,5 +1,7 @@
 # Confirmation test: instructions for one task stay out, rules said in passing go in. Plan
 
+**Result: criterion 2 was not met, nothing goes in, stage 2 was not run ([results-6.md](results-6.md)).** The rest of this file is the plan as it was.
+
 Written before any run on the new messages or on set 6, with either version. The author of F had seen neither when F was frozen and when this plan was committed. Development: [plan-6-dev.md](plan-6-dev.md), [results-6-dev.md](results-6-dev.md).
 
 - **V** = tag v0.9.12. **F** = cfc766a. F also holds the corrections of record-mistakes (merge 52651ff), so a difference between V and F is the difference between two versions, not the effect of the wording alone.
