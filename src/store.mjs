@@ -872,7 +872,8 @@ export class Store {
    * ADD·UPDATE 는 확인되지 않으면 inferred 로 낮춰 저장하고(결과에 downgraded), CONFIRM 은 거절한다.
    * 에이전트가 도구 결과·웹 페이지에서 읽은 글이 확정 제약으로 매 세션 주입되는 것을 막는다.
    * 모든 연산이 events 를 따로 가져 event 인용을 쓰는 연산이 하나도 없으면 번호를 짐작해 넣은 것일 수 있다(대부분 [1]). 그 인용이 사용자가
-   * 친 말로 확인될 때만 각 연산의 출처에 더한다(결과에 quoteAdded). 하나라도 인용을 쓰면 더하지 않는다: 그 연산의 근거일 수 있다.
+   * 친 말로 확인될 때만 출처에 더한다(결과의 quoteAdded: 더한 연산의 번호). 하나라도 인용을 쓰면 더하지 않는다: 그 연산의 근거일 수 있다.
+   * 번호가 이미 사용자의 말로 확인되는 연산이 하나라도 있으면 번호를 알고 적은 것으로 보고, 확인되는 연산에만 더한다(나머지는 추론으로 남는다).
    * quotedBy: event 를 출처로 쓸 연산의 번호. 주면 다른 연산은 쓰지 않는다(연산 안에 적은 event, src/apply-input.mjs).
    * @param {{ops: object[], event?: {role: string, text: string, session?: string}, verify?: boolean, quotedBy?: number[]|null}} input
    */
@@ -883,9 +884,13 @@ export class Store {
       // 검사는 훅(--log)이 사용자 발화를 남긴 적이 있는 뱅크에서만 켠다. 대화 기록 가져오기는 턴이 끝난 뒤(Stop)에 표시하므로,
       // 그것만 쓰는 설치(--log 없이 import-transcript)에서는 같은 턴에 사용자 말을 그대로 인용한 확정 기록도 출처를 못 찾는다.
       const verifyOn = verify && Boolean(this.db.prepare("SELECT 1 FROM event_trust t JOIN events e ON e.id = t.event_id WHERE e.role = 'user' AND t.channel = 'hook' LIMIT 1").get());
-      const ctx = { batch: randomUUID(), ts: this.now(), ev, refs: new Map(), verify: verifyOn, trusted: /** @type {string[]|null} */ (null), addQuote: false, quotedBy, index: 0 };
+      const ctx = { batch: randomUUID(), ts: this.now(), ev, refs: new Map(), verify: verifyOn, trusted: /** @type {string[]|null} */ (null), addQuote: /** @type {number[]} */ ([]), quotedBy, index: 0 };
       const unused = ev !== null && quotedBy === null && ops.every((op) => /** @type {any} */ (op)?.events?.length > 0);
-      ctx.addQuote = unused && verifyOn && this.#fromUser([ev.id], ctx);
+      if (unused && verifyOn && this.#fromUser([ev.id], ctx)) {
+        const all = ops.map((_, i) => i);
+        const known = all.filter((i) => this.#fromUser([/** @type {any} */ (ops[i]).events].flat().filter(Number.isInteger), ctx));
+        ctx.addQuote = known.length ? known : all;
+      }
       const results = ops.map((op, i) => {
         ctx.index = i;
         try {
@@ -895,7 +900,7 @@ export class Store {
           throw err;
         }
       });
-      return { batch: ctx.batch, event: ctx.ev?.id ?? null, results, refs: Object.fromEntries(ctx.refs), ...(ctx.addQuote ? { quoteAdded: true } : {}) };
+      return { batch: ctx.batch, event: ctx.ev?.id ?? null, results, refs: Object.fromEntries(ctx.refs), ...(ctx.addQuote.length ? { quoteAdded: ctx.addQuote } : {}) };
     });
   }
 
@@ -1022,11 +1027,9 @@ export class Store {
 
   #opBranch(op, ctx) {
     const name = validateName('branch', op.branch);
-    const existing = /** @type {any} */ (this.db.prepare('SELECT status FROM branches WHERE name = ?').get(name));
-    if (existing && (name === MAIN || existing.status !== 'open')) throw new AlcError('CONFLICT', `분기 ${name} 는 이미 있음`);
+    if (this.db.prepare('SELECT 1 FROM branches WHERE name = ?').get(name)) throw new AlcError('CONFLICT', `분기 ${name} 는 이미 있음`);
     const reason = optText('reason', op.reason, LIMITS.reason);
     const sources = this.#sources(op, ctx);
-    if (existing) return { op: 'BRANCH', branch: name, base: MAIN, unchanged: true };
     this.db.prepare("INSERT INTO branches (name, base, status, reason, created_at) VALUES (?, ?, 'open', ?, ?)").run(name, MAIN, reason, ctx.ts);
     this.#recordOp(ctx, { op: 'BRANCH', branch: name, reason, detail: { base: MAIN }, sources });
     return { op: 'BRANCH', branch: name, base: MAIN };
@@ -1102,9 +1105,9 @@ export class Store {
     return false;
   }
 
-  /** 연산 출처: op.events 가 있으면 그것(ctx.addQuote 면 event 도), 없으면 같은 호출의 event. ctx.quotedBy 가 있으면 거기 든 연산만 event 를 쓴다 */
+  /** 연산 출처: op.events 가 있으면 그것(ctx.addQuote 에 들면 event 도), 없으면 같은 호출의 event. ctx.quotedBy 가 있으면 거기 든 연산만 event 를 쓴다 */
   #sources(op, ctx) {
-    const quote = ctx.ev && (ctx.quotedBy === null ? op.events === undefined || ctx.addQuote : ctx.quotedBy.includes(ctx.index)) ? [ctx.ev.id] : [];
+    const quote = ctx.ev && (ctx.quotedBy === null ? op.events === undefined || ctx.addQuote.includes(ctx.index) : ctx.quotedBy.includes(ctx.index)) ? [ctx.ev.id] : [];
     if (op.events === undefined) return quote;
     if (!Array.isArray(op.events)) throw new AlcError('INVALID_INPUT', 'events 는 원문 id 배열이어야 함');
     const ids = op.events.map((e) => posInt('events[]', e));

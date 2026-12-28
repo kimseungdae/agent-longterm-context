@@ -1,6 +1,6 @@
 // context_apply 입력 바로잡기: 뜻이 분명한데 놓은 자리나 빈 값만 어긋난 입력을 검증 전에 맞는 모양으로 바꾼다.
 // MCP·CLI·Hermes 가 모두 runTool 을 거치므로 여기 한곳에서만 한다. 아래에 적은 실수만 받고, 나머지는 손대지 않아 검증이 거절한다.
-// 뱅크의 상태를 봐야 아는 것(이미 있는 분기, 이미 확정된 항목, 인용이 사용자 말인지)은 store.apply 가 처리한다.
+// 뱅크의 상태를 봐야 아는 것(이미 확정된 항목, 인용이 사용자 말인지)은 store.apply 가 처리한다.
 
 /** 빈 문자열을 없는 것으로 보는 선택 필드. 여기 없는 것은 빈 값의 뜻이 따로 있을 수 있어 지금처럼 거절한다:
  *  UPDATE 의 subject·body·project(내용이나 프로젝트를 비우려는 뜻), REJECT 의 id(빼면 분기 전체를 버리는 연산이 된다),
@@ -75,6 +75,8 @@ export function prepareApplyInput(args) {
   // 받을 수 있는 연산이 모두 같은 값을 이미 가지면 되풀이해 적은 것이므로 뺀다.
   for (const [f, allowed] of Object.entries(MISPLACED)) {
     if (top[f] === undefined) continue;
+    // 분기 안의 일로 적은 호출에서 REJECT 는 main 의 항목을 기각할 수 있다: 섞여 있으면 branch 를 받지 않는다
+    if (f === 'branch' && ops.some((op) => op.op === 'REJECT' || op.op === 'MERGE')) continue;
     const to = ops.flatMap((op, i) => (allowed.includes(op.op) && op[f] === undefined ? [i] : []));
     if (!to.length) {
       const own = ops.filter((op) => allowed.includes(op.op)).map((op) => JSON.stringify(op[f]));

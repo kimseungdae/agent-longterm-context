@@ -587,7 +587,7 @@ export const TOOLS = [
     prepare: prepareApplyInput,
     run(a, ctx, hints) {
       const r = ctx.store(a.bank).apply({ ops: a.ops, event: a.event, verify: ctx.config.provenance !== 'off', quotedBy: hints.quotedBy });
-      const notes = [...hints.notes, ...(r.quoteAdded ? ['event 인용을 쓰는 연산이 없어 모든 연산의 출처에 더함'] : [])];
+      const notes = [...hints.notes, ...(r.quoteAdded ? [`event 인용을 쓰는 연산이 없어 ${r.quoteAdded.map((i) => `ops[${i}]`).join(', ')} 의 출처에 더함`] : [])];
       const low = ' (출처가 사용자가 친 말로 확인되지 않아 inferred 로 저장)';
       const lines = r.results.map((x) => {
         switch (x.op) {
@@ -596,7 +596,7 @@ export const TOOLS = [
           case 'CONFIRM': return x.unchanged ? `- CONFIRM #${x.item} (이미 confirmed, 바뀐 것 없음)` : `- CONFIRM #${x.item} → confirmed`;
           case 'REJECT': return x.branch ? `- REJECT 분기 ${x.branch} 폐기 (항목 ${x.rejectedItems.length}개 rejected)` : `- REJECT #${x.item} → rejected`;
           case 'LINK': return `- LINK #${x.from} -${x.rel}-> #${x.to}`;
-          case 'BRANCH': return x.unchanged ? `- BRANCH ${x.branch} (이미 있어 그대로 씀)` : `- BRANCH ${x.branch} (base ${x.base})`;
+          case 'BRANCH': return `- BRANCH ${x.branch} (base ${x.base})`;
           case 'MERGE': return `- MERGE ${x.branch} → main: ${x.items.map((m) => `#${m.from}→#${m.to}`).join(', ') || '(항목 없음)'}${x.superseded.length ? `; superseded ${x.superseded.map((i) => `#${i}`).join(',')}` : ''}`;
         }
         throw new Error(`알 수 없는 결과 ${JSON.stringify(x)}`);

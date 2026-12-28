@@ -57,7 +57,7 @@ test('2. 모든 연산이 번호를 짐작해 넣었으면 확인된 인용을 �
   const r = b.apply({ ops: [ADD(undefined, { events: [1] }), ADD('목요일에 배포', { events: [1] })], event: quote });
   assert.deepEqual(certainties(b.items()), ['confirmed', 'confirmed']);
   assert.deepEqual(b.sources().map(([, text]) => text), ['무엇을 도와드릴까요', SAID, '무엇을 도와드릴까요', SAID]);
-  assert.match(r.text, /입력 해석: event 인용을 쓰는 연산이 없어 모든 연산의 출처에 더함$/);
+  assert.match(r.text, /입력 해석: event 인용을 쓰는 연산이 없어 ops\[0\], ops\[1\] 의 출처에 더함$/);
 });
 
 test('2. 짐작한 번호와 지어낸 인용은 확정하지 않고, 없는 번호는 거절한다', (t) => {
@@ -76,14 +76,21 @@ test('2. 인용이 다른 연산의 근거이면 짐작한 번호를 적은 연�
   assert.deepEqual(certainties(b.items()), ['confirmed', 'inferred', 'confirmed', 'inferred']);
 });
 
-test('3. 열려 있는 분기의 BRANCH 는 그 분기를 그대로 쓴다. 닫힌 분기와 main 은 거절한다', (t) => {
+test('2. 번호가 사용자의 말로 확인되는 연산이 있으면, 확인되지 않는 연산은 확정하지 않는다', (t) => {
+  const b = bank(t);
+  const r = b.apply({ ops: [ADD('승인 없이 배포', { events: [1] }), ADD(undefined, { events: [2] })], event: quote });
+  assert.deepEqual(certainties(b.items()), ['inferred', 'confirmed']);
+  assert.deepEqual(b.sources(), [['ADD', '무엇을 도와드릴까요'], ['ADD', SAID], ['ADD', SAID]]);
+  assert.match(r.text, /입력 해석: event 인용을 쓰는 연산이 없어 ops\[1\] 의 출처에 더함$/);
+  b.apply({ ops: [ADD('짐작', { certainty: 'inferred' })] });
+  b.refused({ ops: [{ op: 'CONFIRM', id: 3, events: [1] }, ADD(undefined, { events: [2] })], event: quote }, /사용자가 친 말로 확인되지 않음/);
+});
+
+test('3. 이미 있는 분기의 BRANCH 는 열려 있어도 거절한다', (t) => {
   const b = bank(t);
   b.apply({ ops: [{ op: 'BRANCH', branch: 'slim' }, { op: 'BRANCH', branch: 'gone' }, { op: 'BRANCH', branch: 'done' }] });
   b.apply({ ops: [{ op: 'REJECT', branch: 'gone', reason: '안 씀' }, { op: 'MERGE', branch: 'done' }] });
-  const r = b.apply({ ops: [{ op: 'BRANCH', branch: 'slim', reason: '대안' }, ADD(undefined, { branch: 'slim' })], event: quote });
-  assert.equal(r.text, '적용됨 (연산 2개, 원자적), 원문 ev#3 기록\n- BRANCH slim (이미 있어 그대로 씀)\n- ADD → #1');
-  assert.deepEqual(b.items(), [{ id: 1, certainty: 'confirmed', status: 'active', branch: 'slim' }]);
-  for (const branch of ['gone', 'done', 'main']) b.refused({ ops: [ADD(), { op: 'BRANCH', branch }], event: quote }, new RegExp(`분기 ${branch} 는 이미 있음`));
+  for (const branch of ['slim', 'gone', 'done', 'main']) b.refused({ ops: [ADD(), { op: 'BRANCH', branch }], event: quote }, new RegExp(`분기 ${branch} 는 이미 있음`));
 });
 
 test('4. 맨 위의 branch·project·reason·events 는 값이 없는 연산에 적용한다', (t) => {
@@ -102,10 +109,12 @@ test('4. 맨 위의 값은 REJECT 와 MERGE 에 적용하지 않는다: 분기 �
   const b = bank(t);
   b.apply({ ops: [{ op: 'BRANCH', branch: 'slim' }, ADD('가', { branch: 'slim' }), ADD('나', { branch: 'slim' })], event: quote });
   b.refused({ branch: 'slim', ops: [{ op: 'REJECT', id: 1, reason: '아님' }] }, /\$\.branch: 알 수 없는 속성/);
-  b.refused({ branch: 'slim', ops: [ADD('다'), { op: 'REJECT', reason: '아님' }], event: quote }, /정확히 하나를 줄 것/);
+  b.refused({ branch: 'slim', ops: [ADD('다'), { op: 'REJECT', reason: '아님' }], event: quote }, /\$\.branch: 알 수 없는 속성/);
   b.refused({ branch: 'slim', ops: [ADD('다'), { op: 'MERGE' }], event: quote }, /branch: 필수 값이 없음/);
   b.refused({ reason: '이유', ops: [ADD('다'), { op: 'REJECT', id: 1 }], event: quote }, /reason: 필수 값이 없음/);
-  b.apply({ branch: 'slim', ops: [{ op: 'REJECT', id: 1, reason: '아님' }, ADD('다')], event: quote });
+  b.refused({ branch: 'slim', ops: [ADD('다'), { op: 'REJECT', id: 1, reason: '아님' }], event: quote }, /\$\.branch: 알 수 없는 속성/);
+  b.refused({ branch: 'slim', ops: [ADD('다', { branch: 'slim' }), { op: 'MERGE', branch: 'slim' }], event: quote }, /\$\.branch: 알 수 없는 속성/);
+  b.apply({ project: 'web', ops: [{ op: 'REJECT', id: 1, reason: '아님' }, ADD('다')], event: quote });
   assert.deepEqual(b.items().map((i) => i.status), ['rejected', 'active', 'active']);
   assert.equal(/** @type {any} */ (b.s.db.prepare("SELECT status FROM branches WHERE name = 'slim'").get()).status, 'open');
 });
@@ -171,7 +180,7 @@ test('7. 선택 필드의 빈 문자열은 없는 것으로 보고, 빈 값의 �
 test('바로잡은 연산이 있어도 하나가 실패하면 모두 되돌린다', (t) => {
   const b = bank(t);
   b.apply({ ops: [{ op: 'BRANCH', branch: 'slim' }] });
-  b.refused({ branch: 'slim', ops: [{ op: 'BRANCH', branch: 'slim' }, ADD(undefined, { events: [] }), { op: 'CONFIRM', id: 77 }], event: quote }, /항목 #77 가 없음/);
+  b.refused({ branch: 'slim', ops: [ADD(undefined, { events: [] }), { op: 'CONFIRM', id: 77 }], event: quote }, /항목 #77 가 없음/);
 });
 
 test('정상 입력의 결과 글은 v0.9.12 와 같다', (t) => {
@@ -181,20 +190,21 @@ test('정상 입력의 결과 글은 v0.9.12 와 같다', (t) => {
   assert.deepEqual(Object.keys(r.data), ['batch', 'event', 'results', 'refs']);
 });
 
-test('모델이 읽는 글: 도구 정의와 서버 안내문은 v0.9.12 와 글자까지 같다', (t) => {
+// 여기서 실패하면 모델이 읽는 글이 바뀐 것이다. 일부러 바꿨다면 아래 두 해시를 실패 글의 actual 값으로 고치고,
+// test/tool-definitions.test.mjs 의 비교와 도구 문서(AGENTS.md, skills)도 새 글에 맞는지 본다.
+test('도구 정의와 서버 안내문의 의도하지 않은 변경을 막는다', (t) => {
   /** @type {any[]} */
   const out = [];
   const server = createServer({ ctx: toolCtx(t), write: (m) => out.push(m), log: () => {} });
   server.handleLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }));
   server.handleLine(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
-  // v0.9.12(4120529)에서 잰 값. 정의나 안내문을 일부러 바꾸는 릴리스에서는 새 값으로 고친다
   const sha = (/** @type {string} */ s) => createHash('sha256').update(s).digest('hex');
   assert.equal(sha(out[0].result.instructions), '64cc7a7edde4ecb9d4caba686cb58cc35c8cb8d658220fb38fa6b3c1368ad102');
   assert.equal(sha(JSON.stringify(out[1].result.tools)), 'cdd092f22f6bc51389f0c4ef7a09b04e529e165a379c81f7272d9497f0db192f');
 });
 
 test('MCP 와 CLI 는 같은 입력에 같은 결과를 낸다', (t) => {
-  const ops = [{ op: 'BRANCH', branch: 'slim' }, ADD(undefined, { events: [], branch: 'slim', project: '' }), { op: 'CONFIRM', id: 1 }];
+  const ops = [ADD(undefined, { events: [], branch: 'slim', project: '' }), { op: 'CONFIRM', id: 1 }];
   const viaMcp = bank(t);
   const viaCli = bank(t);
   for (const b of [viaMcp, viaCli]) b.apply({ ops: [{ op: 'BRANCH', branch: 'slim' }, ADD()], event: quote });
