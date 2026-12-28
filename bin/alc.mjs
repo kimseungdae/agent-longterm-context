@@ -263,6 +263,7 @@ async function autoRecall(args) {
     const bank = await hookBank(v, ctx.config, cwd);
     if (bank === null) return 0;
     const d = ctx.config.recall;
+    /** @type {any} 바로 아래에서 LEDGER_MODES 로 검사한다 */
     const ledger = v.ledger ?? d.ledger ?? 'focus';
     if (!LEDGER_MODES.includes(ledger)) throw new AlcError('INVALID_INPUT', `--ledger 는 ${LEDGER_MODES.join('|')} 중 하나: ${ledger}`);
     const projectScope = v['project-scope'] ?? d.projectScope ?? 'prefer';

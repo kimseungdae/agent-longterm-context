@@ -905,7 +905,7 @@ export class Store {
     });
   }
 
-  /** @param {Record<string, any>} op @param {{batch: string, ts: string, ev: {id: number}|null, refs: Map<string, number>}} ctx */
+  /** @param {Record<string, any>} op @param {{batch: string, ts: string, ev: {id: number}|null, refs: Map<string, number>}} ctx @returns {Record<string, any>} 연산마다 필드가 다른 결과 */
   #applyOne(op, ctx) {
     if (op === null || typeof op !== 'object') throw new AlcError('INVALID_INPUT', '연산은 객체여야 함');
     switch (oneOfValues('op', op.op, OPS)) {

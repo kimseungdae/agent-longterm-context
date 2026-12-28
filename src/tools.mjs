@@ -585,7 +585,7 @@ export function renderDiff(d, limit) {
 
 /**
  * @typedef {{store: (bank?: string) => Store, home: string, config: any}} Ctx
- * @typedef {{name: string, title: string, description: string, readOnly: boolean, inputSchema: Record<string, any>, run: (args: any, ctx: Ctx, hints?: any) => {data: any, text: string}}} Tool
+ * @typedef {{name: string, title: string, description: string, readOnly: boolean, inputSchema: Record<string, any>, prepare?: (args: any) => {input: any, hints: any}, run: (args: any, ctx: Ctx, hints?: any) => {data: any, text: string}}} Tool
  */
 
 /** @type {Tool[]} */
