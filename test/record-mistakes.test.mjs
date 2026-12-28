@@ -192,6 +192,8 @@ test('정상 입력의 결과 글은 v0.9.12 와 같다', (t) => {
 
 // 여기서 실패하면 모델이 읽는 글이 바뀐 것이다. 일부러 바꿨다면 아래 두 해시를 실패 글의 actual 값으로 고치고,
 // test/tool-definitions.test.mjs 의 비교와 도구 문서(AGENTS.md, skills)도 새 글에 맞는지 본다.
+// 2026-12-28 일부러 바꿈: 첫 질문에서 이번 요청에만 해당하는 지시를 규칙으로 기록하는 일이 있어(40개 중 8개),
+// context_apply 설명과 안내문에 '이번 요청을 넘어 이어지는 것만'이라는 조건을 넣었다(bench/perf/results/state-tools-default/results-5-dev.md, plan-6-dev.md).
 test('도구 정의와 서버 안내문의 의도하지 않은 변경을 막는다', (t) => {
   /** @type {any[]} */
   const out = [];
@@ -199,8 +201,8 @@ test('도구 정의와 서버 안내문의 의도하지 않은 변경을 막는�
   server.handleLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }));
   server.handleLine(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
   const sha = (/** @type {string} */ s) => createHash('sha256').update(s).digest('hex');
-  assert.equal(sha(out[0].result.instructions), '64cc7a7edde4ecb9d4caba686cb58cc35c8cb8d658220fb38fa6b3c1368ad102');
-  assert.equal(sha(JSON.stringify(out[1].result.tools)), 'cdd092f22f6bc51389f0c4ef7a09b04e529e165a379c81f7272d9497f0db192f');
+  assert.equal(sha(out[0].result.instructions), 'beca2b4c1b915348813436e44a7cd4aad6ce7710b1633a016d129eaaf6b26d8a');
+  assert.equal(sha(JSON.stringify(out[1].result.tools)), 'b4034685c3aa27a2fd84d14a48ca0db91d23ea3c92a47a3811fcd9d0c127b858');
 });
 
 test('MCP 와 CLI 는 같은 입력에 같은 결과를 낸다', (t) => {

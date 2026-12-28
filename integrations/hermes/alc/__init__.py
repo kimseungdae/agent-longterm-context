@@ -86,6 +86,7 @@ TOOL_SCHEMAS = [
             ["ids"]),
     _schema("alc_remember",
             "Store or update a durable item (decision, constraint, preference, fact, goal) so later sessions see it. "
+            "Do not store instructions for the current request alone or turn them into rules. "
             "op defaults to ADD; use UPDATE/CONFIRM/REJECT with id to evolve or reject existing items.",
             {"op": {"type": "string", "enum": ["ADD", "UPDATE", "CONFIRM", "REJECT"], "description": "Operation (default ADD)."},
              "id": {"type": "integer", "description": "Item id (required for UPDATE, CONFIRM, REJECT)."},
