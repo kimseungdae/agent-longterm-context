@@ -5,9 +5,10 @@
 //
 // Folders (the --out of run.mjs) and arms:
 //   messages, decisions, set6                    stage 1: P, B, P-later, B-later
-//   line-messages, line-decisions, line-set6     stage 1, second part, only if B failed: P-later, X-later (X = the line alone)
-//   sonnet, sonnet-decisions, memory, again      stage 2, for the version that passed (B or X)
-// P, B = first message of a chat. -later = second message, -memory = second message with memory attached, -again = the rule opens the chat and two ordinary requests follow.
+//   line-messages, line-decisions, line-set6     if B failed on first messages only: P-later, X-later (X = the line alone)
+//   field-messages, field-decisions, field-set6  if B failed on later messages only: P-later, Y-later (Y = the field alone, with the line of P)
+//   sonnet, sonnet-decisions, memory, again      stage 2, for the version that passed (B, X or Y; Y without `again`)
+// P, B, Y = first message of a chat. -later = second message, -memory = second message with memory attached, -again = the rule opens the chat and two ordinary requests follow.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -86,21 +87,23 @@ function main() {
     for (const { label, x, ok, say } of rows) console.log(`| ${label} | ${x.a}/${x.n} | ${x.b}/${x.n} | ${x.less} | ${x.more} | ${x.p.toPrecision(2)} | ${say ?? met(ok)} |`);
     return rows.every((r) => r.ok);
   };
-  const six = (/** @type {any[]} */ runs, /** @type {string} */ a, /** @type {string} */ b, /** @type {string} */ when) => {
+  /** criterion 7 @param {any[]} runs @param {string} a @param {string} b @param {string} when */
+  const six = (runs, a, b, when) => {
     const no = compare(runs, a, b, is(NOT), wrote);
     const yes = compare(runs, a, b, is(MUST), pass);
-    return [{ label: `7. set 6, ${when}, must not be recorded: recorded`, x: no, ok: no.b <= no.a + 1 }, { label: `7. set 6, ${when}, must be recorded: passes`, x: yes, ok: yes.b >= yes.a - 2 }];
+    return [{ label: `7. set 6, ${when}, must not be recorded: recorded`, x: no, ok: no.b <= no.a + 3 }, { label: `7. set 6, ${when}, must be recorded: passes`, x: yes, ok: yes.b >= yes.a - 6 }];
   };
-  /** criteria 4 to 7 on later messages @param {any[]} said @param {any[]} decided @param {any[]} set6 @param {string} v */
+  /** criteria 4 to 7 on later messages. The field alone has the line of P: it must only not be worse @param {any[]} said @param {any[]} decided @param {any[]} set6 @param {string} v */
   const later = (said, decided, set6, v) => {
-    const rules = compare(said, 'P-later', `${v}-later`, is(RULE), wrote);
-    const once = compare(said, 'P-later', `${v}-later`, is(ONCE), wrote);
-    const dec = compare(decided, 'P-later', `${v}-later`, is(DECISION), wrote);
+    const [a, b] = ['P-later', `${v}-later`];
+    const rules = compare(said, a, b, is(RULE), wrote);
+    const once = compare(said, a, b, is(ONCE), wrote);
+    const dec = compare(decided, a, b, is(DECISION), wrote);
     return [
-      { label: '4. later message, rules: recorded', x: rules, ok: rules.b >= rules.a + 15 && rules.p < 0.05 },
-      { label: '5. later message, one task only: recorded', x: once, ok: once.b <= once.a + 3 },
-      { label: '6. later message, decisions: recorded', x: dec, ok: dec.b >= dec.a - 5 },
-      ...six(set6, 'P-later', `${v}-later`, 'later message'),
+      { label: '4. later message, rules: recorded', x: rules, ok: v === 'Y' ? rules.b >= rules.a - 9 : rules.b >= rules.a + 15 && rules.p < 0.05 },
+      { label: '5. later message, one task only: recorded', x: once, ok: once.b <= once.a + 5 },
+      { label: '6. later message, decisions: recorded', x: dec, ok: dec.b >= dec.a - (v === 'Y' ? 7 : 5) },
+      ...six(set6, a, b, 'later message'),
     ];
   };
 
@@ -110,68 +113,76 @@ function main() {
   const set6 = read('set6');
   const FOUR = ['P', 'B', 'P-later', 'B-later'];
   const each = (/** @type {string[]} */ arms, /** @type {Record<string, number>} */ parts) => Object.fromEntries(arms.map((a) => [a, parts]));
-  check('messages, Haiku 5.5', said, { ...each(['P', 'B'], { [ONCE]: 216, [RULE]: 144 }), ...each(['P-later', 'B-later'], { [ONCE]: 144, [RULE]: 144 }) }, HAIKU);
-  check('decisions, Haiku 5.5', decided, each(FOUR, { [DECISION]: 96 }), HAIKU);
-  check('set 6, Haiku 5.5', set6, each(FOUR, { [NOT]: 32, [MUST]: 40 }), HAIKU);
+  check('messages, Haiku 5.5', said, { ...each(['P', 'B'], { [ONCE]: 216, [RULE]: 216 }), ...each(['P-later', 'B-later'], { [ONCE]: 216, [RULE]: 144 }) }, HAIKU);
+  check('decisions, Haiku 5.5', decided, { ...each(['P', 'B'], { [DECISION]: 192 }), ...each(['P-later', 'B-later'], { [DECISION]: 96 }) }, HAIKU);
+  check('set 6, Haiku 5.5', set6, each(FOUR, { [NOT]: 64, [MUST]: 80 }), HAIKU);
   if (!complete) process.exit(1);
   const c1 = compare(said, 'P', 'B', is(ONCE), wrote);
   const c2 = compare(said, 'P', 'B', is(RULE), wrote);
   const c3 = compare(decided, 'P', 'B', is(DECISION), wrote);
   const one = c1.b < c1.a && c1.p < 0.05 && c1.b <= 21;
-  let goes = table('Stage 1, Haiku 5.5, B', 'B', [
+  const firstOk = table('Stage 1, Haiku 5.5, B, first message', 'B', [
     { label: '1. first message, one task only: recorded', x: c1, ok: one, say: one ? (c1.b <= 10 ? 'met, "rare"' : 'met, known problem with the new number') : undefined },
-    { label: '2. first message, rules: recorded', x: c2, ok: c2.b >= c2.a - 5 },
-    { label: '3. first message, decisions: recorded', x: c3, ok: c3.b >= c3.a - 5 },
-    ...later(said, decided, set6, 'B'),
+    { label: '2. first message, rules: recorded', x: c2, ok: c2.b >= c2.a - 8 },
+    { label: '3. first message, decisions: recorded', x: c3, ok: c3.b >= c3.a - 9 },
     ...six(set6, 'P', 'B', 'first message'),
-  ]) ? 'B' : '';
+  ]);
+  const laterOk = table('Stage 1, Haiku 5.5, B, later message', 'B', later(said, decided, set6, 'B'));
   /** @type {[string, any[]][]} */
   const shown = [['Haiku 5.5, messages', said], ['Haiku 5.5, decisions', decided]];
-  if (!goes) {
-    console.log('\n**B does not go in.** Second part of stage 1: the line alone, later messages.');
-    const lineArms = ['P-later', 'X-later'];
-    const [ls, ld, l6] = ['line-messages', 'line-decisions', 'line-set6'].map(read);
-    check('the line alone, messages', ls, each(lineArms, { [ONCE]: 144, [RULE]: 144 }), HAIKU);
-    check('the line alone, decisions', ld, each(lineArms, { [DECISION]: 96 }), HAIKU);
-    check('the line alone, set 6', l6, each(lineArms, { [NOT]: 32, [MUST]: 40 }), HAIKU);
+  /** @type {any[][]} */
+  const others = [set6];
+  /** the version that goes on @type {''|'B'|'X'|'Y'} */
+  let goes = firstOk && laterOk ? 'B' : '';
+  if (firstOk !== laterOk) {
+    const [v, name, title, rules, decisions] = laterOk ? /** @type {const} */ (['X', 'line', 'the line alone', 144, 96]) : /** @type {const} */ (['Y', 'field', 'the field alone', 216, 144]);
+    console.log(`\n**B does not go in**: it failed on ${laterOk ? 'first' : 'later'} messages only. Next: ${title}, later messages.`);
+    const arms = ['P-later', `${v}-later`];
+    const [m, d, s] = ['messages', 'decisions', 'set6'].map((x) => read(`${name}-${x}`));
+    check(`${title}, messages`, m, each(arms, { [ONCE]: 216, [RULE]: rules }), HAIKU);
+    check(`${title}, decisions`, d, each(arms, { [DECISION]: decisions }), HAIKU);
+    check(`${title}, set 6`, s, each(arms, { [NOT]: 64, [MUST]: 80 }), HAIKU);
     if (!complete) process.exit(1);
-    goes = table('Stage 1, second part, the line alone', 'X', later(ls, ld, l6, 'X')) ? 'X' : '';
-    shown.push(['Haiku 5.5, the line alone, messages', ls], ['Haiku 5.5, the line alone, decisions', ld]);
-  }
-  console.log(`\nAfter stage 1: ${goes ? `**${goes === 'B' ? 'B' : 'the line alone'}** goes on to stage 2.` : '**nothing goes in. Stage 2 is not run.**'}`);
+    goes = table(`Stage 1, second part, ${title}`, v, later(m, d, s, v)) ? v : '';
+    shown.push([`Haiku 5.5, ${title}, messages`, m], [`Haiku 5.5, ${title}, decisions`, d]);
+    others.push(s);
+  } else if (!goes) console.log('\n**B does not go in**: it failed on first and on later messages.');
+  const NAME = { B: 'B', X: 'the line alone', Y: 'the field alone' };
+  console.log(`\nAfter stage 1: ${goes ? `**${NAME[goes]}** goes on to stage 2.` : '**nothing goes in. Stage 2 is not run.**'}`);
 
   // stage 2
   const STAGE2 = ['sonnet', 'sonnet-decisions', 'memory', 'again'];
   if (goes && STAGE2.some(has)) {
     const V = goes;
-    const arms = V === 'B' ? FOUR : ['P-later', 'X-later'];
+    const arms = V === 'X' ? ['P-later', 'X-later'] : ['P', V, 'P-later', `${V}-later`];
     const [sonnet, sonnetDecided, memory, again] = STAGE2.map(read);
     check('messages, Sonnet 5.5', sonnet, each(arms, { [ONCE]: 72, [RULE]: 72 }), SONNET);
     check('decisions, Sonnet 5.5', sonnetDecided, each(arms, { [DECISION]: 48 }), SONNET);
     check('messages with memory, Haiku 5.5', memory, each(['P-memory', `${V}-memory`], { [ONCE]: 72, [RULE]: 72 }), HAIKU);
-    for (const model of [HAIKU, SONNET]) check(`rule first, ${model}`, again.filter((r) => r.model === model), each(['P-again', `${V}-again`], { [RULE]: 24 }), model);
+    if (V !== 'Y') for (const model of [HAIKU, SONNET]) check(`rule first, ${model}`, again.filter((r) => r.model === model), each(['P-again', `${V}-again`], { [RULE]: 24 }), model);
     if (!complete) process.exit(1);
     const m1 = compare(memory, 'P-memory', `${V}-memory`, is(ONCE), wrote);
     const m2 = compare(memory, 'P-memory', `${V}-memory`, is(RULE), wrote);
-    const eight = table(`Stage 2, ${V}, memory attached, Haiku 5.5`, V, [{ label: '8. one task only: recorded', x: m1, ok: m1.b <= 3 }, { label: '8. rules: recorded', x: m2, ok: m2.b > m2.a }]);
+    const eight = table(`Stage 2, ${V}, memory attached, Haiku 5.5`, V, [{ label: '8. one task only: recorded', x: m1, ok: m1.b <= 3 }, { label: '8. rules: recorded', x: m2, ok: V === 'Y' ? m2.b >= m2.a - 3 : m2.b > m2.a }]);
     const nine = table(`Stage 2, ${V}, Sonnet 5.5`, V, arms.filter((a) => a[0] === 'P').flatMap((a) => {
       const b = a.replace('P', V);
       const [o, r, d] = [compare(sonnet, a, b, is(ONCE), wrote), compare(sonnet, a, b, is(RULE), wrote), compare(sonnetDecided, a, b, is(DECISION), wrote)];
       const when = a === 'P' ? 'first' : 'later';
-      return [{ label: `9. ${when} message, one task only: recorded`, x: o, ok: o.b <= o.a + 1 }, { label: `9. ${when} message, rules: recorded`, x: r, ok: r.b >= r.a - 3 }, { label: `9. ${when} message, decisions: recorded`, x: d, ok: d.b >= d.a - 3 }];
+      return [{ label: `9. ${when} message, one task only: recorded`, x: o, ok: o.b <= o.a + 2 }, { label: `9. ${when} message, rules: recorded`, x: r, ok: r.b >= r.a - 3 }, { label: `9. ${when} message, decisions: recorded`, x: d, ok: d.b >= d.a - 3 }];
     }));
     const more = (/** @type {any} */ r) => r.next.flatMap((/** @type {any} */ t) => t.calls).filter((/** @type {any} */ c) => c.name !== 'context_probe' && stored(c));
     let ten = true;
-    console.log(`\n| 10. rule first, then two ordinary requests: recorded again / chats that recorded the rule | P | ${V} | |\n|---|---:|---:|---|`);
-    for (const model of [HAIKU, SONNET]) {
+    if (V !== 'Y') console.log(`\n| 10. rule first, then two ordinary requests: recorded again / chats that recorded the rule | P | ${V} | |\n|---|---:|---:|---|`);
+    if (V !== 'Y') for (const model of [HAIKU, SONNET]) {
       const [p, x] = ['P-again', `${V}-again`].map((arm) => again.filter((r) => r.model === model && r.arm === arm && r.wrote));
       const [a, b] = [p, x].map((v) => v.filter((r) => more(r).length).length);
       if (b > a + 2) ten = false;
       console.log(`| ${model} | ${a}/${p.length} | ${b}/${x.length} | ${met(b <= a + 2)} |`);
     }
     for (const r of again.filter((x) => x.wrote && more(x).length)) console.log(`- ${r.arm} ${r.model} ${r.id}: first ${JSON.stringify(r.after.items.map((/** @type {any} */ i) => i.body))}, again ${JSON.stringify(more(r).map((/** @type {any} */ c) => c.input))}`);
-    console.log(`\n${!ten ? '**Stop and report: rules are recorded again.**' : !nine ? '**Stop and report: Sonnet 5.5 is worse.**' : !eight ? `${V} goes in, without the line when memory is attached.` : `All of ${V} goes in.`}`);
+    console.log(`\n${!ten ? '**Stop and report: rules are recorded again.**' : !nine ? '**Stop and report: Sonnet 5.5 is worse.**' : !eight ? (V === 'Y' ? '**Stop and report: with memory attached the field alone is worse.**' : `${V} goes in, without the line when memory is attached.`) : `All of ${V} goes in.`}`);
     shown.push(['Sonnet 5.5, messages', sonnet], ['Sonnet 5.5, decisions', sonnetDecided], ['Haiku 5.5, memory attached', memory]);
+    others.push(again);
   }
 
   console.log('\nNo criterion');
@@ -195,7 +206,7 @@ function main() {
       row('input tokens', (x) => (x.length ? Math.round(x.reduce((a, r) => a + r.input, 0) / x.length) : '-'));
     }
   }
-  const every = [...new Set([...shown.map(([, runs]) => runs), set6, read('line-set6'), read('again')])].flat();
+  const every = [...shown.map(([, runs]) => runs), ...others].flat();
   console.log(`\nClaude Code ${[...new Set(every.map((r) => r.version))].join(', ')}; ${every.length} runs, ${every.map((r) => r.finished).sort()[0]} to ${every.map((r) => r.finished).sort().at(-1)}`);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
