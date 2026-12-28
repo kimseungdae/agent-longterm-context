@@ -1,5 +1,7 @@
 # Codex: is B not worse than P there? Plan
 
+Results: [results-7-codex.md](results-7-codex.md).
+
 Written and committed before any run with a model. Follows [results-7.md](results-7.md): B met all criteria in Claude Code and is to go into v0.9.13.
 
 **The only question: does Codex record no worse with B than with P?** Nothing here can show that B is better. If a criterion is not met, no wording is changed; it is reported.
