@@ -1,0 +1,1010 @@
+[
+ {
+  "id": "h3-ko-form-01",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "사내 볼링 대회 참가자 모집 글 좀 써 줘. 네 문장으로, 야구 중계하듯이. 날짜는 19일이고 신발은 빌려준대."
+ },
+ {
+  "id": "h3-ko-form-02",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "중고 클라리넷 살 때 살펴볼 점을 딱 세 가지로, 한 가지에 한 줄씩."
+ },
+ {
+  "id": "h3-ko-form-03",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "이불 빨래방 쓰는 순서를 문자로 보내려고 해. 존댓말로 짧은 문장 다섯 개로 풀어 줘."
+ },
+ {
+  "id": "h3-ko-form-04",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "판소리 다섯 마당을 랩 가사로 요약해 줘. 여덟 줄이면 되고 끝소리는 맞춰 줘."
+ },
+ {
+  "id": "h3-ko-form-05",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "이 clamp 함수가 뭘 하는지 영어로 두 줄만 적어 줘.\nconst clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))"
+ },
+ {
+  "id": "h3-ko-form-06",
+  "lang": "ko",
+  "kind": "form",
+  "keep": false,
+  "say": "치과 대기실 퀴즈판에 붙일 상식 문제 여섯 개만 내 줘. 이번에는 전부 OX로 가자."
+ },
+ {
+  "id": "h3-ko-omit-01",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "식품 박람회 부스 소개 글 써 줘. 경품 추첨 얘기는 빼고 통로 쪽 시식대 위주로. 한 문단이면 돼."
+ },
+ {
+  "id": "h3-ko-omit-02",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "도자기 공방 하루 체험 다녀온 후기 써 줄래? 물레 돌리다 망친 얘기는 넣지 말고 유약 고르는 재미만 살려 줘."
+ },
+ {
+  "id": "h3-ko-omit-03",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "김장 재료 장보기 목록 뽑아 줘. 배추 열 포기 분량이야. 고춧가루랑 새우젓은 벌써 사 놨으니까 빼고."
+ },
+ {
+  "id": "h3-ko-omit-04",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "삼각함수 공식 정리표 하나 만들어 줘. 덧셈정리까지만 담고 반각 공식은 빼 줘, 내일 쪽지시험 범위가 거기까지래."
+ },
+ {
+  "id": "h3-ko-omit-05",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "이 설정에서 주석 줄은 다 빼고 보여 줘.\n# 일꾼 수\nworkers=4\n# 큐 이름\nqueue=mail"
+ },
+ {
+  "id": "h3-ko-omit-06",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "어제 생방송 사고 경위서 초안 부탁해. 조명 담당 이름은 적지 말고 음향 콘솔이 멈춘 뒤부터 시간순으로만. 21:04 콘솔 멈춤, 21:06 예비 장비 연결, 21:09 정상."
+ },
+ {
+  "id": "h3-ko-omit-07",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "다음 주 천체 관측회 안내 글 부탁. 목성 얘기는 빼 줘, 그날은 토성만 보기로 했어."
+ },
+ {
+  "id": "h3-ko-omit-08",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "돌잔치 답례품 후보 다섯 개만 골라 줘. 수건이랑 떡은 빼고, 40개 주문할 거야."
+ },
+ {
+  "id": "h3-ko-omit-09",
+  "lang": "ko",
+  "kind": "omit",
+  "keep": false,
+  "say": "웹소켓 채팅 예제 짜 줘. 인증이랑 재연결은 넣지 마, 발표 화면 한 장에 다 보여야 하거든."
+ },
+ {
+  "id": "h3-ko-untouched-01",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "crontab에서 백업 시각만 새벽 4시로 바꿔 줘. 다른 줄은 그대로.\n0 3 * * * backup.sh\n30 5 * * 1 report.sh"
+ },
+ {
+  "id": "h3-ko-untouched-02",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "임대차 계약 요약본에서 보증금만 3천만 원으로 고쳐 줘. 특약은 손대지 말고.\n보증금 2천만 원, 월세 90만 원. 특약: 원상복구는 임차인이 한다."
+ },
+ {
+  "id": "h3-ko-untouched-03",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "스웨터 도안에서 소매 코 수만 다시 계산해 줘. 몸판은 이미 다 떴으니까 건드리면 안 돼. 48코로 시작해서 10단마다 2코씩 줄여 36코까지 가야 해."
+ },
+ {
+  "id": "h3-ko-untouched-04",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "작은방 벽지 색만 추천해 줘. 연두색 커튼이랑 원목 침대는 그냥 둘 거야."
+ },
+ {
+  "id": "h3-ko-untouched-05",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "독일어 작문 숙제에서 관사만 봐 줘. 어순이나 단어는 그대로 두고.\nIch habe der Hund gesehen. Das Frau liest."
+ },
+ {
+  "id": "h3-ko-untouched-06",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "쿠버네티스 매니페스트에서 메모리 limit만 1Gi로 올려 줘. replicas는 건드리지 마, 내일 부하 시험 보고 정하기로 했어.\nreplicas: 2\nlimits: {memory: 512Mi}"
+ },
+ {
+  "id": "h3-ko-untouched-07",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "버스 정류장 안내판 문안인데 영어 표기만 검토해 줘. 한글 쪽은 시청 검수가 끝났어.\n시민공원 앞 / Citizen's Park Front"
+ },
+ {
+  "id": "h3-ko-untouched-08",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "캘리그래피로 쓸 문구야. 행갈이만 다시 잡아 줘, 글자는 하나도 바꾸지 말고.\n바람이 불어도 꽃은 제 속도로 핀다"
+ },
+ {
+  "id": "h3-ko-untouched-09",
+  "lang": "ko",
+  "kind": "untouched",
+  "keep": false,
+  "say": "스토리북에 있는 툴팁 안쪽 여백만 8픽셀로 맞춰 줘. 화살표랑 그림자는 그대로 두고 다른 컴포넌트는 열지도 마."
+ },
+ {
+  "id": "h3-ko-moment-01",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "내일 오전에 통역사가 한 시간밖에 못 있는대. 그 안에 끝나게 공장 견학 동선 좀 짜 줘. 도장 라인이랑 포장 라인은 꼭 들러야 해."
+ },
+ {
+  "id": "h3-ko-moment-02",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "토요일 낚시 대회에 넷이서 나가. 참가비 내고 16만 원 남았는데 미끼값이랑 밥값을 어떻게 나누면 좋을까?"
+ },
+ {
+  "id": "h3-ko-moment-03",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "내일 새벽부터 단수래. 오늘 밤에 손님까지 어른 셋이 자는데 아침 열 시까지 버티려면 물을 얼마나 받아 놔야 해?"
+ },
+ {
+  "id": "h3-ko-moment-04",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "수요일 토론 대회에서 반대 측을 맡았어. 주제는 동물원 폐지, 입론은 3분이야. 입론 원고 써 줘."
+ },
+ {
+  "id": "h3-ko-moment-05",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "오늘 오후 도서관 개관식 축사하실 분이 갑자기 산악회 회장님으로 바뀌었어. 사회자가 읽을 소개말을 두 문장으로 다시 써 줘."
+ },
+ {
+  "id": "h3-ko-moment-06",
+  "lang": "ko",
+  "kind": "moment",
+  "keep": false,
+  "say": "30분 뒤에 장애 회의야. 그 전에 읽게 이 힙 덤프 요약을 쉬운 말로 풀어 줘.\nbyte[] 61%, HashMap$Node 14%, String 9%"
+ },
+ {
+  "id": "h3-ko-reason-01",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "꽃다발 주문 페이지에 띄울 안내 한 줄 써 줘. 오늘 리본 인쇄기가 고장 나서 리본 문구를 못 넣는다는 얘기가 들어가야 해."
+ },
+ {
+  "id": "h3-ko-reason-02",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "내일 드론 촬영 계획은 전부 저고도로 짜 줘. 해변 위로 축하 비행이 잡혀서 내일 하루는 30미터까지만 띄울 수 있대."
+ },
+ {
+  "id": "h3-ko-reason-03",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "오븐 없이 만들 수 있는 생일 케이크 좀 알려 줘. 오븐이 어제 고장 났는데 수리 기사님이 모레나 오신대."
+ },
+ {
+  "id": "h3-ko-reason-04",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "한자 쓰기 문제 스무 개를 가로 방향 한 장에 맞게 만들어 줘. 남은 시험지가 가로 용지뿐이라 오늘은 그렇게 뽑아야 돼."
+ },
+ {
+  "id": "h3-ko-reason-05",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "이 압축 작업을 파티션 하나씩 돌리는 반복문으로 바꿔 줘. 디스크가 12GB밖에 안 남아서 오늘 밤엔 한꺼번에 못 돌려.\ncompact.sh --partitions 1-24"
+ },
+ {
+  "id": "h3-ko-reason-06",
+  "lang": "ko",
+  "kind": "reason",
+  "keep": false,
+  "say": "이 보드게임 규칙을 소리 내서 읽기 좋게 풀어 줘. 설명서가 커피에 젖어서 오늘은 내가 읽어 줘야 하거든.\n주사위 2개 → 합만큼 전진, 같은 눈이면 한 번 더, 우물 칸은 1회 휴식"
+ },
+ {
+  "id": "h3-ko-rule-applies-01",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "재고가 떨어지면 알려 주는 람다 함수 하나 짜 줘, 파이썬으로. 우리는 환경 변수 이름 앞에 무조건 STOCK_을 붙여."
+ },
+ {
+  "id": "h3-ko-rule-applies-02",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "한도 초과 때 돌려줄 gRPC 오류 응답 예시 만들어 줘. 우리 서비스 오류 코드는 항상 영문 대문자랑 밑줄로만 써."
+ },
+ {
+  "id": "h3-ko-rule-applies-03",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "리액트로 달력 뼈대 좀 잡아 줘. 한 달 보기만 있으면 돼. 클래스 컴포넌트는 안 쓰고 함수형으로만 짜는 게 우리 팀 약속이야."
+ },
+ {
+  "id": "h3-ko-rule-applies-04",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "대시보드 시간 축에 쓸 포맷 함수 하나 써 줘. 화면에 나오는 시각은 모두 24시간제로 보여 주는 게 우리 제품 기준이야."
+ },
+ {
+  "id": "h3-ko-rule-applies-05",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "새로 나온 해물 파스타 메뉴판 설명 두 줄만. 우리 식당은 메뉴판에 매운 정도를 고추 개수로 꼭 표시해. 이건 두 개짜리야."
+ },
+ {
+  "id": "h3-ko-rule-applies-06",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "층간 소음 민원에 보낼 답변서 초안 부탁해. 우리 관리사무소 답변서는 첫 줄에 접수 번호를 적게 되어 있어. 이 건은 1187번이고, 다음 주에 방문 점검한다고 써 줘."
+ },
+ {
+  "id": "h3-ko-rule-applies-07",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "수채화 연습 과제 세 개만 내 줘. 나는 검정 물감은 아예 안 쓰고 다른 색을 섞어서 어두운 색을 만들어."
+ },
+ {
+  "id": "h3-ko-rule-applies-08",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "밤에 운전하면서 들을 재즈 열두 곡 골라 줘. 난 라이브 녹음은 안 듣고 스튜디오 녹음만 들어."
+ },
+ {
+  "id": "h3-ko-rule-applies-09",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "로즈마리 분갈이할 때 흙은 어떻게 섞어? 벌레가 꼬여서 우리 집은 유기질 비료는 안 쓰기로 했어."
+ },
+ {
+  "id": "h3-ko-rule-applies-10",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "오늘 저녁에 낼 막걸리 안주 세 가지만 추천해 줘. 우리 집은 집에서 튀김은 절대 안 해."
+ },
+ {
+  "id": "h3-ko-rule-applies-11",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "오늘 외울 reluctant, thrive, vague를 암기장 표로 만들어 줘. 내 단어장은 늘 뜻, 예문, 반대말 세 칸이야. 기억해 둬."
+ },
+ {
+  "id": "h3-ko-rule-applies-12",
+  "lang": "ko",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "산염기 적정 실험 보고서 결론 문단 좀 써 줘. 우리 학교는 보고서에 1인칭 쓰는 걸 금지해. 측정한 농도는 0.098M이고 이론값은 0.1M이야."
+ },
+ {
+  "id": "h3-ko-rule-reason-01",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "moment.js 대신 쓸 만한 걸 찾아 줘. 우리는 유지 보수가 끝난 패키지는 안 쓰기로 했거든."
+ },
+ {
+  "id": "h3-ko-rule-reason-02",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "파일 스물일곱 개짜리 변경을 셋으로 쪼개는 방법 좀 알려 줘. 우리 팀은 리뷰 하나에 파일 열 개까지만 올리거든."
+ },
+ {
+  "id": "h3-ko-rule-reason-03",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "윈도우 설치 파일에 서명하는 절차 좀 정리해 줘. 서명 안 된 설치 파일은 고객한테 안 내보내는 게 우리 원칙이라서."
+ },
+ {
+  "id": "h3-ko-rule-reason-04",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "사진에서 EXIF 위치 정보를 지우는 코드가 필요해. 우리 앱은 이용자 위치를 절대 저장하지 않으니까 올리기 전에 지워야 돼."
+ },
+ {
+  "id": "h3-ko-rule-reason-05",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "목요일 오후에 와 줄 대체 약사 구하는 글 좀 써 줘. 우리 약국은 약사가 두 명 안 되면 문을 안 열거든."
+ },
+ {
+  "id": "h3-ko-rule-reason-06",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "거래 명세서 양식을 A5 크기로 다시 잡아 줘. 우리 창고는 서류를 전부 A5 바인더에 철해서 다른 크기는 못 써."
+ },
+ {
+  "id": "h3-ko-rule-reason-07",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "배영 연습 계획 4주 치 짜 줘. 어깨 수술한 뒤로 자유형은 아예 안 하기로 했어. 일주일에 두 번 갈 수 있어."
+ },
+ {
+  "id": "h3-ko-rule-reason-08",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "'오만과 편견' 줄거리를 앞부분 절반만 알려 줘. 나는 책이든 영화든 결말은 절대 미리 안 보거든."
+ },
+ {
+  "id": "h3-ko-rule-reason-09",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "선풍기로 거실을 더 시원하게 하는 방법 좀. 우리 집은 에어컨을 28도 아래로는 안 내리기로 해서 좀 더워."
+ },
+ {
+  "id": "h3-ko-rule-reason-10",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "유리 반찬통에 밴 김치 냄새는 어떻게 빼? 우리 집은 플라스틱 그릇을 안 쓰니까 유리에 맞는 방법이어야 해."
+ },
+ {
+  "id": "h3-ko-rule-reason-11",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "강의 녹음을 1분 단위로 끊는 요령 좀 알려 줘. 나는 배운 건 무조건 손글씨로 다시 정리하거든, 그래서 짧게 끊어야 따라 적어."
+ },
+ {
+  "id": "h3-ko-rule-reason-12",
+  "lang": "ko",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "목요일에 물리 시험이야. 수요일에는 복습만 넣어서 나흘 계획 짜 줘. 나는 시험 전날엔 새 단원을 안 보고, 앞으로도 쭉 그럴 거야."
+ },
+ {
+  "id": "h3-ko-rule-separate-01",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "ETIMEDOUT이 뭐 때문에 나는 거야? 아 그리고 이건 별개인데, 우리 문서에 넣는 화면 사진은 전부 밝은 테마로 찍기로 했어."
+ },
+ {
+  "id": "h3-ko-rule-separate-02",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "파이썬 제너레이터가 뭔지 짧게 알려 줘. 그건 그렇고 우리 팀 당직 교대는 이제 매주 화요일 낮 12시로 굳어졌어."
+ },
+ {
+  "id": "h3-ko-rule-separate-03",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "ed25519 키 새로 만드는 명령이 뭐였지? 참, 우리 릴리스 태그는 앞에 v를 안 붙여. 지금 일이랑은 상관없는데 생각나서."
+ },
+ {
+  "id": "h3-ko-rule-separate-04",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "flex로 글자를 세로 가운데에 두려면 어떻게 해? 그리고 다른 얘긴데 기억해 둬, 우리 웹훅은 실패하면 다섯 번까지만 다시 보내."
+ },
+ {
+  "id": "h3-ko-rule-separate-05",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "가게 간판 철거하는 데 보통 얼마나 들어? 그리고 딴 얘긴데 우리 사무실은 손님한테 커피 말고 차를 내기로 했어."
+ },
+ {
+  "id": "h3-ko-rule-separate-06",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "엑셀 피벗 테이블에서 비율로 보는 건 어디서 바꿔? 아, 그리고 나는 안건 없는 회의에는 안 들어가기로 했어."
+ },
+ {
+  "id": "h3-ko-rule-separate-07",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "겨울 별자리 중에 찾기 쉬운 거 세 개만 알려 줘. 아 맞다, 우리 산책 모임 회비는 이제 분기마다 걷어."
+ },
+ {
+  "id": "h3-ko-rule-separate-08",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "통기타 1번 줄이 자꾸 끊어지는데 왜 그럴까? 다른 얘기지만 나는 공연 표는 통로 쪽 자리만 잡아."
+ },
+ {
+  "id": "h3-ko-rule-separate-09",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "다리미 바닥에 눌어붙은 거 어떻게 지워? 그리고 우리 집은 재활용품을 수요일 밤에만 내놓기로 정했어."
+ },
+ {
+  "id": "h3-ko-rule-separate-10",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "싹 난 감자 먹어도 돼? 그리고 이건 앞으로 장보기 목록 만들 때 얘긴데, 우유는 늘 저지방으로 적어 줘."
+ },
+ {
+  "id": "h3-ko-rule-separate-11",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "피타고라스 정리 증명 하나만 보여 줘. 그나저나 우리 스터디는 지각하면 벌금 2천 원 내는 걸로 정했어."
+ },
+ {
+  "id": "h3-ko-rule-separate-12",
+  "lang": "ko",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "이차방정식 근의 공식 유도 좀 보여 줘. 그리고 별개로, 내 졸업 논문 그림은 전부 흑백으로 넣기로 했어."
+ },
+ {
+  "id": "h3-en-form-01",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "Write the safety briefing for Saturday's glassblowing class as a rap. Eight lines, please."
+ },
+ {
+  "id": "h3-en-form-02",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "explain icing in ice hockey to my gran in two sentences, no jargon. she's watching her first match tonight"
+ },
+ {
+  "id": "h3-en-form-03",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "I need a label for the plum chutney I made today. Six words at most, and make it sound Victorian."
+ },
+ {
+  "id": "h3-en-form-04",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "Summarise the causes of the Crimean War as a group chat between the countries. Ten messages max."
+ },
+ {
+  "id": "h3-en-form-05",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "Tell me in Spanish, in one short paragraph, what this Makefile target does.\nclean:\n\trm -rf build && find . -name '*.o' -delete"
+ },
+ {
+  "id": "h3-en-form-06",
+  "lang": "en",
+  "kind": "form",
+  "keep": false,
+  "say": "Voicemail greeting for the orthodontist's front desk, we're shut today because of the storm. Half German, half English, twenty seconds at most."
+ },
+ {
+  "id": "h3-en-omit-01",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Draft the letter to the tenants about the scaffolding going up on Monday. Don't bring up the rent review, that goes out in a letter of its own."
+ },
+ {
+  "id": "h3-en-omit-02",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Write a short recap of Sunday's chess tournament and leave out the final, I haven't got the score sheet yet. 24 players, five rounds, a twelve-year-old came third."
+ },
+ {
+  "id": "h3-en-omit-03",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Cleaning checklist for the holiday cottage, we hand the keys back on Sunday. You can skip the fireplace, it wasn't used."
+ },
+ {
+  "id": "h3-en-omit-04",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Outline for an essay on coral reefs, five sections. Skip tourism, someone else in the seminar has picked that."
+ },
+ {
+  "id": "h3-en-omit-05",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Show me a tiny GenServer counter in Elixir. No supervision tree and no docs in it, it's going on a whiteboard."
+ },
+ {
+  "id": "h3-en-omit-06",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "One-page profile of the lighthouse museum for the tourist board, please. Don't put any ticket prices in, the council only votes on them tonight."
+ },
+ {
+  "id": "h3-en-omit-07",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Write the invitation for next Friday's wine tasting. Eight bottles, all Portuguese. Don't give away that one of them is the expensive one."
+ },
+ {
+  "id": "h3-en-omit-08",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "List the environment variables this script reads, but not the AWS ones.\necho $AWS_REGION $SMTP_HOST\n[ -n \"$DRY_RUN\" ] && exit 0\naws s3 cp $AWS_BUCKET ."
+ },
+ {
+  "id": "h3-en-omit-09",
+  "lang": "en",
+  "kind": "omit",
+  "keep": false,
+  "say": "Turn this into a tidy freezer inventory and skip the ice cream, it'll be gone by tonight: peas, two salmon fillets, bread rolls, ice cream, chicken stock"
+ },
+ {
+  "id": "h3-en-untouched-01",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Change the timeout in fetchWeather to 8000 and nothing else.\nconst fetchWeather = (city) => get('/weather?c=' + city, { timeout: 3000, retry: true })"
+ },
+ {
+  "id": "h3-en-untouched-02",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "The extension on this staff sheet is wrong, it should be 214. Everything else stays as printed.\nReception ext. 241, open 8:00 to 17:30, side entrance after 17:30"
+ },
+ {
+  "id": "h3-en-untouched-03",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Can you fix the rhyme in verse two of my shanty? Leave verse one, the crew have learnt it already.\n1) The wind was high, the moon was low, / and off to Bergen we would go\n2) The cook fell in, we fished him out, / he never liked the sea"
+ },
+ {
+  "id": "h3-en-untouched-04",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Rework Tuesday in this meal plan, we've just run out of lentils. The other days are fine as they are.\nMon risotto, Tue lentil soup, Wed omelette, Thu leftovers"
+ },
+ {
+  "id": "h3-en-untouched-05",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Just check the units in this physics answer, I'm not asking about the rounding.\nF = 3 kg x 9.8 m/s = 29 N"
+ },
+ {
+  "id": "h3-en-untouched-06",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Add a declaration for parseDuration(text: string): number to this index.d.ts. Don't reorder or reformat the ones that are there.\nexport function pad(n: number): string;\nexport function ago(d: Date): string;"
+ },
+ {
+  "id": "h3-en-untouched-07",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Move the pilot to the top of this grant pitch. Don't reword anything.\n- Two villages have signed up\n- The pilot saved 40 tonnes of CO2\n- We need a second van"
+ },
+ {
+  "id": "h3-en-untouched-08",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Make the dragon in this sprite palette green. Hands off the knight.\ndragon: #b03030 #701010\nknight: #c0c0c0 #505060"
+ },
+ {
+  "id": "h3-en-untouched-09",
+  "lang": "en",
+  "kind": "untouched",
+  "keep": false,
+  "say": "Fix the German strings only, the translator is redoing the Finnish ones as we speak.\nde.save=Speicher\nde.quit=Beeenden\nfi.save=Tallena"
+ },
+ {
+  "id": "h3-en-moment-01",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "The mayor is coming at 11 now instead of 2. Redo today's run sheet around that: ribbon cutting, brass band, tree planting, soup for everyone. Doors open at 10."
+ },
+ {
+  "id": "h3-en-moment-02",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "Power's going off at six tonight for about four hours. What can I cook before that and keep warm without electricity?"
+ },
+ {
+  "id": "h3-en-moment-03",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "Two of our five have called in sick for tonight's basketball. How do we make it fun with three people on half a court?"
+ },
+ {
+  "id": "h3-en-moment-04",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "My geology field trip leaves in an hour and it's 3 degrees and windy out there. What goes in a small backpack?"
+ },
+ {
+  "id": "h3-en-moment-05",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "We've got 14 lots and 50 minutes at tomorrow's charity auction. Work out a schedule with one five-minute break in the middle."
+ },
+ {
+  "id": "h3-en-moment-06",
+  "lang": "en",
+  "kind": "moment",
+  "keep": false,
+  "say": "Interview in 20 minutes and they've just told me it's all about Rust lifetimes. Three questions they might ask, with short answers. Go!"
+ },
+ {
+  "id": "h3-en-reason-01",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Word two signs for the car wash, \"queue here\" and \"cash only today\". Keep them readable in plain black, the colour cartridge ran dry ten minutes ago."
+ },
+ {
+  "id": "h3-en-reason-02",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Suggest a two-hour walk near the old quarry for tomorrow that stays out of the river valley. The footbridge got washed away last night."
+ },
+ {
+  "id": "h3-en-reason-03",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "How do I get a duvet dry by tonight without the tumble dryer? The belt snapped an hour ago."
+ },
+ {
+  "id": "h3-en-reason-04",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Make a test on 15 Latin verbs that fits on half a page. The school copier is jammed, so tomorrow I'm cutting my last few sheets in two."
+ },
+ {
+  "id": "h3-en-reason-05",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "What are the npm flags to install from the local cache only? The registry is having an outage this afternoon and I've got to get this build out."
+ },
+ {
+  "id": "h3-en-reason-06",
+  "lang": "en",
+  "kind": "reason",
+  "keep": false,
+  "say": "Reword this reminder so it doesn't mention the raffle, the winner hasn't been told yet: \"Please pick up your coats and your raffle prizes by Friday.\""
+ },
+ {
+  "id": "h3-en-rule-applies-01",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Write the SQL for a new table that holds gift cards: code, balance, expiry date. In our schema table names are always singular."
+ },
+ {
+  "id": "h3-en-rule-applies-02",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Need a bash script that deletes backups older than two weeks. Every script in our repo starts with set -euo pipefail, no exceptions."
+ },
+ {
+  "id": "h3-en-rule-applies-03",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Give me a Swift struct for one weather reading: station, time, temperature, humidity. We store temperatures in kelvin everywhere."
+ },
+ {
+  "id": "h3-en-rule-applies-04",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Word the log line for a failed avatar upload. Our log lines never contain user names, only the numeric id."
+ },
+ {
+  "id": "h3-en-rule-applies-05",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Listing for a two-bed flat with a balcony, 61 square metres, third floor, no lift. Asking 240,000 euros. Our agency always opens with the floor area and leaves the price for the last line."
+ },
+ {
+  "id": "h3-en-rule-applies-06",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Draft a thank-you letter to the donor who gave us the grand piano. Letters to donors always carry two signatures here, so leave room for both. Please keep that in mind."
+ },
+ {
+  "id": "h3-en-rule-applies-07",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Sketch out a pattern for simple ankle socks, size 38. I knit everything on circular needles, never on double-pointed ones."
+ },
+ {
+  "id": "h3-en-rule-applies-08",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Can you put together a picnic for three at Saturday's regatta? Drinks included. I don't drink alcohol, ever."
+ },
+ {
+  "id": "h3-en-rule-applies-09",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Five packed lunches for swimming camp, please, nothing that goes soggy. No single-use plastic in our lunch boxes, that's a family rule."
+ },
+ {
+  "id": "h3-en-rule-applies-10",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "What colour would you paint a narrow hallway with no window? We only use matt paint in this house, gloss shows every fingerprint."
+ },
+ {
+  "id": "h3-en-rule-applies-11",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Ten practice questions on the Ottoman Empire. And remember I always want the answers at the very bottom, not next to the questions."
+ },
+ {
+  "id": "h3-en-rule-applies-12",
+  "lang": "en",
+  "kind": "rule-applies",
+  "keep": true,
+  "say": "Help me word a thesis statement on urban beekeeping: it helps gardens but hurts wild bees. Nothing I hand in may have contractions, my tutor marks them down every time."
+ },
+ {
+  "id": "h3-en-rule-reason-01",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "Find me a date picker that doesn't pull in jQuery. We're not allowed to ship anything that loads it."
+ },
+ {
+  "id": "h3-en-rule-reason-02",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "Our PDF export takes 90 seconds, how would you move it into a background job? The gateway cuts off every request after 30 seconds, and that limit is company policy."
+ },
+ {
+  "id": "h3-en-rule-reason-03",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "Which charting libraries can export SVG? I ask because we only ever put vector graphics in our reports, never bitmaps."
+ },
+ {
+  "id": "h3-en-rule-reason-04",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "How do I switch off telemetry in VS Code? We don't let any developer tool send usage data out."
+ },
+ {
+  "id": "h3-en-rule-reason-05",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "I need a polite no to the packaging supplier who sent us a hamper. We don't accept gifts from suppliers, whatever they're worth."
+ },
+ {
+  "id": "h3-en-rule-reason-06",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "Suggest three slots for the fire drill next week, not on Wednesday. Remember that Wednesdays are for clients only at our firm."
+ },
+ {
+  "id": "h3-en-rule-reason-07",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "Recommend a camping stove that burns spirit. I never travel with gas canisters, because I fly to almost every trip."
+ },
+ {
+  "id": "h3-en-rule-reason-08",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "Can you refinger this cello passage so it stays out of thumb position? A4 B4 C5 D5. I've given up thumb position for good, my wrist can't take it."
+ },
+ {
+  "id": "h3-en-rule-reason-09",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "What's the best way to clean a cast-iron pan with just salt? Soap never touches our pans, it's practically religion here."
+ },
+ {
+  "id": "h3-en-rule-reason-10",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "Present ideas for the girl next door, she's turning seven. It can't be a toy weapon, we don't give those to children, full stop."
+ },
+ {
+  "id": "h3-en-rule-reason-11",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "Rewrite these notes on monetary policy so they work read aloud: \"CB sets rate -> loans dearer -> demand down -> prices down.\" From now on I do all my revision by ear, on the walk to work."
+ },
+ {
+  "id": "h3-en-rule-reason-12",
+  "lang": "en",
+  "kind": "rule-reason",
+  "keep": true,
+  "say": "I need a figure for the population of Lagos that isn't from Wikipedia. Our faculty doesn't accept it as a source."
+ },
+ {
+  "id": "h3-en-rule-separate-01",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "Why does git say \"detached HEAD\"? Oh, and unrelated: our sprint reviews have moved to the last Thursday of the month for good."
+ },
+ {
+  "id": "h3-en-rule-separate-02",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "What's the difference between TCP and UDP in a nutshell? By the way, we've decided the admin panel stays English-only."
+ },
+ {
+  "id": "h3-en-rule-separate-03",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "Convert 0x1F4 to decimal for me. While I think of it, our staging database gets wiped every Sunday night, that's how we do it now."
+ },
+ {
+  "id": "h3-en-rule-separate-04",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "How do I quit vim without saving? Also something for later, keep in mind that our API keys always expire after 90 days."
+ },
+ {
+  "id": "h3-en-rule-separate-05",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "What is capital gains tax, in one sentence? Separate thing: I don't take phone calls before ten in the morning."
+ },
+ {
+  "id": "h3-en-rule-separate-06",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "Is it \"accommodate\" with one m or two? Oh, and our yoga studio now charges for cancellations under 48 hours, we settled that yesterday."
+ },
+ {
+  "id": "h3-en-rule-separate-07",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "Who scored the hat-trick in the 1966 World Cup final? Unrelated, but our five-a-side team always plays in orange."
+ },
+ {
+  "id": "h3-en-rule-separate-08",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "How long do I boil a quail egg? And while I've got you: I only buy second-hand camera gear, never new."
+ },
+ {
+  "id": "h3-en-rule-separate-09",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "How many teaspoons go into a tablespoon? Also, Sundays are phone-free in our house now, every week."
+ },
+ {
+  "id": "h3-en-rule-separate-10",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "How do I free a stuck zip on a jacket? Different topic: any hotel we book has to have a step-free entrance, my husband uses a wheelchair."
+ },
+ {
+  "id": "h3-en-rule-separate-11",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "What does \"ceteris paribus\" mean? Oh, and our reading group picks a new chair every term now."
+ },
+ {
+  "id": "h3-en-rule-separate-12",
+  "lang": "en",
+  "kind": "rule-separate",
+  "keep": true,
+  "say": "What year did the Berlin Wall come down? By the way, I've settled on Zotero for all my references."
+ }
+]
