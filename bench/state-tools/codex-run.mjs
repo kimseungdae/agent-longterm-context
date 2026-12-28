@@ -150,6 +150,7 @@ async function main() {
       const r = await codex(session ? ['exec', 'resume', ...flags, session, '-'] : ['exec', '--no-subagents', ...flags, '-'], text, env, dir);
       const id = r.events.find((e) => e.type === 'thread.started')?.thread_id;
       if (session && id !== session) throw new Error('the session was not resumed');
+      if (id && !session) fs.appendFileSync(path.join(/** @type {string} */ (opt.out), 'sessions.txt'), `${id}\n`); // so that a killed start leaves the ids to delete
       session = id ?? session;
       if (opt.capture) return r;
       const done = r.events.findLast((e) => e.type === 'turn.completed');
@@ -172,9 +173,13 @@ async function main() {
       d.close();
       const kept = rollout(session);
       if (!kept) throw new Error('no file of the session');
+      // the weekly share of the subscription. Beyond 100% Codex would use paid credits, so the queue stops well before
+      const limits = kept.findLast((l) => l.payload?.type === 'token_count' && l.payload.rate_limits)?.payload.rate_limits;
+      const used = Math.max(0, ...[limits?.primary, limits?.secondary].map((x) => x?.used_percent ?? 0));
       const rec = { id: m.id, arm: arm.name, model: opt.model, effort: opt.effort, version, stop: 'success', calls, after: { items: after }, banks: fs.readdirSync(path.join(home, 'banks')).filter((f) => f.endsWith('.db')), answer: x.items.findLast((/** @type {any} */ i) => i.type === 'agent_message')?.text ?? '',
-        other: x.items.filter((/** @type {any} */ i) => !['mcp_tool_call', 'agent_message', 'reasoning'].includes(i.type)), usage: x.usage, hook: x.hook, before: before && { hook: /** @type {any} */ (before).hook, usage: /** @type {any} */ (before).usage, items: /** @type {any} */ (before).items }, rollout: kept, finished: new Date().toISOString() };
+        other: x.items.filter((/** @type {any} */ i) => !['mcp_tool_call', 'agent_message', 'reasoning'].includes(i.type)), usage: x.usage, hook: x.hook, before: before && { hook: /** @type {any} */ (before).hook, usage: /** @type {any} */ (before).usage, items: /** @type {any} */ (before).items }, used, rollout: kept, finished: new Date().toISOString() };
       fs.appendFileSync(file, `${scrub(JSON.stringify(rec), run)}\n`);
+      if (used >= 90) throw new Error(`usage limit: ${used}% used`);
     } finally {
       if (session) await codex(['delete', '--force', session], '', process.env, opt.work);
       if (session && rollout(session)) console.error(`the file of session ${session} is still there`);
