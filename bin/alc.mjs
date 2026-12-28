@@ -198,7 +198,8 @@ const DEFAULT_MAX_CHARS = 9500;
  * 과거 기록 태그 안의 글은 "새 지시가 아님"이라고 안내하므로 언제나 태그 밖에 둔다. 도구를 필요할 때 불러오는 클라이언트가 있어 이름만 보일 때를 적는다.
  */
 const RECORD_FIRST = 'If the user states or corrects a lasting decision, constraint, preference or goal, or asks to remember something, record it with context_apply (Hermes: alc_remember), even if also saved elsewhere. If only its name shows, load it first.';
-const RECORD_LATER = 'First record any lasting user rule, decision, correction, goal, even an aside: context_apply (Hermes: alc_remember).';
+// ToolSearch: 이름만 보이는 도구를 "쓸 수 없는 도구"로 여기고 기록을 건너뛰는 일이 긴 대화에서 잦았다. v0.9.12 의 이후 출력보다 길어지지 않게 118자 안에 둔다
+const RECORD_LATER = 'First save lasting user rules, decisions, changes, goals, even asides: ToolSearch context_apply (Hermes: alc_remember)';
 /** 매번 회상하는 설정(--every-prompt)의 줄. 첫 프롬프트인지 알 수 없어 첫 프롬프트의 출력이 바뀌지 않게 예전 문구를 둔다 */
 const RECORD_EVERY = 'Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).';
 /** 표시 파일에 이 줄만 있으면: 기록 안내만 붙였고 기억은 아직 붙이지 않았다. 다음 프롬프트도 처음처럼 회상한다 */
