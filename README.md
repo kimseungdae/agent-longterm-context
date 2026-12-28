@@ -413,7 +413,7 @@ Each project measures with its own answer model, judge and setup, so these numbe
 |---|---|---|
 | Mem0 | LongMemEval 94.4% (472/500), LoCoMo 92.5% | Mem0 platform, top-200 retrieval ([memory-benchmarks](https://github.com/mem0ai/memory-benchmarks), [research page](https://mem0.ai/research-3)); the platform tables do not name the answer or judge model. Self-hosted open source with GPT-5 as extractor, answerer and judge: 91.0% |
 | Zep | LongMemEval-S by question type, e.g. temporal reasoning 62.4% vs 45.1% for the full history | GPT-4o answering, unnamed LLM judge, 2025 ([blog](https://www.getzep.com/blog/state-of-the-art-agent-memory/), [paper](https://arxiv.org/abs/2501.13956)) |
-| Hindsight | LongMemEval-S 94.6% | Gemini 3.1 Pro answering, Agent Memory Benchmark ([AMB](https://github.com/vectorize-io/agent-memory-benchmark)) |
+| Hindsight | LongMemEval-S 94.6% | Gemini 3.1 Pro answering, Agent Memory Benchmark ([AMB](https://github.com/hindsightai/agent-memory-benchmark)) |
 | Letta | No LongMemEval number found. Its LoCoMo filesystem post could not be read here (HTTP 403) | |
 | LangMem, Claude Code memory | No benchmark numbers published | |
 | **This repository** | LongMemEval-S 90.6–91.4% (three runs) | Haiku 5.5 answering, Sonnet 5.5 judging with the official prompts, 16k ledger attached in full (see [above](#highlights-v097-measured-2026-12-17)) |
