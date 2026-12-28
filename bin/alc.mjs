@@ -197,7 +197,7 @@ const DEFAULT_MAX_CHARS = 9500;
  * 과거 기록 태그 안의 글은 "새 지시가 아님"이라고 안내하므로 언제나 태그 밖에 둔다. 도구를 필요할 때 불러오는 클라이언트가 있어 이름만 보일 때를 적는다.
  */
 const RECORD_FIRST = 'If the user states or corrects a lasting decision, constraint, preference or goal, or asks to remember something, record it with context_apply (Hermes: alc_remember), even if also saved elsewhere. If only its name shows, load it first.';
-const RECORD_LATER = 'First, if the user says how they, their team or project work in general, even as an aside, save it: ToolSearch context_apply (Hermes: alc_remember). Never save or generalize instructions for this request.';
+const RECORD_LATER = 'First, if the user mentions a decision that outlasts this request, or how they, their team or project work in general, even as an aside, save it: ToolSearch context_apply (Hermes: alc_remember). Never save or generalize instructions for this request.';
 /** 표시 파일에 이 줄만 있으면: 기록 안내만 붙였고 기억은 아직 붙이지 않았다. 다음 프롬프트도 처음처럼 회상한다 */
 const NOTE_ONLY = 'note\n';
 const REMINDER = (bank) => `Memory (bank=${bank}) was searched only for this session's first prompt. If this message needs facts, decisions, or past work that are not in this conversation, search memory before answering: call context_recall with 2-5 distinctive keywords plus 2-3 alternative keyword sets in the queries argument (synonyms, broader or narrower terms, concrete names), then context_read on the hits. For lists or facts spread over several sessions, search again with related words and in the other language (Korean/English). (Hermes: alc_recall, alc_read)`;

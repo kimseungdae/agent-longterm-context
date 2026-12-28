@@ -70,7 +70,7 @@ test('기억이 아직 붙지 않은 세션: 다음 프롬프트는 짧은 안�
   const home = tmpHome();
   const first = hook(home, 'payment module deploy', ['--session', 'a']);
   const second = hook(home, 'payment module deploy', ['--session', 'a']);
-  assert.ok(estimateTokens(second) <= 55, String(estimateTokens(second)));
+  assert.ok(estimateTokens(second) <= 65, String(estimateTokens(second)));
   assert.notEqual(first, second);
   note(second);
   seed(home, 4);
@@ -125,7 +125,7 @@ test('--no-reminder 와 recall.reminder: false 는 기록 안내도 끈다', () 
 test('--every-prompt: 프롬프트마다 짧은 기록 안내가 붙는다', () => {
   const home = tmpHome();
   const out = hook(home, 'hello there', ['--session', 'a', '--every-prompt']);
-  assert.ok(estimateTokens(out) <= 55);
+  assert.ok(estimateTokens(out) <= 65);
   note(out);
 });
 
