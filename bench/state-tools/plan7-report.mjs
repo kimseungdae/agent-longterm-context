@@ -64,8 +64,10 @@ function main() {
 
   const has = (/** @type {string} */ name) => fs.existsSync(path.join(dir, name, 'runs.jsonl'));
   /** @returns {any[]} */
-  const read = (/** @type {string} */ name) => (has(name) ? fs.readFileSync(path.join(dir, name, 'runs.jsonl'), 'utf8').split('\n').filter(Boolean) : []).map((l) => {
+  const read = (/** @type {string} */ name) => (has(name) ? fs.readFileSync(path.join(dir, name, 'runs.jsonl'), 'utf8').split('\n').filter(Boolean) : []).map((l, i) => {
     const r = JSON.parse(l);
+    // a placeholder or a cut record would count as a run that recorded nothing
+    if ('stub' in r || typeof r.stop !== 'string' || !r.stop) throw new Error(`${name}/runs.jsonl line ${i + 1} is not a finished run (${'stub' in r ? 'stub' : 'no stop'}): ${r.round}|${r.id}|${r.arm}`);
     const s = MESSAGES.has(r.id) ? null : SCENARIOS.find((x) => x.id === r.id);
     // the rules that open a chat in `again` are those of messages-dev.json
     const part = MESSAGES.get(r.id)?.part ?? (s ? (s.group === 'none' ? NOT : MUST) : RULE);
