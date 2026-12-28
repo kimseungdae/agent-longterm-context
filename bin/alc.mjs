@@ -198,6 +198,12 @@ const DEFAULT_MAX_CHARS = 9500;
  */
 const RECORD_FIRST = 'If the user states or corrects a lasting decision, constraint, preference or goal, or asks to remember something, record it with context_apply (Hermes: alc_remember), even if also saved elsewhere. If only its name shows, load it first.';
 const RECORD_LATER = 'Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).';
+/**
+ * 이후 프롬프트에서 오래갈 말을 짚어 주는 한 줄(src/lasting-cue.mjs). 이번 일에만 해당하면 기록하지 말라고 함께 적는다.
+ * 전체가 120토큰을 넘지 않게 인용을 자른다.
+ */
+const CUE_NOTE = (quote) => `The user says here: "${quote}" If this still holds after the current task (a rule, decision, fact, correction, preference or goal), first record it with context_apply (Hermes: alc_remember; load it if only its name shows). If it is only about this task, do not record it.`;
+const CUE_QUOTE_TOKENS = 50;
 /** 표시 파일에 이 줄만 있으면: 기록 안내만 붙였고 기억은 아직 붙이지 않았다. 다음 프롬프트도 처음처럼 회상한다 */
 const NOTE_ONLY = 'note\n';
 const REMINDER = (bank) => `Memory (bank=${bank}) was searched only for this session's first prompt. If this message needs facts, decisions, or past work that are not in this conversation, search memory before answering: call context_recall with 2-5 distinctive keywords plus 2-3 alternative keyword sets in the queries argument (synonyms, broader or narrower terms, concrete names), then context_read on the hits. For lists or facts spread over several sessions, search again with related words and in the other language (Korean/English). (Hermes: alc_recall, alc_read) ${RECORD_LATER}`;
@@ -255,7 +261,7 @@ async function autoRecall(args) {
   const { LOGGED_PROMPT_CHARS } = await import('../src/transcript.mjs');
   const { expandAliasQuery, passageTerms, planLaterItems, rankTerms } = await import('../src/search.mjs');
   const { createContext, renderRecall } = await import('../src/tools.mjs');
-  const { checkBudget, estimateTokens, MIN_BUDGET } = await import('../src/tokens.mjs');
+  const { checkBudget, estimateTokens, MIN_BUDGET, tokenPrefix } = await import('../src/tokens.mjs');
   const { LATER_MODES, LEDGER_MODES, PROJECT_SCOPES } = await import('../src/config.mjs');
   const ctx = createContext({ cwd, upgradeMs: upgradeMs(HOOK_UPGRADE_MS) });
   try {
@@ -301,7 +307,14 @@ async function autoRecall(args) {
     const noteOnly = marked && fs.readFileSync(marker, 'utf8') === NOTE_ONLY;
     const repeat = marked && !noteOnly;
     // 기록 안내: 첫 프롬프트는 긴 줄, 기억이 아직 안 붙은 세션의 다음 프롬프트와 매번 회상하는 설정은 짧은 줄. 이후 프롬프트는 REMINDER 에 들어 있다
-    const recordNote = repeat || !reminder ? '' : `${noteOnly || !firstOnly ? RECORD_LATER : RECORD_FIRST}\n`;
+    // 이후 프롬프트에 오래갈 규칙·결정을 알리는 말이 있으면 짧은 줄 대신 그 문장을 짚어 준다. 첫 프롬프트와 매번 회상하는 설정은 그대로 둔다
+    const cue = marked && reminder ? (await import('../src/lasting-cue.mjs')).lastingCue(prompt) : null;
+    let recordNote = '';
+    if (cue) {
+      const flat = cue.replace(/[<>]/g, ' ').replace(/"/g, "'").replace(/\s+/g, ' ').trim();
+      const cut = tokenPrefix(flat, CUE_QUOTE_TOKENS);
+      recordNote = `${CUE_NOTE(cut === flat ? flat : `${cut.trimEnd()}…`)}\n`;
+    } else if (reminder) recordNote = `${marked || !firstOnly ? RECORD_LATER : RECORD_FIRST}\n`;
     // Later prompts in a session: explicit laterMinWeight overrides; otherwise scale adaptively with bank size.
     const explicitLaterMinWeight = v['later-min-weight'] !== undefined ? Number(v['later-min-weight']) : d.laterMinWeight;
     if (explicitLaterMinWeight !== undefined && !(explicitLaterMinWeight >= 0)) throw new AlcError('INVALID_INPUT', `--later-min-weight 는 0 이상 숫자: ${v['later-min-weight']}`);
@@ -658,6 +671,7 @@ ${line}</memory hits>
       }
     }
     let printedPointers = out !== '' && pointerHints.length > 0;
+    const remindedOnly = repeat && !out;
     if (repeat && !out && reminder) {
       // pointers 모드에서 5개를 넘친 항목, reminder 모드의 항목은 건수로만 알린다(그 턴에 소리 없이 빠지는 항목이 없게)
       const ptrSuffix = (pointerHints.length
@@ -679,7 +693,8 @@ ${line}</memory hits>
       fs.mkdirSync(path.dirname(marker), { recursive: true });
       fs.writeFileSync(marker, out ? shownIds : NOTE_ONLY);
     } else if (marker && repeat && shownIds) fs.appendFileSync(marker, shownIds);
-    if (withNote) out += recordNote;
+    // 단서가 없는 안내 줄(REMINDER)에는 기록 문장이 이미 들어 있다
+    if (withNote && !(remindedOnly && !cue)) out += recordNote;
     if (out) process.stdout.write(v['hook-json'] ? `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: out } })}\n` : out);
     if (v.log && prompt.trim() !== '') store.log({ role: 'user', text: prompt.slice(0, LOGGED_PROMPT_CHARS), session, channel: 'hook' });
     const cpu = process.cpuUsage(c0);
