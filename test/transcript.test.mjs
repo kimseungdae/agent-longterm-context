@@ -368,7 +368,7 @@ test('auto-recall firstPromptOnly: 세션마다 처음 붙인 한 번만 회상�
   // 두 번째부터는 회상 대신 한 줄 안내만 붙는다
   const again = ask('s1').stdout;
   assert.doesNotMatch(again, /shop-stg/);
-  assert.match(again, /^<memory reminder>.*bank=proj.*context_recall.*<\/memory reminder>\n$/);
+  assert.match(again, /^<memory reminder>.*bank=proj.*context_recall.*<\/memory reminder>\n[^<\n]*context_apply[^\n]*\n$/);
   assert.match(ask('s2').stdout, /shop-stg/);
   // --session 으로 같은 세션을 이어 받고, 세션이 없으면 매번 회상한다
   assert.match(run(['auto-recall', '--bank', 'proj', '--session', 's2', '--prompt', '심사계 배포 브랜치?']).stdout, /^<memory reminder>/);
