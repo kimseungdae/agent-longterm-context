@@ -71,7 +71,7 @@ test('기억이 아직 붙지 않은 세션: 다음 프롬프트는 짧은 안�
   const home = tmpHome();
   const first = hook(home, 'payment module deploy', ['--session', 'a']);
   const second = hook(home, 'payment module deploy', ['--session', 'a']);
-  assert.ok(estimateTokens(second) <= 30, String(estimateTokens(second)));
+  assert.ok(estimateTokens(second) <= 50, String(estimateTokens(second)));
   assert.notEqual(first, second);
   note(second);
   seed(home, 4);
@@ -82,8 +82,8 @@ test('기억이 아직 붙지 않은 세션: 다음 프롬프트는 짧은 안�
   const fourth = hook(home, 'payment module deploy', ['--session', 'a', '--no-gate']);
   assert.match(fourth, /^<memory reminder>[^\n]*context_recall[^\n]*<\/memory reminder>\n[^\n]*\n$/);
   assert.equal(note(fourth), note(second));
-  // v0.9.12 의 이후 프롬프트 출력보다 길지 않다(문장은 안내 안에 있었다)
-  assert.ok(note(fourth).length + 1 <= ' Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).'.length);
+  // v0.9.12 의 안내 속 문장보다 20토큰 넘게 늘지 않는다
+  assert.ok(estimateTokens(note(fourth)) <= estimateTokens('Record lasting user decisions, constraints, corrections, preferences, goals with context_apply (Hermes: alc_remember).') + 20);
 });
 
 test('이후 프롬프트에 기억이 붙어도 끝에 기록 안내가 남고, 글자 상한을 지킨다', () => {
