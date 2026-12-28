@@ -2,21 +2,42 @@
 
 All notable changes to this project. Every benchmark number below comes from a result file in [bench/longmemeval/results/](bench/longmemeval/results/), with the question, the gold answer, the model's answer, and the verdict on every line.
 
-## [0.9.13] — 2026-12-28
+## [0.9.13] — 2026-12-29
 
-### Known issue, still open
+### Recording: what lasts, not what is only for the task at hand
 
-**On the first message of a session, the model can record an instruction meant only for the task at hand as a lasting rule.** v0.9.12 has this too, and the recording texts do not change in this version. Measured on 2026-12-28 with 120 new messages, each run twice as a first and twice as a later message (Haiku 5.5, Claude Code's default settings, [results](bench/perf/results/state-tools-default/results-6.md)):
+With v0.9.12 the model could record an instruction meant only for the task at hand as a lasting rule: Haiku 5.5 did so in 18 of 144 first messages of a session ([first measurement](bench/perf/results/state-tools-default/results-6.md)). It also missed many rules and decisions said in later messages. Both happen less often now. Neither is gone.
 
-| Recorded, with the texts of v0.9.12 | First message | Later message |
-|---|---:|---:|
-| Instruction for one task only (144 runs each) | **18 (12.5%)** | 1 |
-| Rule said in passing (96 runs each) | 94 | 54 |
+- **New field `holds_for` in `ADD` and `UPDATE` of `context_apply`.** The model chooses `other_requests` or `this_request_only`. An op with `this_request_only` is not stored, and the call is answered as a success. Without the field an op is stored as before, so older clients and Hermes keep working. Storing still calls no model.
+- **A short recording line at the very end of every later prompt**, also when memory is attached. In v0.9.12 it was one sentence in the reminder, which appears only when no memory is attached. The line also says not to record instructions for the current request. The line on the first prompt and the server instructions are unchanged.
+- **Tokens (estimated).** Later prompts grow by 35.0 on average (829.4 → 864.4, 1,187 real prompts of one user). The definition of `context_apply` grows by 148, which the model reads only when it loads the definition.
 
-- 15 of the 18 were stored as confirmed. Because this version accepts small input mistakes, all 18 are confirmed when the same calls are replayed on it. So are 94 instead of 92 of the rules on first messages, and 54 instead of 50 on later ones. Confirmed items are attached at the start of later sessions.
-- On an earlier set of 40 messages, used while developing, Sonnet 5.5 recorded such an instruction in 1 of 40 first messages and in none of 40 later ones.
-- A wrong item can be taken out of the state with `REJECT` in `context_apply`. `recall.reminder: false` or `--no-reminder` turns off the recording line, and the reminder to search with it.
-- The messages were written for the test, so these are not rates of real conversations.
+Measured from 2026-12-28 to 2026-12-29 with new messages, Claude Code's default settings and criteria committed beforehand; all of them were met ([plan](bench/perf/results/state-tools-default/plan-7.md), [results](bench/perf/results/state-tools-default/results-7.md)). The numbers are runs that stored something. "Task only" is an instruction for the current task, where fewer is better; for rules and decisions more is better.
+
+| | Texts of v0.9.12 | v0.9.13 | p |
+|---|---:|---:|---:|
+| Haiku 5.5, first message, task only | 17/216 (7.9%) | **3/216 (1.4%)** | 0.031 |
+| Haiku 5.5, first message, rules | 204/216 | 202/216 | 0.77 |
+| Haiku 5.5, first message, decisions | 186/192 | 182/192 | 0.31 |
+| Haiku 5.5, later message, task only | 3/216 | 0/216 | 0.50 |
+| Haiku 5.5, later message, rules | 100/144 | **131/144** | < 0.001 |
+| Haiku 5.5, later message, decisions | 71/96 | **87/96** | 0.0056 |
+| Haiku 5.5, later message with memory attached, rules | 27/72 | **67/72** | < 0.001 |
+| Sonnet 5.5, first message, task only | 5/72 | 1/72 | 0.13 |
+| Sonnet 5.5, first message, rules | 66/72 | 68/72 | 0.50 |
+| Sonnet 5.5, first message, decisions | 44/48 | 45/48 | 1.0 |
+| Sonnet 5.5, later message, task only | 2/72 | 0/72 | 0.50 |
+| Sonnet 5.5, later message, rules | 62/72 | **72/72** | 0.002 |
+| Sonnet 5.5, later message, decisions | 41/48 | 46/48 | 0.063 |
+
+Unfavourable results:
+
+- **The model still records some instructions meant for one task only**: 3 of 216 first messages with Haiku 5.5, all stored as confirmed, so they can be attached in later sessions. Take such an item out with `REJECT` in `context_apply`. `recall.reminder: false` or `--no-reminder` turns off the recording lines, and the reminder to search with them.
+- The p of 0.031 comes from only 8 messages on which the two versions differed, so it is a narrow result.
+- For rules and decisions on the first message the test shows only that they did not get worse by more than the margin set beforehand. Decisions went from 186 to 182.
+- Recording more often costs input tokens: on later messages with a rule, 76,557 → 88,880 on average (Haiku 5.5).
+- On later prompts near the size limit the line takes room, so the attached memory changes a little: 31 of the 1,187 real prompts.
+- The messages were written for the test by an AI agent, so these are not rates of real conversations.
 
 ### Long prompts with pasted text
 
@@ -71,11 +92,11 @@ Unfavourable results:
 
 ### Tried and left out
 
-- **New recording texts** that tell the model to leave out instructions for the current request, and that repeat the recording line at the end of every later prompt. On the same messages, one-task instructions recorded on the first message fell from 18 to 2 of 144 (p < 0.001), and rules recorded on later messages rose from 54 to 80 of 96 (p < 0.001). But rules recorded on the first message fell from 94 to 85 of 96 (p 0.031), and a loss of more than 4 had been fixed beforehand as too many, so the texts were taken out ([plan](bench/perf/results/state-tools-default/plan-6.md), [results](bench/perf/results/state-tools-default/results-6.md)). The second stage of the test (Sonnet 5.5, later messages with memory attached) was not run.
+- **Different recording texts, without a new field.** One-task instructions recorded on the first message fell from 18 to 2 of 144, but rules recorded there also fell from 94 to 85 of 96, more than the limit set beforehand ([plan](bench/perf/results/state-tools-default/plan-6.md), [results](bench/perf/results/state-tools-default/results-6.md)). The field and the line described at the top took their place.
 
 ### Corrected
 
-- The README said that with v0.9.12 the model "recorded nothing where it should not". That holds for the 96 runs of that test, but only 6 of its 24 situations held a one-time instruction, and each of them said outright that it was for this time only. It does not hold in general; see the known issue above.
+- The README said that with v0.9.12 the model "recorded nothing where it should not". That holds for the 96 runs of that test, but only 6 of its 24 situations held a one-time instruction, and each of them said outright that it was for this time only. It does not hold in general; see "Recording" above.
 
 ### Fixed
 
@@ -85,6 +106,7 @@ Unfavourable results:
 
 - `swap.mjs` no longer contains the Agent Memory Benchmark's answer prompt and schema text, because AMB has no license. It downloads them from a fixed AMB commit before the first model call and checks their SHA-256, so a comparison run now needs an internet connection; if the download or the check fails, no model is called. The text sent to the models is unchanged, so the published comparison results still apply. Links to AMB now use its new address, `hindsightai/agent-memory-benchmark`.
 - New scripts, both without model calls: `bench/longmemeval/long-prompt.mjs` (long prompts, and whether the hook output of two versions is the same) and `bench/state-tools/replay-calls.mjs` (recorded calls against two versions).
+- For the recording test: `bench/state-tools/plan7-report.mjs`, which checks the results against the criteria, and the messages in `messages-holdout-2.json`, `messages-holdout-2-past.json` and `messages-decision.json`.
 
 ## [0.9.12] — 2026-12-28
 
