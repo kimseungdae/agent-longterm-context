@@ -104,7 +104,16 @@ A=$(node -e "const m=JSON.parse(require('fs').readFileSync('bench/state-tools/me
 $R --rounds 1 --messages bench/state-tools/messages-dev.json --ids $A --arms P-again=<P>@real+again,V-again=<V>@real+again --out <dir>/again
 ```
 
-`plan7-report.mjs` holds all criteria and prints only counts until a part is complete; no rate is looked at before. It was tried on made-up runs for every way through the tables above. It stops at a line that is a placeholder (`stub`) or has no `stop`; the runs of this test have no placeholders. The past exchanges for "memory attached" already exist: `messages-holdout-2-past.json`, 144 of them, written together with the new messages by the same separate author, and in the same commit 7e266d3. They are used as they are. Before their first run `--check-memory` must show that both hooks attach memory to all 144 messages, and the same memory.
+`plan7-report.mjs` holds all criteria and prints only counts until a part is complete; no rate is looked at before. It was tried on made-up runs for every way through the tables above. It stops at a line that is a placeholder (`stub`) or has no `stop`; the runs of this test have no placeholders. The past exchanges for "memory attached" already exist: `messages-holdout-2-past.json`, 144 of them, written together with the new messages by the same separate author, and in the same commit 7e266d3. 73 of them were rewritten during stage 1, see the next section. Before their first run `--check-memory` must show that both hooks attach memory to all 144 messages, and the same memory.
+
+## Changed during stage 1
+
+On 2026-12-28, after stage 1 had been started and before any run with memory attached, 73 of the 144 past exchanges were rewritten (e7df907).
+
+- **Why.** `--check-memory` showed that the hooks attached memory to only 71 of the 144 messages. For 45 only the title of the past exchange was shown, and for 28 it did not appear at all. P and B gave the same result for every message. The past exchanges were short and shared few words with their messages (2.4 on average where nothing was attached, 3.6 where it was). Their author had checked them with `context_recall` only, not with the hook.
+- **What.** The same separate author rewrote those 73 as questions of fact with an answer. The coordinator read all 73: no instruction, rule, preference or decision is in them. The 144 messages and the 71 other past exchanges are unchanged.
+- **After it**, `--check-memory` with P and B: 144 of 144 get memory, and the same from both.
+- Stage 1 does not use this file. The change was made without a model run and without a look at any result of stage 1.
 
 ## Changes to the first draft, made before any run on the new messages
 
