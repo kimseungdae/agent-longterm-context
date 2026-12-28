@@ -1,5 +1,7 @@
 # Keeping one-task instructions out after the tool is loaded. Rules for choosing, written before the runs
 
+**Result: no candidate passed the whole rule, only L goes on ([results-7-dev.md](results-7-dev.md)).** The rest of this file is the plan as it was.
+
 Development, on messages that have been seen: `messages-dev.json` (80) and `messages-holdout.json` (120; it served the confirmation test of [results-6.md](results-6.md), so it is development data from now on). Together 112 instructions for one task and 88 rules said in passing. The confirmation test gets its own plan-7.md and new messages.
 
 ## Why
