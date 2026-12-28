@@ -1,5 +1,6 @@
 // 도구 정의. MCP 서버와 CLI 가 같은 정의·검증·출력을 쓴다.
 
+import { prepareApplyInput } from './apply-input.mjs';
 import { localDay, localMinute } from './clock.mjs';
 import { bankForCwd, loadConfig } from './config.mjs';
 import { AlcError } from './errors.mjs';
@@ -551,7 +552,7 @@ export function renderDiff(d, limit) {
 
 /**
  * @typedef {{store: (bank?: string) => Store, home: string, config: any}} Ctx
- * @typedef {{name: string, title: string, description: string, readOnly: boolean, inputSchema: Record<string, any>, run: (args: any, ctx: Ctx) => {data: any, text: string}}} Tool
+ * @typedef {{name: string, title: string, description: string, readOnly: boolean, inputSchema: Record<string, any>, run: (args: any, ctx: Ctx, hints?: any) => {data: any, text: string}}} Tool
  */
 
 /** @type {Tool[]} */
@@ -583,14 +584,16 @@ export const TOOLS = [
         event: { ...eventInput, description: 'The supporting message as written: stored and used as the source of the ops without events' },
       },
     },
-    run(a, ctx) {
-      const r = ctx.store(a.bank).apply({ ops: a.ops, event: a.event, verify: ctx.config.provenance !== 'off' });
+    prepare: prepareApplyInput,
+    run(a, ctx, hints) {
+      const r = ctx.store(a.bank).apply({ ops: a.ops, event: a.event, verify: ctx.config.provenance !== 'off', quotedBy: hints.quotedBy });
+      const notes = [...hints.notes, ...(r.quoteAdded ? [`event 인용을 쓰는 연산이 없어 ${r.quoteAdded.map((i) => `ops[${i}]`).join(', ')} 의 출처에 더함`] : [])];
       const low = ' (출처가 사용자가 친 말로 확인되지 않아 inferred 로 저장)';
       const lines = r.results.map((x) => {
         switch (x.op) {
           case 'ADD': return `- ADD → #${x.item}${x.downgraded ? low : ''}`;
           case 'UPDATE': return `- UPDATE #${x.from} → #${x.item}${x.superseded ? ` (#${x.from} superseded)` : ' (분기 안에서만 대체)'}${x.downgraded ? low : ''}`;
-          case 'CONFIRM': return `- CONFIRM #${x.item} → confirmed`;
+          case 'CONFIRM': return x.unchanged ? `- CONFIRM #${x.item} (이미 confirmed, 바뀐 것 없음)` : `- CONFIRM #${x.item} → confirmed`;
           case 'REJECT': return x.branch ? `- REJECT 분기 ${x.branch} 폐기 (항목 ${x.rejectedItems.length}개 rejected)` : `- REJECT #${x.item} → rejected`;
           case 'LINK': return `- LINK #${x.from} -${x.rel}-> #${x.to}`;
           case 'BRANCH': return `- BRANCH ${x.branch} (base ${x.base})`;
@@ -598,7 +601,7 @@ export const TOOLS = [
         }
         throw new Error(`알 수 없는 결과 ${JSON.stringify(x)}`);
       });
-      return { data: r, text: [`적용됨 (연산 ${r.results.length}개, 원자적)${r.event ? `, 원문 ev#${r.event} 기록` : ''}`, ...lines].join('\n') };
+      return { data: notes.length ? { ...r, notes } : r, text: [`적용됨 (연산 ${r.results.length}개, 원자적)${r.event ? `, 원문 ev#${r.event} 기록` : ''}`, ...lines, ...(notes.length ? [`입력 해석: ${notes.join('; ')}`] : [])].join('\n') };
     },
   },
   {
@@ -921,10 +924,10 @@ export function hasTool(name) {
 export function runTool(name, args, ctx) {
   const tool = BY_NAME.get(name);
   if (!tool) throw new AlcError('NOT_FOUND', `도구 ${name} 가 없음`);
-  const input = tool.normalize ? tool.normalize(args ?? {}) : args ?? {};
+  const { input, hints } = tool.prepare ? tool.prepare(args ?? {}) : { input: tool.normalize ? tool.normalize(args ?? {}) : args ?? {}, hints: undefined };
   const errors = validate(tool.inputSchema, input);
   if (errors.length) throw new AlcError('INVALID_INPUT', `입력 검증 실패:\n${errors.map((e) => `  ${e}`).join('\n')}`);
-  return tool.run(input, ctx);
+  return tool.run(input, ctx, hints);
 }
 
 /** 답을 찾는 도구: 공개 정의를 줄이지 않는다 */

@@ -36,7 +36,7 @@ test('UPDATE 에 바꿀 내용이 없으면 오류', (t) => {
   assert.throws(() => s.apply({ ops: [{ op: 'UPDATE', id: 1, certainty: 'confirmed' }] }), /바꿀 내용/);
 });
 
-test('CONFIRM 은 inferred 를 confirmed 로 바꾸고 이미 확정이면 오류', (t) => {
+test('CONFIRM 은 inferred 를 confirmed 로 바꾸고 이미 확정이면 바꾸지 않고 성공한다', (t) => {
   const s = memStore(t);
   s.apply({ ops: [add('의도', '빠른 설치를 원하는 듯', { kind: 'intent', certainty: 'inferred' })] });
   assert.equal(s.state().items[0].certainty, 'inferred');
@@ -44,7 +44,8 @@ test('CONFIRM 은 inferred 를 confirmed 로 바꾸고 이미 확정이면 오�
   const it = s.state().items[0];
   assert.equal(it.certainty, 'confirmed');
   assert.deepEqual(it.sources, [1], 'CONFIRM 근거 발언이 출처로 남는다');
-  assert.throws(() => s.apply({ ops: [{ op: 'CONFIRM', id: 1 }] }), /이미 confirmed/);
+  assert.deepEqual(s.apply({ ops: [{ op: 'CONFIRM', id: 1 }] }).results, [{ op: 'CONFIRM', item: 1, unchanged: true }]);
+  assert.deepEqual(s.state().items, [it]);
 });
 
 test('REJECT 는 항목을 rejected 로 돌리고 상태에서 뺀다. reason 필수', (t) => {
