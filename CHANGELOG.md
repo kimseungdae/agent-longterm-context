@@ -75,7 +75,7 @@ Unfavourable results:
 
 ### Corrected
 
-- The README said that with v0.9.12 the model "recorded nothing where it should not". That holds for the 96 runs of that test, in which every one-time instruction said outright that it was for this time only. It does not hold in general; see the known issue above.
+- The README said that with v0.9.12 the model "recorded nothing where it should not". That holds for the 96 runs of that test, but only 6 of its 24 situations held a one-time instruction, and each of them said outright that it was for this time only. It does not hold in general; see the known issue above.
 
 ### Fixed
 
